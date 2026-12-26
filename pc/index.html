@@ -826,11 +826,11 @@ button { font-family: inherit; }
 .updated-pill { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
 /* ================================================================
-   Overview — stat tiles (전투력 + 생성 경과 + 해방 여부 + 누적 레벨)
+   Overview — stat tiles (전투력 + 생성 경과 + 해방 여부)
    ================================================================ */
 .stat-grid {
   display: grid;
-  grid-template-columns: 1.45fr 1fr 1fr 1fr;
+  grid-template-columns: 1.45fr 1fr 1fr;
   gap: 14px;
   margin-top: 16px;
 }
@@ -1181,7 +1181,7 @@ button { font-family: inherit; }
 .range-result .rr-muted { color: var(--muted); font-weight: 600; }
 .range-hint { margin: 0; font-size: 11.5px; color: var(--muted-2); line-height: 1.5; }
 .tl-chart-card { padding-bottom: 16px; }
-.tl-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.tl-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
 .tl-metric {
   background: linear-gradient(180deg, #1f2136 0%, #1b1d2e 100%);
   border: 1px solid #353a5a;
@@ -1879,7 +1879,7 @@ textarea {
           </div>
         </section>
 
-        <!-- 4 tile summary: 전투력 · 생성 경과 · 해방 여부 · 누적 레벨 -->
+        <!-- 3 tile summary: 전투력 · 생성 경과 · 해방 여부 -->
         <section class="stat-grid" id="statGrid" aria-label="핵심 지표"></section>
 
         <!-- 2-column chart row -->
@@ -3402,9 +3402,6 @@ textarea {
     var cp = findCombatPowerStat();
     var ci = creationInfo();
     var li = libInfo(DATA.character.liberationClear);
-    var gh = growthHistory;
-    var hasPts = !!(gh && gh.points && gh.points.length);
-    var s = hasPts ? computeGrowthSummary(gh) : null;
 
     var cpValue = cp && cp.value && cp.value !== "-" ? cp.value : "-";
     var cpDelta = cp && cp.delta ? cp.delta : "";
@@ -3413,9 +3410,6 @@ textarea {
 
     var daysVal = ci.createdAt ? "D+" + (ci.days === null ? 0 : ci.days) + "일" : "-";
     var daysSub = ci.createdAt ? "생성 " + fmtDot(ci.createdAt) : "생성일 정보 없음";
-
-    var lvGain = s && s.levelGain !== null && s.levelGain !== undefined ? ((s.levelGain >= 0 ? "+" : "") + s.levelGain + " Lv") : "-";
-    var lvSub = (s && s.startLevel !== null && s.currentLevel !== null) ? "Lv." + s.startLevel + " → Lv." + s.currentLevel : "타임라인 데이터 대기";
 
     grid.innerHTML =
       '<div class="stat-card primary">' +
@@ -3433,11 +3427,6 @@ textarea {
         '<div class="stat-label">해방 여부</div>' +
         '<div class="stat-num pixel lib-' + li.cls + '">' + esc(li.label) + "</div>" +
         '<div class="stat-sub">' + esc(li.sub) + "</div>" +
-      "</div>" +
-      '<div class="stat-card">' +
-        '<div class="stat-label">누적 레벨</div>' +
-        '<div class="stat-num pixel">' + esc(lvGain) + "</div>" +
-        '<div class="stat-sub">' + esc(lvSub) + "</div>" +
       "</div>";
   }
 
@@ -3690,7 +3679,6 @@ textarea {
         var s = computeGrowthSummary(gh);
         var parts = [];
         if (s.daysSinceCreate !== null && s.daysSinceCreate !== undefined) parts.push('<span class="mini-chip"><em>함께한 기간</em> D+' + s.daysSinceCreate + "일</span>");
-        if (s.levelGain !== null) parts.push('<span class="mini-chip"><em>누적 레벨</em> ' + (s.levelGain >= 0 ? "+" : "") + s.levelGain + " Lv</span>");
         if (s.combatPowerRatio !== null && s.combatPowerRatio !== undefined) parts.push('<span class="mini-chip"><em>전투력 성장</em> ×' + Number(s.combatPowerRatio).toFixed(2) + "배</span>");
         mini.innerHTML = parts.join("");
       }
@@ -4040,7 +4028,6 @@ textarea {
       if (metricsEl) {
         metricsEl.innerHTML =
           '<div class="tl-metric"><div class="tl-metric-label">함께한 기간</div><div class="tl-metric-val pixel accent-orange">-</div><div class="tl-metric-sub">-</div></div>' +
-          '<div class="tl-metric"><div class="tl-metric-label">누적 레벨</div><div class="tl-metric-val pixel accent-mint">-</div><div class="tl-metric-sub">-</div></div>' +
           '<div class="tl-metric"><div class="tl-metric-label">전투력 성장</div><div class="tl-metric-val pixel">-</div><div class="tl-metric-sub">-</div></div>';
       }
       if (speedEl) {
@@ -4057,10 +4044,6 @@ textarea {
       var days = s.daysSinceCreate;
       var daysMain = (days === null || days === undefined) ? "-" : "D+" + days + "일";
       var daysSub = viewGh.createdAt ? "생성 " + fmtDot(viewGh.createdAt) : "";
-      var lvGain = s.levelGain;
-      var lvMain = (lvGain === null || lvGain === undefined) ? "-" : ((lvGain >= 0 ? "+" : "") + lvGain + " Lv");
-      var lvSub = (s.startLevel !== null && s.startLevel !== undefined && s.currentLevel !== null && s.currentLevel !== undefined)
-        ? "Lv." + s.startLevel + " → Lv." + s.currentLevel : "";
       var cpMain = "-", cpSub = "전투력 기록 없음";
       if (s.combatPowerRatio !== null && s.combatPowerRatio !== undefined) {
         cpMain = "×" + Number(s.combatPowerRatio).toFixed(2) + "배";
@@ -4082,9 +4065,6 @@ textarea {
           '<div class="tl-metric"><div class="tl-metric-label">함께한 기간</div>' +
             '<div class="tl-metric-val pixel accent-orange">' + esc(daysMain) + "</div>" +
             '<div class="tl-metric-sub">' + esc(daysSub) + "</div></div>" +
-          '<div class="tl-metric"><div class="tl-metric-label">누적 레벨</div>' +
-            '<div class="tl-metric-val pixel accent-mint">' + esc(lvMain) + "</div>" +
-            '<div class="tl-metric-sub">' + esc(lvSub) + "</div></div>" +
           '<div class="tl-metric"><div class="tl-metric-label">전투력 성장</div>' +
             '<div class="tl-metric-val pixel">' + esc(cpMain) + "</div>" +
             '<div class="tl-metric-sub">' + esc(cpSub) + "</div></div>";
