@@ -1169,11 +1169,206 @@ textarea {
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* Hero action row */
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* First-run nickname search screen */
+.search-screen {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(26px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+  background-image:
+    radial-gradient(560px 320px at 50% -70px, rgba(255,138,61,0.26), transparent 72%),
+    radial-gradient(420px 280px at 100% 100%, rgba(255,200,87,0.10), transparent 70%);
+}
+.search-card {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(160deg, #242238 0%, #191b2c 58%, #2a1d28 100%);
+  border: 1px solid #44385c;
+  border-radius: 24px;
+  padding: 28px 20px 20px;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+  position: relative;
+  overflow: hidden;
+}
+.search-card::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--maple), var(--gold), var(--maple-deep));
+}
+.search-mascot {
+  width: 98px;
+  height: 98px;
+  margin: 0 auto 12px;
+  border-radius: 26px;
+  background: radial-gradient(circle at 50% 30%, #3d2c2a, #1c1a2c 72%);
+  border: 1px solid #4a3f66;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 26px rgba(233,87,63,0.32);
+  animation: mascot-bob 2.8s ease-in-out infinite;
+}
+.search-mascot img { width: 72px; height: 72px; image-rendering: pixelated; }
+@keyframes mascot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.search-title {
+  margin: 0;
+  font-size: 31px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(233,87,63,0.45);
+}
+.search-sub {
+  margin: 8px 0 20px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.search-form { display: grid; gap: 10px; }
+.search-input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid #4a4f78;
+  background: #11121d;
+  color: #fff;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search-input::placeholder { color: #6f7699; font-weight: 500; font-size: 15px; }
+.search-input:focus { outline: 2px solid rgba(255,138,61,0.75); outline-offset: 2px; border-color: var(--maple); }
+.search-submit {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--maple), var(--maple-deep));
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(233,87,63,0.35);
+}
+.search-submit:active { transform: scale(0.99); }
+.search-submit:disabled { opacity: 0.72; cursor: default; }
+.search-spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  animation: search-spin 0.7s linear infinite;
+}
+.search-submit.is-loading .search-spinner { display: inline-block; }
+@keyframes search-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .search-mascot { animation: none; }
+  .search-spinner { animation-duration: 1.6s; }
+}
+.search-status {
+  margin: 8px 0 0;
+  min-height: 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.search-status.error { color: var(--danger); }
+.search-status.ok { color: var(--mint); }
+.search-sample {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--sky);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 12px 8px 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.search-sample:disabled { opacity: 0.5; cursor: default; }
+.search-back {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 8px 0;
+  cursor: pointer;
+}
+.search-foot {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed #3d4268;
+  font-size: 11px;
+  color: #6d7496;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 noscript .wrap { padding-top: 40px; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<!-- First-run nickname search screen -->
+<div class="search-screen" id="searchScreen" hidden>
+  <form class="search-card" id="searchForm" novalidate>
+    <div class="search-mascot" aria-hidden="true">
+      <img src="bosses/orange_mushroom.png" alt="" width="72" height="72" />
+    </div>
+    <h1 class="search-title pixel">메생이</h1>
+    <p class="search-sub">메이플 캐릭터 닉네임을 입력하면 바로 불러와요</p>
+    <div class="search-form">
+      <label class="sr-only" for="searchName">캐릭터 닉네임</label>
+      <input class="search-input" id="searchName" name="nickname" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 닉네임 입력" />
+      <button type="submit" class="search-submit" id="searchSubmitBtn">
+        <span class="search-spinner" aria-hidden="true"></span>
+        <span id="searchSubmitLabel">불러오기</span>
+      </button>
+    </div>
+    <p class="search-status" id="searchStatus" aria-live="polite"></p>
+    <button type="button" class="search-sample" id="searchSampleBtn">예시 캐릭터로 먼저 둘러보기</button>
+    <button type="button" class="search-back" id="searchBackBtn" hidden>← 기존 캐릭터로 돌아가기</button>
+    <p class="search-foot">비공식 팬메이드 · NEXON Open API 연동</p>
+  </form>
+</div>
+
+<div class="wrap" id="appShell" hidden>
   <section class="hero">
     <div class="hero-top">
       <div class="char-id">
@@ -1192,7 +1387,10 @@ noscript .wrap { padding-top: 40px; }
         </div>
       </div>
       <div class="hero-side">
-        <button class="icon-btn" id="openSettingsTop" type="button" aria-label="캐릭터·스펙 설정 열기">⚙ 설정</button>
+        <div class="hero-actions">
+          <button class="icon-btn" id="openSearchTop" type="button" aria-label="캐릭터 닉네임 검색 화면으로">🔍 검색</button>
+          <button class="icon-btn" id="openSettingsTop" type="button" aria-label="캐릭터·스펙 설정 열기">⚙ 설정</button>
+        </div>
         <div class="updated-pill" id="updatedAt">업데이트 대기</div>
       </div>
     </div>
@@ -2367,6 +2565,8 @@ noscript .wrap { padding-top: 40px; }
    *  The Nexon API key lives on the proxy server (see server/ folder).
    * ------------------------------------------------------------------ */
   var liveLookupBusy = false;
+  var searchBusy = false;
+  var hasStoredCharacter = false;
 
   function getSavedApiServer() {
     var v = "";
@@ -2473,8 +2673,81 @@ noscript .wrap { padding-top: 40px; }
     DATA = next;
     source = "user";
     persist();
+    hasStoredCharacter = hasCharacterData(DATA);
     renderAll();
     fillSettingsForm();
+  }
+
+  /* Shared fetch for GET <server>/api/character?name=<nickname>. Rejects with err.kind:
+   * "http" (with .status/.detail/.code), "server" (ok:false, with .code), "parse", "timeout", "network", "unknown". */
+  function requestLiveCharacter(server, name) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 20000) : null;
+    function clearTimer() { if (timer) window.clearTimeout(timer); }
+    return fetch(server + "/api/character?name=" + encodeURIComponent(name), {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!res.ok) {
+          var detail = data && (data.message || (data.error && (data.error.message || data.error.name)))
+            ? (data.message || data.error.message || data.error.name)
+            : ("HTTP " + res.status);
+          var httpErr = new Error(detail);
+          httpErr.kind = "http";
+          httpErr.status = res.status;
+          httpErr.detail = detail;
+          httpErr.code = data && typeof data.error === "string" ? data.error : "";
+          throw httpErr;
+        }
+        if (!data) {
+          var parseErr = new Error("조회 서버 응답을 읽지 못했어요 (JSON 응답이 아님).");
+          parseErr.kind = "parse";
+          throw parseErr;
+        }
+        if (data.ok === false) {
+          var serverErr = new Error(data.message || (data.error && (data.error.message || data.error.name)) || "알 수 없는 오류");
+          serverErr.kind = "server";
+          serverErr.code = typeof data.error === "string" ? data.error : ((data.error && data.error.name) || "");
+          throw serverErr;
+        }
+        return data;
+      });
+    }).catch(function (err) {
+      if (err && err.kind) throw err;
+      if (err && err.name === "AbortError") {
+        var t = new Error("조회 서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.");
+        t.kind = "timeout";
+        throw t;
+      }
+      if (err && (err.name === "TypeError" || /Failed to fetch|NetworkError|Load failed/i.test(String(err.message || "")))) {
+        var n = new Error("조회 서버에 연결하지 못했어요. 서버 주소와 인터넷 연결을 확인해 주세요.");
+        n.kind = "network";
+        throw n;
+      }
+      var u = new Error(err && err.message ? err.message : "조회에 실패했어요.");
+      u.kind = "unknown";
+      throw u;
+    }).then(function (data) {
+      clearTimer();
+      return data;
+    }, function (err) {
+      clearTimer();
+      throw err;
+    });
+  }
+
+  function liveErrorMessage(err) {
+    if (!err) return "조회에 실패했어요.";
+    if (err.kind === "timeout") return "조회 서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.";
+    if (err.kind === "network") return "조회 서버에 연결하지 못했어요. 서버 주소와 인터넷 연결을 확인해 주세요.";
+    if (err.kind === "http") return "조회 서버가 오류를 반환했어요 (" + err.status + "): " + err.detail;
+    if (err.kind === "server") return "조회 서버: " + err.message;
+    if (err.kind === "parse") return "조회 서버 응답을 읽지 못했어요 (JSON 응답이 아님).";
+    return err.message || "조회에 실패했어요.";
   }
 
   function liveLookup() {
@@ -2499,47 +2772,110 @@ noscript .wrap { padding-top: 40px; }
     var btn = el("liveFetchBtn");
     if (btn) btn.disabled = true;
     setApiStatus("'" + name + "' 캐릭터 정보를 불러오는 중…", "");
-    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 20000) : null;
-    fetch(server + "/api/character?name=" + encodeURIComponent(name), {
-      method: "GET",
-      headers: { "Accept": "application/json" },
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (res) {
-      return res.text().then(function (text) {
-        var data = null;
-        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
-        if (!res.ok) {
-          var detail = data && (data.message || (data.error && (data.error.message || data.error.name)))
-            ? (data.message || data.error.message || data.error.name)
-            : ("HTTP " + res.status);
-          throw new Error("조회 서버가 오류를 반환했어요 (" + res.status + "): " + detail);
-        }
-        if (!data) throw new Error("조회 서버 응답을 읽지 못했어요 (JSON 응답이 아님).");
-        return data;
-      });
-    }).then(function (data) {
-      if (data && data.ok === false) {
-        throw new Error("조회 서버: " + (data.message || (data.error && (data.error.message || data.error.name)) || "알 수 없는 오류"));
-      }
+    requestLiveCharacter(server, name).then(function (data) {
       applyLivePayload(data);
       var c = DATA.character;
       setApiStatus("불러오기 완료! " + c.name + " · Lv." + c.level + " · " + c.server + " · " + c.job + " (스탯 " + DATA.stats.length + "개, 장비 " + DATA.equips.length + "개)", "ok");
       toast("실시간 조회로 캐릭터 정보를 불러왔어요");
     }).catch(function (err) {
-      var msg;
-      if (err && err.name === "AbortError") {
-        msg = "조회 서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.";
-      } else if (err && /Failed to fetch|NetworkError|Load failed/i.test(String(err.message || ""))) {
-        msg = "조회 서버에 연결하지 못했어요. 서버 주소와 인터넷 연결을 확인해 주세요.";
-      } else {
-        msg = err && err.message ? err.message : "조회에 실패했어요.";
-      }
-      setApiStatus(msg, "error");
+      setApiStatus(liveErrorMessage(err), "error");
     }).then(function () {
-      if (timer) window.clearTimeout(timer);
       liveLookupBusy = false;
       if (btn) btn.disabled = false;
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  First-run nickname search screen
+   * ------------------------------------------------------------------ */
+  function hasCharacterData(data) {
+    return !!(data && data.character && data.character.name && data.character.name !== "캐릭터 미설정");
+  }
+
+  function setSearchStatus(msg, kind) {
+    var box = el("searchStatus");
+    if (!box) return;
+    box.textContent = msg || "";
+    box.classList.toggle("error", kind === "error");
+    box.classList.toggle("ok", kind === "ok");
+  }
+
+  function setSearchBusy(busy) {
+    searchBusy = busy;
+    var btn = el("searchSubmitBtn");
+    var label = el("searchSubmitLabel");
+    if (btn) { btn.disabled = busy; btn.classList.toggle("is-loading", busy); }
+    if (label) label.textContent = busy ? "불러오는 중…" : "불러오기";
+    var sampleBtn = el("searchSampleBtn");
+    if (sampleBtn) sampleBtn.disabled = busy;
+  }
+
+  function showSearchScreen() {
+    var screen = el("searchScreen");
+    var shell = el("appShell");
+    if (shell) shell.hidden = true;
+    if (screen) screen.hidden = false;
+    var back = el("searchBackBtn");
+    if (back) back.hidden = !hasStoredCharacter;
+    var input = el("searchName");
+    if (input) {
+      input.value = "";
+      try { input.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+    setSearchStatus("", "");
+    window.scrollTo(0, 0);
+  }
+
+  function showAppShell() {
+    var screen = el("searchScreen");
+    var shell = el("appShell");
+    if (screen) screen.hidden = true;
+    if (shell) shell.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function searchErrorMessage(err) {
+    if (!err) return "조회에 실패했어요. 잠시 후 다시 시도해 주세요.";
+    if (err.kind === "timeout") return "조회 서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.";
+    if (err.kind === "network") return "조회 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+    if (err.kind === "http") {
+      if (err.status === 404) return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
+      if (err.status === 400) return err.detail || "닉네임을 1~24자로 입력해 주세요.";
+      if (err.status === 429) return "조회 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.";
+      if (err.code === "missing_api_key" || err.status === 500) return "조회 서버 설정에 문제가 있어요. 잠시 후 다시 시도해 주세요.";
+      return "조회 중 문제가 생겼어요 (" + err.status + "). 잠시 후 다시 시도해 주세요.";
+    }
+    if (err.kind === "server") {
+      if (err.code === "character_not_found") return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
+      if (err.code === "invalid_name") return err.message || "닉네임을 1~24자로 입력해 주세요.";
+      return "조회에 실패했어요: " + err.message;
+    }
+    if (err.kind === "parse") return "조회 서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
+    return err.message || "조회에 실패했어요. 잠시 후 다시 시도해 주세요.";
+  }
+
+  function searchCharacter() {
+    if (searchBusy) return;
+    var input = el("searchName");
+    var name = input ? input.value.trim().replace(/\s+/g, " ") : "";
+    if (!name) {
+      setSearchStatus("캐릭터 닉네임을 입력해 주세요.", "error");
+      if (input) input.focus();
+      return;
+    }
+    if (name.length > 24) name = name.slice(0, 24);
+    setSearchBusy(true);
+    setSearchStatus("'" + name + "' 캐릭터 정보를 불러오는 중…", "");
+    requestLiveCharacter(getApiServer(), name).then(function (data) {
+      applyLivePayload(data);
+      var c = DATA.character;
+      setSearchStatus("불러오기 완료! " + c.name + " · Lv." + c.level + " · " + c.server, "ok");
+      setSearchBusy(false);
+      showAppShell();
+      toast(c.name + " 캐릭터를 불러왔어요");
+    }).catch(function (err) {
+      setSearchBusy(false);
+      setSearchStatus(searchErrorMessage(err), "error");
     });
   }
 
@@ -2684,21 +3020,27 @@ noscript .wrap { padding-top: 40px; }
     DATA = normalizeInput(buildSampleData(), false);
     source = "sample";
     persist();
+    hasStoredCharacter = hasCharacterData(DATA);
     renderAll();
     fillSettingsForm();
     closeModal(el("settingsModal"));
+    showAppShell();
     toast("샘플 데이터를 불러왔어요");
   }
 
   function resetAll() {
     var ok = window.confirm("모든 캐릭터 데이터를 이 기기에서 지울까요?\n이 작업은 되돌릴 수 없어요.");
     if (!ok) return;
+    Object.keys(KEYS).forEach(function (name) {
+      try { localStorage.removeItem(KEYS[name]); } catch (e) { /* storage unavailable */ }
+    });
+    try { localStorage.removeItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
     DATA = buildEmptyData();
     source = "empty";
-    persist();
-    renderAll();
+    hasStoredCharacter = false;
     fillSettingsForm();
     closeModal(el("settingsModal"));
+    showSearchScreen();
     toast("모든 데이터를 비웠어요");
   }
 
@@ -2746,6 +3088,7 @@ noscript .wrap { padding-top: 40px; }
     });
 
     // Settings / info openers
+    el("openSearchTop").addEventListener("click", function () { showSearchScreen(); });
     el("openSettingsTop").addEventListener("click", function () { openSettings(false); });
     el("openSettingsFooter").addEventListener("click", function () { openSettings(false); });
     el("openSettingsAction").addEventListener("click", function () { openSettings(false); });
@@ -2772,6 +3115,14 @@ noscript .wrap { padding-top: 40px; }
       ev.preventDefault();
       saveCharacterFromForm();
     });
+
+    // First-run nickname search screen
+    el("searchForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      searchCharacter();
+    });
+    el("searchSampleBtn").addEventListener("click", function () { loadSample(); });
+    el("searchBackBtn").addEventListener("click", function () { showAppShell(); });
 
     // Live lookup (optional user-supplied proxy server)
     el("liveFetchBtn").addEventListener("click", liveLookup);
@@ -2840,10 +3191,10 @@ noscript .wrap { padding-top: 40px; }
     var stored = readStorage();
     var storedSource = "user";
     try { storedSource = localStorage.getItem(SOURCE_KEY) || "user"; } catch (e) { storedSource = "user"; }
+    hasStoredCharacter = hasCharacterData(stored);
     if (!stored) {
-      DATA = normalizeInput(buildSampleData(), false);
-      source = "sample";
-      persist();
+      DATA = buildEmptyData();
+      source = "user";
     } else {
       DATA = stored;
       source = storedSource;
@@ -2851,7 +3202,12 @@ noscript .wrap { padding-top: 40px; }
     fillSettingsForm();
     refreshApiUi();
     bindEvents();
-    renderAll();
+    if (hasStoredCharacter) {
+      renderAll();
+      showAppShell();
+    } else {
+      showSearchScreen();
+    }
     registerServiceWorker();
   }
 
