@@ -808,33 +808,6 @@ body.modal-open { overflow: hidden; }
 .log-metrics strong { color: #fff; }
 
 /* Equip Analysis */
-.eq-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.eq-sum-box {
-  background: var(--bg-soft);
-  border: 1px solid #353a5a;
-  border-radius: 11px;
-  padding: 9px 10px;
-  min-width: 0;
-}
-
-.eq-sum-label {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.eq-sum-val {
-  margin-top: 2px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #fff;
-}
-
 .eq-filters {
   display: flex;
   gap: 6px;
@@ -1724,17 +1697,6 @@ noscript .wrap { padding-top: 40px; }
     <div class="card">
       <div class="card-head">
         <h2 class="card-title pixel">장착 장비 분석</h2>
-        <span class="card-note">잠재 기댓값 기준</span>
-      </div>
-      <div class="eq-summary">
-        <div class="eq-sum-box">
-          <div class="eq-sum-label" id="eqSumRankLabel">보스 전투력 상위</div>
-          <div class="eq-sum-val pixel" id="eqSumRankVal" style="color:#4be3a1">-</div>
-        </div>
-        <div class="eq-sum-box">
-          <div class="eq-sum-label" id="eqSumSetLabel">핵심 세트 가치(기댓값)</div>
-          <div class="eq-sum-val pixel" id="eqSumSetVal" style="color:#ffc857">-</div>
-        </div>
       </div>
       <div class="eq-view-toggle" id="eqViewToggle" role="group" aria-label="장비 보기 방식">
         <button class="pill active" data-eqview="slots" type="button">슬롯 보기</button>
@@ -3141,10 +3103,6 @@ noscript .wrap { padding-top: 40px; }
     el("expDelta").textContent = (c.expDeltaPctp >= 0 ? "▲ +" : "▼ ") + c.expDeltaPctp.toFixed(3) + "%p";
     el("expToday").textContent = "오늘 획득 " + c.expTodayGain;
     el("lvEta").textContent = c.levelUpEta;
-    el("eqSumRankLabel").textContent = c.bossRankLabel;
-    el("eqSumRankVal").textContent = c.bossRankVal;
-    el("eqSumSetLabel").textContent = c.setValueLabel;
-    el("eqSumSetVal").textContent = c.setValueVal;
     el("footNote").textContent = c.footNote;
     var fill = el("expFill");
     fill.style.width = "0%";
