@@ -3,7 +3,7 @@
  * - CDN 폰트(jsDelivr) 등 외부 요청은 캐시하지 않고 네트워크로 보냅니다.
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  */
-const CACHE_NAME = "maesaengi-shell-v2";
+const CACHE_NAME = "maesaengi-shell-v3";
 
 const APP_SHELL = [
   "./",
@@ -26,7 +26,8 @@ const APP_SHELL = [
   "./bosses/orange_mushroom.png",
   "./bosses/seren.png",
   "./bosses/slime.png",
-  "./bosses/verus_hilla.png"
+  "./bosses/verus_hilla.png",
+  "./bosses/will.png"
 ];
 
 self.addEventListener("install", (event) => {
