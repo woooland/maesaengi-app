@@ -1347,6 +1347,83 @@ body.is-search-screen { padding-bottom: 0; }
 }
 
 noscript .wrap { padding-top: 40px; }
+
+/* Creation badge · character avatar (v8) */
+.char-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.created-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; color: #ffe2b8;
+  background: rgba(255,138,61,0.14); border: 1px solid rgba(255,138,61,0.36);
+  border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+}
+.liberation-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 800; color: #1a1408;
+  background: linear-gradient(135deg, #ffe28a, #ffc857);
+  border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+}
+.leaf-emblem.has-avatar {
+  background: linear-gradient(135deg, #3a3550, #211f33);
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+}
+.leaf-emblem.has-avatar img {
+  width: 100%; height: 100%; display: block;
+  object-fit: cover; object-position: center top;
+  image-rendering: pixelated;
+}
+
+/* Full growth timeline (v8) */
+.growth-sub { margin: -2px 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.growth-loading {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted);
+  background: var(--bg-soft); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 12px; margin-bottom: 9px;
+}
+.growth-loading .dot-spin {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.25); border-top-color: var(--maple);
+  animation: search-spin 0.8s linear infinite;
+}
+.growth-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 8px; }
+.growth-metric {
+  background: var(--bg-soft); border: 1px solid #353a5a; border-radius: 11px;
+  padding: 9px 6px; min-width: 0; text-align: center;
+}
+.growth-metric-label { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.growth-metric-val { margin-top: 3px; font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.01em; word-break: keep-all; line-height: 1.2; }
+.growth-metric-val.accent-orange { color: var(--maple); }
+.growth-metric-val.accent-mint { color: var(--mint); }
+.growth-metric-sub { margin-top: 3px; font-size: 10px; color: #8d94b8; word-break: keep-all; line-height: 1.3; }
+.growth-speed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 11px; }
+.speed-pill {
+  background: rgba(14,16,26,0.6); border: 1px solid var(--line); border-radius: 11px;
+  padding: 7px 5px; text-align: center; min-width: 0;
+}
+.speed-pill .sp-label { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.speed-pill .sp-val { margin-top: 2px; font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.speed-pill .sp-sub { margin-top: 1px; font-size: 10px; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  .growth-metric-val { font-size: 14px; }
+  .speed-pill .sp-val { font-size: 11px; }
+}
+.pill:disabled { opacity: 0.45; cursor: default; }
+.growth-chart-wrap { position: relative; }
+.growth-chart-wrap svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.growth-hit { cursor: pointer; }
+.growth-hit:focus { outline: none; }
+.growth-hit:focus-visible { stroke: rgba(255,255,255,0.55); stroke-width: 1.5; }
+.growth-tooltip {
+  position: absolute; z-index: 6; pointer-events: none;
+  background: #10111c; border: 1px solid #4a5078; border-radius: 10px;
+  padding: 6px 9px; font-size: 11px; line-height: 1.5; color: #e8ebff;
+  white-space: nowrap; box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.growth-tooltip .tt-date { font-family: var(--pixel); font-size: 10.5px; font-weight: 700; color: var(--gold); margin-bottom: 1px; }
+.growth-tooltip .tt-row strong { color: #fff; font-weight: 800; }
+.growth-note { margin-top: 6px; font-size: 11px; color: #8d94b8; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -1377,7 +1454,7 @@ noscript .wrap { padding-top: 40px; }
   <section class="hero">
     <div class="hero-top">
       <div class="char-id">
-        <div class="leaf-emblem" aria-hidden="true">
+        <div class="leaf-emblem" id="charEmblem" aria-hidden="true">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
             <path d="M12 2L14.2 7.2L19 5.5L16.8 10.6L21 12.2L16.1 14.5L16.7 17.5L12.7 16V22H11.3V16L7.3 17.5L7.9 14.5L3 12.2L7.2 10.6L5 5.5L9.8 7.2L12 2Z" fill="#FFF7E8"/>
           </svg>
@@ -1389,6 +1466,7 @@ noscript .wrap { padding-top: 40px; }
             <span class="sample-chip" id="sampleChip" hidden>샘플 데이터</span>
           </div>
           <div class="char-meta" id="charMeta">서버 · 직업 · 길드</div>
+          <div class="char-badges" id="charBadges" hidden></div>
         </div>
       </div>
       <div class="hero-side">
@@ -1504,6 +1582,14 @@ noscript .wrap { padding-top: 40px; }
 
   <!-- History Panel -->
   <section class="panel" id="panel-history">
+    <div class="card" id="growthCard">
+      <div class="card-head">
+        <h2 class="card-title pixel">🌱 생성부터 지금까지</h2>
+        <span class="card-note" id="growthNote"></span>
+      </div>
+      <p class="growth-sub" id="growthSub">생성일부터 오늘까지의 전체 성장 타임라인</p>
+      <div id="growthBody"></div>
+    </div>
     <div class="card">
       <div class="card-head">
         <h2 class="card-title pixel">일별 성장 로그</h2>
@@ -1663,6 +1749,8 @@ noscript .wrap { padding-top: 40px; }
   };
   var SOURCE_KEY = "gs_source";
   var API_SERVER_KEY = "gs_api_server";
+  var GROWTH_KEY = "gs_growth_history";
+  var GROWTH_FLOOR_DATE = "2023-12-21";
   var DEFAULT_API_BASE_URL = "https://round-dust-6351.maesaengi.workers.dev";
   var API_DEFAULT_NOTE = "기본 실시간 조회 서버가 이미 연결돼 있어요. 캐릭터 닉네임만 입력하고 '닉네임으로 불러오기'를 누르면 돼요.";
   var APP_VERSION = "1.0.0";
@@ -1713,6 +1801,36 @@ noscript .wrap { padding-top: 40px; }
   }
   function todayYMD() { return fmtYMD(new Date()); }
 
+  function dateUTC(ymd) {
+    var p = String(ymd).split("-");
+    return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function diffDaysYMD(a, b) { return Math.floor((dateUTC(a) - dateUTC(b)) / 86400000); }
+  function fmtDot(ymd) { return String(ymd).replace(/-/g, "."); }
+  function grpNum(n) { return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function fmtInt(n) { return grpNum(n); }
+  function fmtMan(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "-";
+    var sign = v < 0 ? "-" : "";
+    var a = Math.abs(v);
+    if (a >= 100000000) {
+      var eok = a / 100000000;
+      return sign + (eok >= 100 ? grpNum(eok) : eok.toFixed(2).replace(/\.?0+$/, "")) + "억";
+    }
+    var man = a / 10000;
+    if (man >= 100) return sign + grpNum(man) + "만";
+    if (man >= 1) return sign + man.toFixed(1).replace(/\.0$/, "") + "만";
+    if (a > 0) return sign + grpNum(a);
+    return "0";
+  }
+  function fmtCpFull(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "-";
+    var eok = Math.floor(v / 100000000);
+    var man = Math.round((v - eok * 100000000) / 10000);
+    if (eok > 0) return grpNum(eok) + "억" + (man > 0 ? " " + grpNum(man) + "만" : "");
+    return grpNum(v / 10000) + "만";
+  }
+
   function toStr(v, fallback) {
     if (typeof v === "string" && v.trim() !== "") return v.trim();
     if (typeof v === "number" && isFinite(v)) return String(v);
@@ -1746,7 +1864,14 @@ noscript .wrap { padding-top: 40px; }
       bossRankLabel: toStr(src.bossRankLabel, "보스 전투력 상위"),
       bossRankVal: toStr(src.bossRankVal, "-"),
       setValueLabel: toStr(src.setValueLabel, "핵심 세트 가치(기댓값)"),
-      setValueVal: toStr(src.setValueVal, "-")
+      setValueVal: toStr(src.setValueVal, "-"),
+      createdAt: /^\d{4}-\d{2}-\d{2}$/.test(String(src.createdAt || "")) ? String(src.createdAt) : null,
+      daysSinceCreate: (src.daysSinceCreate === null || src.daysSinceCreate === undefined || src.daysSinceCreate === "")
+        ? null : Math.max(0, Math.round(toNum(src.daysSinceCreate, 0))),
+      historyStartDate: /^\d{4}-\d{2}-\d{2}$/.test(String(src.historyStartDate || "")) ? String(src.historyStartDate) : null,
+      isFullHistory: !!src.isFullHistory,
+      liberationClear: typeof src.liberationClear === "boolean" ? src.liberationClear : null,
+      characterImage: (typeof src.characterImage === "string" && /^https?:\/\//i.test(src.characterImage)) ? src.characterImage : null
     };
   }
 
@@ -1849,6 +1974,128 @@ noscript .wrap { padding-top: 40px; }
     return rows.slice(0, 60);
   }
 
+  /* ------------------------------------------------------------------ *
+   *  Full growth history (since creation) — own localStorage key, separate from DATA
+   * ------------------------------------------------------------------ */
+  var growthHistory = null;            // normalized growth-history object for the current character
+  var growthStatus = "idle";            // idle | loading | ready | unsupported | error
+  var growthState = { metric: "level", pinned: -1, coords: [], W: 600, H: 244 };
+
+  function normGrowthHistory(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var srcPts = Array.isArray(raw.points) ? raw.points : [];
+    var pts = srcPts.filter(function (p) {
+      return p && typeof p === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
+    }).map(function (p) {
+      var cp = (p.combatPower === null || p.combatPower === undefined || p.combatPower === "") ? null : toNum(p.combatPower, null);
+      return {
+        date: String(p.date),
+        level: Math.max(0, Math.round(toNum(p.level, 0))),
+        expPct: clamp(toNum(p.expPct, 0), 0, 100),
+        combatPower: (cp !== null && cp > 0) ? cp : null,
+        isCurrent: !!p.isCurrent
+      };
+    });
+    pts.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var seen = {};
+    var out = [];
+    pts.forEach(function (p) {
+      if (seen[p.date] !== undefined) {
+        if (p.isCurrent) out[seen[p.date]] = p;
+        return;
+      }
+      seen[p.date] = out.length;
+      out.push(p);
+    });
+    if (!out.length) return null;
+    var gh = {
+      name: toStr(raw.name, ""),
+      createdAt: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.createdAt || "")) ? String(raw.createdAt) : null,
+      daysSinceCreate: (raw.daysSinceCreate === null || raw.daysSinceCreate === undefined || raw.daysSinceCreate === "")
+        ? null : Math.max(0, Math.round(toNum(raw.daysSinceCreate, 0))),
+      historyStartDate: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.historyStartDate || "")) ? String(raw.historyStartDate) : null,
+      isFullHistory: !!raw.isFullHistory,
+      source: raw.source === "sample" ? "sample" : "live",
+      points: out,
+      fetchedAt: toStr(raw.fetchedAt, "")
+    };
+    gh.summary = computeGrowthSummary(gh);
+    return gh;
+  }
+
+  function computeGrowthSummary(gh) {
+    var pts = (gh && Array.isArray(gh.points)) ? gh.points : [];
+    var n = pts.length;
+    var first = n ? pts[0] : null;
+    var cur = n ? pts[n - 1] : null;
+    var days = gh.createdAt ? Math.max(0, diffDaysYMD(todayYMD(), gh.createdAt)) : gh.daysSinceCreate;
+    var startLevel = first ? first.level : null;
+    var currentLevel = cur ? cur.level : null;
+    var levelGain = (startLevel !== null && currentLevel !== null) ? currentLevel - startLevel : null;
+    var spanDays = (first && cur) ? Math.max(0, diffDaysYMD(cur.date, first.date)) : 0;
+    var avgPerDay = (spanDays > 0 && levelGain !== null) ? (levelGain / spanDays) : null;
+
+    var withCp = pts.filter(function (p) { return p.combatPower !== null && p.combatPower > 0; });
+    var startCp = withCp.length ? withCp[0].combatPower : null;
+    var currentCp = (cur && cur.combatPower) ? cur.combatPower : (withCp.length ? withCp[withCp.length - 1].combatPower : null);
+
+    function recent(daysBack) {
+      if (!cur || n < 2) return null;
+      var targetUTC = dateUTC(cur.date) - daysBack * 86400000;
+      var best = null, bestDiff = Infinity;
+      pts.forEach(function (p) {
+        if (p.isCurrent || p.date >= cur.date) return;
+        var d = Math.abs(dateUTC(p.date) - targetUTC) / 86400000;
+        if (d < bestDiff) { bestDiff = d; best = p; }
+      });
+      if (!best) return null;
+      var fromCp = best.combatPower || null;
+      return {
+        fromDate: best.date,
+        daysAgo: diffDaysYMD(cur.date, best.date),
+        levelGain: (currentLevel !== null && best.level !== null) ? currentLevel - best.level : null,
+        expDeltaPct: Math.round((cur.expPct - best.expPct) * 1000) / 1000,
+        combatPowerGain: (currentCp !== null && fromCp !== null) ? currentCp - fromCp : null,
+        combatPowerRatio: (currentCp !== null && fromCp !== null && fromCp > 0) ? Math.round((currentCp / fromCp) * 100) / 100 : null
+      };
+    }
+
+    return {
+      createdAt: gh.createdAt,
+      daysSinceCreate: days,
+      historyStartDate: gh.historyStartDate || GROWTH_FLOOR_DATE,
+      isFullHistory: !!gh.isFullHistory,
+      totalDataPoints: n,
+      historySpanDays: spanDays,
+      startDate: first ? first.date : null,
+      endDate: cur ? cur.date : null,
+      startLevel: startLevel,
+      currentLevel: currentLevel,
+      levelGain: levelGain,
+      avgLevelsPerDay: avgPerDay,
+      startCombatPower: startCp,
+      currentCombatPower: currentCp,
+      combatPowerGain: (startCp !== null && currentCp !== null) ? currentCp - startCp : null,
+      combatPowerRatio: (startCp !== null && currentCp !== null && startCp > 0) ? Math.round((currentCp / startCp) * 100) / 100 : null,
+      recent7d: recent(7),
+      recent30d: recent(30)
+    };
+  }
+
+  function loadStoredGrowth() {
+    var raw = null;
+    try { raw = localStorage.getItem(GROWTH_KEY); } catch (e) { raw = null; }
+    if (!raw) return null;
+    try { return normGrowthHistory(JSON.parse(raw)); } catch (e) { return null; }
+  }
+
+  function saveStoredGrowth() {
+    try {
+      if (growthHistory) localStorage.setItem(GROWTH_KEY, JSON.stringify(growthHistory));
+      else localStorage.removeItem(GROWTH_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+
   var RECOGNIZED_KEYS = ["character", "stats", "highlights", "bosses", "equips", "history",
     KEYS.character, KEYS.stats, KEYS.highlights, KEYS.bosses, KEYS.equips, KEYS.history];
 
@@ -1876,9 +2123,43 @@ noscript .wrap { padding-top: 40px; }
   /* ------------------------------------------------------------------ *
    *  Sample (invented) data — used on first launch / "샘플 데이터 불러오기"
    * ------------------------------------------------------------------ */
+  function buildSampleGrowth(createdAt, daysSinceCreate, today) {
+    function agoDate(days) { return fmtYMD(addDays(today, -days)); }
+    var raw = [
+      { ago: daysSinceCreate, level: 246, expPct: 15.2, combatPower: 42000000 },
+      { ago: 850, level: 252, expPct: 40.5, combatPower: 56800000 },
+      { ago: 640, level: 259, expPct: 18.3, combatPower: 74300000 },
+      { ago: 420, level: 265, expPct: 55.0, combatPower: 96700000 },
+      { ago: 240, level: 270, expPct: 28.6, combatPower: 121400000 },
+      { ago: 30, level: 274, expPct: 40.2, combatPower: 171200000 },
+      { ago: 7, level: 275, expPct: 33.7, combatPower: 178900000 },
+      { ago: 0, level: 275, expPct: 42.15, combatPower: 186300000, isCurrent: true }
+    ];
+    return {
+      name: "주황버섯용사",
+      createdAt: createdAt,
+      daysSinceCreate: daysSinceCreate,
+      historyStartDate: createdAt >= GROWTH_FLOOR_DATE ? createdAt : GROWTH_FLOOR_DATE,
+      isFullHistory: createdAt >= GROWTH_FLOOR_DATE,
+      source: "sample",
+      fetchedAt: "",
+      points: raw.map(function (r) {
+        return {
+          date: agoDate(r.ago),
+          level: r.level,
+          expPct: r.expPct,
+          combatPower: r.combatPower,
+          isCurrent: !!r.isCurrent
+        };
+      })
+    };
+  }
+
   function buildSampleData() {
     var today = new Date();
     var d0 = fmtYMD(today), d1 = fmtYMD(addDays(today, -1)), d2 = fmtYMD(addDays(today, -2));
+    var sampleDaysSinceCreate = 1060;
+    var sampleCreatedAt = fmtYMD(addDays(today, -sampleDaysSinceCreate));
     return {
       character: {
         name: "주황버섯용사",
@@ -1896,8 +2177,15 @@ noscript .wrap { padding-top: 40px; }
         bossRankLabel: "보스 전투력 상위",
         bossRankVal: "24.50%",
         setValueLabel: "핵심 세트 가치(기댓값)",
-        setValueVal: "약 320억"
+        setValueVal: "약 320억",
+        createdAt: sampleCreatedAt,
+        daysSinceCreate: sampleDaysSinceCreate,
+        historyStartDate: sampleCreatedAt >= GROWTH_FLOOR_DATE ? sampleCreatedAt : GROWTH_FLOOR_DATE,
+        isFullHistory: sampleCreatedAt >= GROWTH_FLOOR_DATE,
+        liberationClear: true,
+        characterImage: null
       },
+      growthHistory: buildSampleGrowth(sampleCreatedAt, sampleDaysSinceCreate, today),
       stats: [
         { key: "bossCp", label: "보스 전투력", value: "5,820만", delta: "▲ +640만", sub: "상위 24.50%" },
         { key: "scouter", label: "환산 (380)", value: "36,410", delta: "▲ +1,820", sub: "보스300: 36,950" },
@@ -2110,6 +2398,315 @@ noscript .wrap { padding-top: 40px; }
       fill.style.width = clamp(c.expPct, 0, 100) + "%";
     }, 80);
     updateSourceChip();
+    renderHeroAvatar();
+    renderHeroBadges();
+  }
+
+  var LEAF_SVG = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.2 7.2L19 5.5L16.8 10.6L21 12.2L16.1 14.5L16.7 17.5L12.7 16V22H11.3V16L7.3 17.5L7.9 14.5L3 12.2L7.2 10.6L5 5.5L9.8 7.2L12 2Z" fill="#FFF7E8"/></svg>';
+
+  function renderHeroAvatar() {
+    var box = el("charEmblem");
+    if (!box) return;
+    var img = DATA.character.characterImage;
+    if (img && /^https?:\/\//i.test(img)) {
+      box.classList.add("has-avatar");
+      box.innerHTML = '<img src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" />';
+      var im = box.querySelector("img");
+      if (im) {
+        im.addEventListener("error", function () {
+          box.classList.remove("has-avatar");
+          box.innerHTML = LEAF_SVG;
+        });
+      }
+    } else {
+      box.classList.remove("has-avatar");
+      box.innerHTML = LEAF_SVG;
+    }
+  }
+
+  function renderHeroBadges() {
+    var box = el("charBadges");
+    if (!box) return;
+    var c = DATA.character;
+    var gh = (growthHistory && growthHistory.name === c.name) ? growthHistory : null;
+    var createdAt = c.createdAt || (gh && gh.createdAt) || null;
+    var days = null;
+    if (createdAt) days = Math.max(0, diffDaysYMD(todayYMD(), createdAt));
+    else if (gh && gh.daysSinceCreate !== null && gh.daysSinceCreate !== undefined) days = gh.daysSinceCreate;
+    var html = "";
+    if (createdAt) {
+      html += '<span class="created-badge">생성 ' + esc(createdAt) + ' · D+' + (days === null ? 0 : days) + '일</span>';
+    }
+    if (c.liberationClear === true) html += '<span class="liberation-pill">해방 완료</span>';
+    box.innerHTML = html;
+    box.hidden = !html;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Full growth timeline (생성부터 지금까지) — in the 성장 기록 tab
+   * ------------------------------------------------------------------ */
+  function renderGrowthTimeline() {
+    var body = el("growthBody");
+    var sub = el("growthSub");
+    var note = el("growthNote");
+    if (!body) return;
+    var gh = growthHistory;
+    var hasPts = !!(gh && gh.points && gh.points.length);
+    var loadingHtml = growthStatus === "loading"
+      ? '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>'
+      : "";
+
+    if (sub) sub.textContent = "생성일부터 오늘까지의 전체 성장 타임라인";
+    if (note) note.textContent = "";
+
+    if (!hasPts) {
+      if (growthStatus === "unsupported") {
+        body.innerHTML = '<div class="empty-note small">전체 성장 타임라인은 서버 코드 업데이트 후 바로 볼 수 있어요.</div>';
+      } else if (growthStatus === "error") {
+        body.innerHTML = '<div class="empty-note small">성장 기록을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 캐릭터를 다시 불러와 주세요.</div>';
+      } else if (growthStatus === "loading") {
+        body.innerHTML = loadingHtml;
+      } else {
+        body.innerHTML = '<div class="empty-note small">전체 성장 타임라인은 캐릭터를 불러오면 여기에 표시돼요.</div>';
+      }
+      return;
+    }
+
+    var s = computeGrowthSummary(gh);
+    gh.summary = s;
+    var pts = gh.points;
+    var n = pts.length;
+
+    if (gh.isFullHistory) {
+      sub.textContent = "생성일(" + (gh.createdAt || "-") + ")부터 오늘까지 전 구간";
+    } else {
+      sub.textContent = "생성 " + (gh.createdAt || "-") + " · API 제공 범위(2023-12-21 이후)만 표시";
+    }
+    note.textContent = n + "개 시점";
+
+    var days = s.daysSinceCreate;
+    var daysMain = (days === null || days === undefined) ? "-" : "D+" + days + "일";
+    var daysSub = gh.createdAt ? "생성 " + fmtDot(gh.createdAt) : "";
+
+    var lvGain = s.levelGain;
+    var lvMain = (lvGain === null || lvGain === undefined) ? "-" : ((lvGain >= 0 ? "+" : "") + lvGain + " Lv");
+    var lvSub = (s.startLevel !== null && s.startLevel !== undefined && s.currentLevel !== null && s.currentLevel !== undefined)
+      ? "Lv." + s.startLevel + " → Lv." + s.currentLevel : "";
+
+    var cpMain = "-", cpSub = "전투력 기록 없음";
+    if (s.combatPowerRatio !== null && s.combatPowerRatio !== undefined) {
+      cpMain = "×" + Number(s.combatPowerRatio).toFixed(2) + "배";
+      cpSub = (s.combatPowerGain !== null && s.combatPowerGain !== undefined) ? "+" + fmtMan(s.combatPowerGain) : "";
+    } else if (s.combatPowerGain !== null && s.combatPowerGain !== undefined) {
+      cpMain = (s.combatPowerGain >= 0 ? "+" : "") + fmtMan(s.combatPowerGain);
+      cpSub = "전투력 성장";
+    }
+
+    var avgVal = "-", avgSub = "";
+    if (s.avgLevelsPerDay !== null && s.avgLevelsPerDay !== undefined) {
+      var av = s.avgLevelsPerDay;
+      avgVal = (Math.abs(av) >= 0.1 ? av.toFixed(2) : av.toFixed(3)) + " Lv/일";
+      avgSub = "주 " + (av * 7).toFixed(2) + " Lv";
+    } else if (s.historySpanDays === 0) {
+      avgVal = "오늘 시작";
+    }
+
+    function recentPill(label, r) {
+      if (!r) {
+        return '<div class="speed-pill"><div class="sp-label">' + esc(label) + '</div><div class="sp-val">-</div><div class="sp-sub">기록 부족</div></div>';
+      }
+      var lv = r.levelGain;
+      var main = (lv === null || lv === undefined) ? "-" : ((lv >= 0 ? "+" : "") + lv + " Lv");
+      var subText;
+      if (r.combatPowerGain !== null && r.combatPowerGain !== undefined) {
+        subText = "전투력 " + (r.combatPowerGain >= 0 ? "+" : "") + fmtMan(r.combatPowerGain);
+      } else {
+        subText = "경험치 " + (r.expDeltaPct >= 0 ? "+" : "") + Number(r.expDeltaPct).toFixed(2) + "%p";
+      }
+      return '<div class="speed-pill" title="' + esc(fmtDot(r.fromDate) + " 기준 · " + r.daysAgo + "일 전") + '">' +
+        '<div class="sp-label">' + esc(label) + '</div>' +
+        '<div class="sp-val">' + esc(main) + '</div>' +
+        '<div class="sp-sub">' + esc(subText) + '</div></div>';
+    }
+
+    var cpAvailable = pts.some(function (p) { return p.combatPower !== null && p.combatPower > 0; });
+    var metric = growthState.metric;
+    if (metric === "combatPower" && !cpAvailable) { metric = "level"; growthState.metric = "level"; }
+
+    body.innerHTML = loadingHtml +
+      '<div class="growth-metrics">' +
+        '<div class="growth-metric"><div class="growth-metric-label">함께한 기간</div>' +
+          '<div class="growth-metric-val pixel accent-orange">' + esc(daysMain) + '</div>' +
+          '<div class="growth-metric-sub">' + esc(daysSub) + '</div></div>' +
+        '<div class="growth-metric"><div class="growth-metric-label">누적 레벨</div>' +
+          '<div class="growth-metric-val pixel accent-mint">' + esc(lvMain) + '</div>' +
+          '<div class="growth-metric-sub">' + esc(lvSub) + '</div></div>' +
+        '<div class="growth-metric"><div class="growth-metric-label">전투력 성장</div>' +
+          '<div class="growth-metric-val pixel">' + esc(cpMain) + '</div>' +
+          '<div class="growth-metric-sub">' + esc(cpSub) + '</div></div>' +
+      '</div>' +
+      '<div class="growth-speed">' +
+        '<div class="speed-pill"><div class="sp-label">전체 평균</div><div class="sp-val">' + esc(avgVal) + '</div><div class="sp-sub">' + esc(avgSub) + '</div></div>' +
+        recentPill("최근 30일", s.recent30d) +
+        recentPill("최근 7일", s.recent7d) +
+      '</div>' +
+      '<div class="chart-pills" id="growthMetricPills">' +
+        '<button class="pill' + (metric === "level" ? " active" : "") + '" data-gmetric="level" type="button">레벨</button>' +
+        '<button class="pill' + (metric === "combatPower" ? " active" : "") + '" data-gmetric="combatPower" type="button"' + (cpAvailable ? "" : " disabled") + '>전투력</button>' +
+      '</div>' +
+      '<div class="growth-chart-wrap" id="growthChartWrap"></div>' +
+      '<div class="growth-note">' + esc(gh.source === "sample"
+        ? "샘플 데이터로 만든 예시 타임라인이에요. 점을 누르면 그날 기록이 보여요."
+        : "과거 표본 시점과 오늘 현재 기록을 이은 그래프예요. 점을 누르면 그날 기록이 보여요.") + '</div>';
+
+    renderGrowthChart();
+  }
+
+  function renderGrowthChart() {
+    var wrap = el("growthChartWrap");
+    if (!wrap || !growthHistory) return;
+    var pts = growthHistory.points;
+    var n = pts.length;
+    var isCp = growthState.metric === "combatPower";
+    var color = isCp ? "#4be3a1" : "#ff8a3d";
+    var color2 = isCp ? "#b8ffe0" : "#ffd166";
+
+    var vals = pts.map(function (p) { return isCp ? p.combatPower : p.level; });
+    var valid = vals.filter(function (v) { return v !== null && v !== undefined && isFinite(v) && v > 0; });
+    if (!valid.length) {
+      wrap.innerHTML = '<div class="empty-note small">' + (isCp ? "전투력 기록이 없어요." : "레벨 기록이 없어요.") + '</div>';
+      return;
+    }
+
+    var W = 600, H = 244, pL = 48, pR = 16, pT = 20, pB = 36;
+    var plotW = W - pL - pR;
+    var plotH = H - pT - pB;
+    var t0 = dateUTC(pts[0].date);
+    var t1 = dateUTC(pts[n - 1].date);
+    function xOf(p) {
+      if (t1 <= t0) return pL + plotW / 2;
+      return pL + ((dateUTC(p.date) - t0) / (t1 - t0)) * plotW;
+    }
+    var minV = Math.min.apply(null, valid);
+    var maxV = Math.max.apply(null, valid);
+    var spanV = maxV - minV;
+    var padV = spanV > 0 ? spanV * 0.18 : (isCp ? Math.max(maxV * 0.05, 1) : 1);
+    var lo = Math.max(isCp ? 0 : 1, minV - padV);
+    var hi = maxV + padV;
+    if (!isCp) {
+      lo = Math.floor(lo);
+      hi = Math.ceil(hi);
+      if (hi <= lo) hi = lo + 1;
+    }
+    function yOf(v) { return pT + (1 - (v - lo) / (hi - lo)) * plotH; }
+    function fmtTick(v) { return isCp ? fmtMan(v) : ("Lv." + Math.round(v)); }
+
+    var ticks = [hi, (hi + lo) / 2, lo];
+    var grid = ticks.map(function (tv, i) {
+      var y = yOf(tv);
+      return '<line x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y.toFixed(1) + '" stroke="#2c3050" stroke-dasharray="' + (i === 2 ? "0" : "4 4") + '" stroke-width="1"/>' +
+        '<text x="' + (pL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" fill="#7f86ab" font-size="10.5">' + esc(fmtTick(tv)) + '</text>';
+    }).join("");
+
+    var coords = pts.map(function (p, i) {
+      var v = vals[i];
+      if (v === null || v === undefined || !isFinite(v) || v <= 0) return null;
+      return { i: i, p: p, v: v, x: xOf(p), y: yOf(v) };
+    });
+    var linePts = coords.filter(Boolean);
+    var baseY = pT + plotH;
+
+    var areaPath = "", linePath = "";
+    if (linePts.length >= 2) {
+      linePath = "M" + linePts.map(function (c) { return c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" L");
+      areaPath = linePath + " L" + linePts[linePts.length - 1].x.toFixed(1) + "," + baseY.toFixed(1) + " L" + linePts[0].x.toFixed(1) + "," + baseY.toFixed(1) + " Z";
+    } else if (linePts.length === 1) {
+      var c0 = linePts[0];
+      var xa = Math.max(pL, c0.x - 40), xb = Math.min(W - pR, c0.x + 40);
+      areaPath = "M" + xa.toFixed(1) + "," + baseY.toFixed(1) + " L" + c0.x.toFixed(1) + "," + c0.y.toFixed(1) + " L" + xb.toFixed(1) + "," + baseY.toFixed(1) + " Z";
+      linePath = "M" + xa.toFixed(1) + "," + c0.y.toFixed(1) + " L" + xb.toFixed(1) + "," + c0.y.toFixed(1);
+    }
+
+    var gradId = "growthAreaGrad";
+    var dotsSvg = coords.map(function (c) {
+      if (!c) return "";
+      var cur = c.p.isCurrent;
+      return (cur ? '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="10" fill="' + color + '" opacity="0.18" pointer-events="none"/>' : "") +
+        '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + (cur ? 5.5 : 4) + '" fill="' + (cur ? "#fff" : color) + '" stroke="' + (cur ? color : "#141521") + '" stroke-width="' + (cur ? 2.5 : 1.5) + '" pointer-events="none"/>';
+    }).join("");
+
+    var hitsSvg = pts.map(function (p, i) {
+      var c = coords[i];
+      var x = c ? c.x : xOf(p);
+      var y = c ? c.y : baseY - 6;
+      return '<circle class="growth-hit" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="16" fill="transparent" data-gidx="' + i + '" tabindex="0" role="button" aria-label="' + esc(fmtDot(p.date) + " Lv." + p.level + " · 경험치 " + p.expPct.toFixed(2) + "%") + '"/>';
+    }).join("");
+
+    function xLabel(idx, anchor) {
+      var p = pts[idx];
+      var x = xOf(p);
+      return '<text x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="' + anchor + '" fill="' + (p.isCurrent ? "#ffc857" : "#8b92b5") + '" font-size="10.5" font-weight="600">' + esc(fmtDot(p.date)) + (p.isCurrent ? " 오늘" : "") + '</text>';
+    }
+    var midIdx = Math.floor((n - 1) / 2);
+    var xLabels = "";
+    if (n === 1) {
+      xLabels = xLabel(0, "middle");
+    } else {
+      xLabels = xLabel(0, "start");
+      if (midIdx !== 0 && midIdx !== n - 1) xLabels += xLabel(midIdx, "middle");
+      xLabels += xLabel(n - 1, "end");
+    }
+    var tickIdx = [0, midIdx, n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; });
+    var xTicks = tickIdx.map(function (idx) {
+      var x = xOf(pts[idx]);
+      return '<line x1="' + x.toFixed(1) + '" y1="' + baseY + '" x2="' + x.toFixed(1) + '" y2="' + (baseY + 4) + '" stroke="#3d4268" stroke-width="1"/>';
+    }).join("");
+
+    growthState.coords = coords;
+    growthState.W = W;
+    growthState.H = H;
+    growthState.pinned = -1;
+
+    wrap.innerHTML =
+      '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="생성부터 지금까지 ' + (isCp ? "전투력" : "레벨") + ' 성장 그래프">' +
+      '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + color2 + '" stop-opacity="0.42"/>' +
+      '<stop offset="100%" stop-color="' + color + '" stop-opacity="0.02"/>' +
+      '</linearGradient></defs>' +
+      grid + xTicks +
+      (areaPath ? '<path d="' + areaPath + '" fill="url(#' + gradId + ')"/>' : "") +
+      (linePath ? '<path d="' + linePath + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>' : "") +
+      dotsSvg + hitsSvg + xLabels +
+      '</svg>' +
+      '<div class="growth-tooltip" id="growthTooltip" hidden></div>';
+
+    showGrowthTooltip(n - 1);
+  }
+
+  function showGrowthTooltip(idx) {
+    var tip = el("growthTooltip");
+    if (!tip || !growthHistory) return;
+    var pts = growthHistory.points;
+    var p = pts[idx];
+    if (!p) { tip.hidden = true; return; }
+    var c = growthState.coords[idx];
+    var W = growthState.W || 600, H = growthState.H || 244;
+    var x = c ? c.x : (idx === 0 ? 48 : W - 16);
+    var y = c ? c.y : 120;
+    tip.innerHTML =
+      '<div class="tt-date">' + esc(fmtDot(p.date)) + (p.isCurrent ? " · 오늘" : "") + '</div>' +
+      '<div class="tt-row">레벨 <strong>Lv.' + esc(p.level) + '</strong> · 경험치 <strong>' + esc(p.expPct.toFixed(2)) + '%</strong></div>' +
+      '<div class="tt-row">전투력 <strong>' + esc(fmtCpFull(p.combatPower)) + '</strong></div>';
+    tip.hidden = false;
+    var xPct = (x / W) * 100;
+    var yPct = (y / H) * 100;
+    var tx = "-50%";
+    if (xPct < 24) tx = "-8%";
+    else if (xPct > 76) tx = "-92%";
+    var ty = yPct < 26 ? "14px" : "calc(-100% - 10px)";
+    tip.style.left = xPct.toFixed(2) + "%";
+    tip.style.top = yPct.toFixed(2) + "%";
+    tip.style.transform = "translate(" + tx + ", " + ty + ")";
   }
 
   function renderStats() {
@@ -2493,6 +3090,7 @@ noscript .wrap { padding-top: 40px; }
     renderBosses();
     renderHistory();
     renderChart();
+    renderGrowthTimeline();
   }
 
   /* ------------------------------------------------------------------ *
@@ -2683,8 +3281,69 @@ noscript .wrap { padding-top: 40px; }
     source = "user";
     persist();
     hasStoredCharacter = hasCharacterData(DATA);
+    // 다른 캐릭터를 불러왔으면 이전 캐릭터의 성장 타임라인은 버림 (같은 캐릭터면 캐시 유지)
+    if (growthHistory && growthHistory.name !== DATA.character.name) {
+      growthHistory = null;
+      growthStatus = "idle";
+      saveStoredGrowth();
+    }
     renderAll();
     fillSettingsForm();
+  }
+
+  /* Background fetch of GET <server>/api/growth-history?name=<nickname>.
+   * Never blocks the dashboard; v1 Workers (404 not_found) are handled calmly as "unsupported". */
+  function startGrowthFetch(server, name) {
+    if (!server || !name) return;
+    growthStatus = "loading";
+    renderGrowthTimeline();
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 30000) : null;
+    function clearTimer() { if (timer) window.clearTimeout(timer); }
+    fetch(server + "/api/growth-history?name=" + encodeURIComponent(name), {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (res.status === 404 && (!data || data.error === "not_found")) {
+          var u = new Error("unsupported");
+          u.kind = "unsupported";
+          throw u;
+        }
+        if (!res.ok || !data || data.ok === false) {
+          var e2 = new Error((data && data.message) || ("HTTP " + res.status));
+          e2.kind = "error";
+          throw e2;
+        }
+        return data;
+      });
+    }).then(function (data) {
+      clearTimer();
+      if (DATA.character.name !== name) return; // 다른 캐릭터로 바뀐 뒤 도착한 응답은 무시
+      var gh = normGrowthHistory(data);
+      if (!gh || !gh.points.length) { throw { kind: "error" }; }
+      gh.name = gh.name || name;
+      gh.source = "live";
+      gh.summary = computeGrowthSummary(gh);
+      growthHistory = gh;
+      growthStatus = "ready";
+      saveStoredGrowth();
+      renderGrowthTimeline();
+      renderHeroBadges();
+    }).catch(function (err) {
+      clearTimer();
+      if (DATA.character.name !== name) return;
+      if (growthHistory && growthHistory.points && growthHistory.points.length) {
+        growthStatus = "ready"; // 이미 보고 있던 타임라인이 있으면 그대로 유지
+        renderGrowthTimeline();
+        return;
+      }
+      growthStatus = (err && err.kind === "unsupported") ? "unsupported" : "error";
+      renderGrowthTimeline();
+    });
   }
 
   /* Shared fetch for GET <server>/api/character?name=<nickname>. Rejects with err.kind:
@@ -2786,6 +3445,7 @@ noscript .wrap { padding-top: 40px; }
       var c = DATA.character;
       setApiStatus("불러오기 완료! " + c.name + " · Lv." + c.level + " · " + c.server + " · " + c.job + " (스탯 " + DATA.stats.length + "개, 장비 " + DATA.equips.length + "개)", "ok");
       toast("실시간 조회로 캐릭터 정보를 불러왔어요");
+      startGrowthFetch(server, c.name);
     }).catch(function (err) {
       setApiStatus(liveErrorMessage(err), "error");
     }).then(function () {
@@ -2884,6 +3544,7 @@ noscript .wrap { padding-top: 40px; }
       setSearchBusy(false);
       showAppShell();
       toast(c.name + " 캐릭터를 불러왔어요");
+      startGrowthFetch(getApiServer(), c.name);
     }).catch(function (err) {
       setSearchBusy(false);
       setSearchStatus(searchErrorMessage(err), "error");
@@ -3004,6 +3665,11 @@ noscript .wrap { padding-top: 40px; }
     DATA = next;
     source = "user";
     persist();
+    if (growthHistory && growthHistory.name !== DATA.character.name) {
+      growthHistory = null;
+      growthStatus = "idle";
+      saveStoredGrowth();
+    }
     renderAll();
     fillSettingsForm();
     setImportStatus("가져오기 완료! '" + DATA.character.name + "' 데이터를 불러왔어요.", false);
@@ -3028,8 +3694,17 @@ noscript .wrap { padding-top: 40px; }
   }
 
   function loadSample() {
-    DATA = normalizeInput(buildSampleData(), false);
+    var sample = buildSampleData();
+    DATA = normalizeInput(sample, false);
     source = "sample";
+    growthHistory = sample.growthHistory ? normGrowthHistory(sample.growthHistory) : null;
+    if (growthHistory) {
+      growthHistory.source = "sample";
+      growthStatus = "ready";
+    } else {
+      growthStatus = "idle";
+    }
+    saveStoredGrowth();
     persist();
     hasStoredCharacter = hasCharacterData(DATA);
     renderAll();
@@ -3046,6 +3721,9 @@ noscript .wrap { padding-top: 40px; }
       try { localStorage.removeItem(KEYS[name]); } catch (e) { /* storage unavailable */ }
     });
     try { localStorage.removeItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
+    growthHistory = null;
+    growthStatus = "idle";
+    saveStoredGrowth();
     DATA = buildEmptyData();
     source = "empty";
     hasStoredCharacter = false;
@@ -3072,6 +3750,37 @@ noscript .wrap { padding-top: 40px; }
     document.querySelectorAll("#chartPills .pill").forEach(function (pill) {
       pill.addEventListener("click", function () { renderChart(pill.getAttribute("data-metric")); });
     });
+
+    // Full growth timeline: 레벨 / 전투력 toggle + chart point hover/tap tooltip
+    var growthBody = el("growthBody");
+    if (growthBody) {
+      growthBody.addEventListener("click", function (ev) {
+        var t = ev.target instanceof Element ? ev.target : null;
+        if (!t) return;
+        var metricBtn = t.closest("[data-gmetric]");
+        if (metricBtn) {
+          var m = metricBtn.getAttribute("data-gmetric");
+          if (metricBtn.disabled || m === growthState.metric) return;
+          growthState.metric = m;
+          renderGrowthTimeline();
+          return;
+        }
+        var hit = t.closest("[data-gidx]");
+        if (hit) {
+          growthState.pinned = Number(hit.getAttribute("data-gidx"));
+          showGrowthTooltip(growthState.pinned);
+        }
+      });
+      growthBody.addEventListener("pointerover", function (ev) {
+        if (ev.pointerType === "touch") return;
+        var t = ev.target instanceof Element ? ev.target.closest("[data-gidx]") : null;
+        if (t) showGrowthTooltip(Number(t.getAttribute("data-gidx")));
+      });
+      growthBody.addEventListener("focusin", function (ev) {
+        var t = ev.target instanceof Element ? ev.target.closest("[data-gidx]") : null;
+        if (t) showGrowthTooltip(Number(t.getAttribute("data-gidx")));
+      });
+    }
 
     // Week navigation
     el("prevWeekBtn").addEventListener("click", function () {
@@ -3213,6 +3922,14 @@ noscript .wrap { padding-top: 40px; }
     fillSettingsForm();
     refreshApiUi();
     bindEvents();
+    var storedGrowth = loadStoredGrowth();
+    if (storedGrowth && hasStoredCharacter && storedGrowth.name && storedGrowth.name === DATA.character.name) {
+      growthHistory = storedGrowth;
+      growthStatus = "ready";
+    } else {
+      growthHistory = null;
+      growthStatus = "idle";
+    }
     if (hasStoredCharacter) {
       renderAll();
       showAppShell();
