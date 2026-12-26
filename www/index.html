@@ -1189,6 +1189,7 @@ textarea {
     radial-gradient(560px 320px at 50% -70px, rgba(255,138,61,0.26), transparent 72%),
     radial-gradient(420px 280px at 100% 100%, rgba(255,200,87,0.10), transparent 70%);
 }
+body.is-search-screen { padding-bottom: 0; }
 .search-card {
   width: 100%;
   max-width: 420px;
@@ -1299,6 +1300,8 @@ textarea {
 .search-status.ok { color: var(--mint); }
 .search-sample {
   appearance: none;
+  display: block;
+  margin: 0 auto;
   border: 0;
   background: transparent;
   color: var(--sky);
@@ -1313,6 +1316,8 @@ textarea {
 .search-sample:disabled { opacity: 0.5; cursor: default; }
 .search-back {
   appearance: none;
+  display: block;
+  margin: 0 auto;
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -2651,13 +2656,17 @@ noscript .wrap { padding-top: 40px; }
     if (!src || typeof src !== "object" || !src.character || typeof src.character !== "object") {
       throw new Error("조회 서버 응답에 캐릭터 정보가 없어요. 서버 주소가 메생이 API 프록시인지 확인해 주세요.");
     }
+    var srcName = typeof src.character.name === "string" ? src.character.name.trim() : "";
+    // Keep the user's own highlights/bosses/growth history only when refreshing the same saved character.
+    // Sample data (or another character's records) must not leak into a live lookup result.
+    var sameCharacter = source === "user" && !!srcName && srcName === DATA.character.name;
     var next = normalizeInput({
       character: src.character,
       stats: src.stats || [],
-      highlights: DATA.highlights,
-      bosses: DATA.bosses,
+      highlights: sameCharacter ? DATA.highlights : [],
+      bosses: sameCharacter ? DATA.bosses : { active: [], graduated: [], next: [] },
       equips: src.equips || [],
-      history: DATA.history
+      history: sameCharacter ? DATA.history : []
     }, true);
     var c = next.character;
     var row = null;
@@ -2815,6 +2824,7 @@ noscript .wrap { padding-top: 40px; }
     var shell = el("appShell");
     if (shell) shell.hidden = true;
     if (screen) screen.hidden = false;
+    document.body.classList.add("is-search-screen");
     var back = el("searchBackBtn");
     if (back) back.hidden = !hasStoredCharacter;
     var input = el("searchName");
@@ -2831,6 +2841,7 @@ noscript .wrap { padding-top: 40px; }
     var shell = el("appShell");
     if (screen) screen.hidden = true;
     if (shell) shell.hidden = false;
+    document.body.classList.remove("is-search-screen");
     window.scrollTo(0, 0);
   }
 
