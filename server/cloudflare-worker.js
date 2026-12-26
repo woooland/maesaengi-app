@@ -1,10 +1,17 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.0
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.1
  * ------------------------------------------------------------------
- * 브라우저(앱)는 이 Worker의 아래 두 엔드포인트만 호출합니다.
- *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비
- *   GET /api/growth-history?name=<닉네임>   생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
+ * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
+ *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
+ *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD]
+ *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
+ *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.1 변경
+ *   - mapEquip: 장비 아이콘(item_icon) · 부위(item_equipment_part) 포함
+ *   - /api/growth-history: 선택 기간(from/to) 조회 지원 (최대 10개 표본, 기간 델타 반환)
+ *   - 응답에 workerVersion("2.1") 포함
  *
  * Nexon Open API 키는 오직 서버(이 Worker)의 Secret 환경 변수
  *   env.NEXON_API_KEY
@@ -29,6 +36,7 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
+const WORKER_VERSION = "2.1";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
@@ -241,6 +249,8 @@ function mapEquip(it) {
   return {
     name: it.item_name || "장비",
     slot: slot,
+    part: (typeof it.item_equipment_part === "string" && it.item_equipment_part) ? it.item_equipment_part : "",
+    icon: (typeof it.item_icon === "string" && it.item_icon) ? it.item_icon : null,
     star: star,
     tags: star > 0 ? ["upgrade"] : [],
     badge: "-",
@@ -260,9 +270,10 @@ function mapEquip(it) {
  * 항상 포함: startDate, endDate(어제 KST), today-30d(범위 내), today-7d(범위 내)
  * 나머지는 전체 구간에 균등 간격 이정표로 채움.
  */
-function pickSampleDates(startDate, endDate, todayKST) {
+function pickSampleDates(startDate, endDate, todayKST, maxSamples) {
   if (!isYMD(startDate) || !isYMD(endDate)) return [];
   if (endDate < startDate) return [];
+  const maxN = Math.max(1, maxSamples || GROWTH_MAX_SAMPLES);
   const span = diffDaysYMD(endDate, startDate);
   if (span === 0) return [startDate];
 
@@ -286,7 +297,7 @@ function pickSampleDates(startDate, endDate, todayKST) {
   add(addDaysYMD(todayKST, -7), 0);
 
   // 2) 남은 자리를 균등 간격 이정표로 채움
-  const slots = GROWTH_MAX_SAMPLES - picked.length;
+  const slots = maxN - picked.length;
   if (slots > 0) {
     for (let k = 1; k <= slots; k++) {
       const frac = k / (slots + 1);
@@ -294,15 +305,15 @@ function pickSampleDates(startDate, endDate, todayKST) {
     }
   }
   // 3) 간격 제한 때문에 덜 찼으면 더 촘촘한 후보로 보충
-  if (picked.length < GROWTH_MAX_SAMPLES) {
+  if (picked.length < maxN) {
     const steps = 240;
-    for (let s = 1; s < steps && picked.length < GROWTH_MAX_SAMPLES; s++) {
+    for (let s = 1; s < steps && picked.length < maxN; s++) {
       add(addDaysYMD(startDate, Math.round(span * s / steps)), 2);
     }
   }
-  if (picked.length < GROWTH_MAX_SAMPLES) {
+  if (picked.length < maxN) {
     const steps = 240;
-    for (let s = 1; s < steps && picked.length < GROWTH_MAX_SAMPLES; s++) {
+    for (let s = 1; s < steps && picked.length < maxN; s++) {
       add(addDaysYMD(startDate, Math.round(span * s / steps)), 0);
     }
   }
@@ -367,6 +378,9 @@ function summarizeGrowth(points, meta) {
     startLevel: startLevel,
     currentLevel: currentLevel,
     levelGain: levelGain,
+    startExpPct: first ? first.expPct : null,
+    currentExpPct: cur ? cur.expPct : null,
+    expDeltaPct: (first && cur) ? roundTo(cur.expPct - first.expPct, 3) : null,
     avgLevelsPerDay: avgLevelsPerDay,
     startCombatPower: startCombatPower,
     currentCombatPower: currentCombatPower,
@@ -439,6 +453,7 @@ async function handleCharacter(url, apiKey, cors) {
     return json({
       ok: true,
       app: "maesaengi",
+      workerVersion: WORKER_VERSION,
       schemaVersion: 1,
       source: "nexon-open-api",
       fetchedAt: new Date().toISOString(),
@@ -495,6 +510,17 @@ async function handleGrowthHistory(url, apiKey, cors) {
   if (!name || name.length > MAX_NAME_LEN) {
     return json({ ok: false, error: "invalid_name", message: "캐릭터 닉네임(name)을 1~24자로 입력해 주세요." }, 400, cors);
   }
+  let rawFrom = url.searchParams.get("from");
+  let rawTo = url.searchParams.get("to");
+  if (rawFrom === "") rawFrom = null;
+  if (rawTo === "") rawTo = null;
+  if ((rawFrom !== null && !isYMD(rawFrom)) || (rawTo !== null && !isYMD(rawTo))) {
+    return json({ ok: false, error: "invalid_range", message: "from / to 날짜는 YYYY-MM-DD 형식으로 입력해 주세요." }, 400, cors);
+  }
+  if (rawFrom !== null && rawTo !== null && rawTo < rawFrom) {
+    return json({ ok: false, error: "invalid_range", message: "종료일(to)은 시작일(from)보다 빠를 수 없어요." }, 400, cors);
+  }
+  const rangeMode = (rawFrom !== null || rawTo !== null);
   try {
     // 1) 닉네임 → OCID
     const ocid = await resolveOcid(name, apiKey);
@@ -512,17 +538,48 @@ async function handleGrowthHistory(url, apiKey, cors) {
 
     const now = kstNow();
     const todayKST = now.date;
+    const yesterdayKST = addDaysYMD(todayKST, -1);
     const creation = buildCreationMeta(basic, todayKST);
     const createdAt = creation.createdAt;
-    const startDate = creation.historyStartDate; // max(createdAt, 2023-12-21)
-    const endDate = addDaysYMD(todayKST, -1);    // 어제(KST) — Nexon API 조회 상한
+    const floor = creation.historyStartDate;      // max(createdAt, 2023-12-21)
+    const defaultEnd = yesterdayKST;              // Nexon API 조회 상한 (KST 전일)
 
     const currentLevel = Number(basic.character_level) || 0;
     const currentExpPct = extractExpPct(basic);
     const currentCombatPower = extractCombatPower(stat);
 
-    // 3) 표본 날짜 최대 10개 선정 후 3쌍씩 나눠 basic + stat 조회 (최대 20 subrequest)
-    const sampleDates = pickSampleDates(startDate, endDate, todayKST);
+    // 3) 표본 날짜 선정
+    //    - 기본: [floor, 어제] 전체 구간에서 최대 GROWTH_MAX_SAMPLES(10)개
+    //    - 기간 지정: [from, to] 안에서 최대 10개 (to가 오늘이면 현재 스냅샷 포함)
+    let sampleStart = floor;
+    let sampleEnd = defaultEnd;
+    let maxPastSamples = GROWTH_MAX_SAMPLES;
+    let rangeToIsToday = !rangeMode; // 기본 모드도 오늘 현재 스냅샷을 이어 붙임
+    let rangeFrom = null;
+    let rangeTo = null;
+    let rangeClamped = false;
+    if (rangeMode) {
+      const reqFrom = rawFrom !== null ? rawFrom : floor;
+      const reqTo = rawTo !== null ? rawTo : todayKST;
+      // 하한/상한 클램프: [max(createdAt, 2023-12-21), today]
+      let from = reqFrom < floor ? floor : reqFrom;
+      if (from > todayKST) from = todayKST;
+      let to = reqTo < floor ? floor : reqTo;
+      if (to > todayKST) to = todayKST;
+      if (to < from) { from = floor; to = floor; }
+      rangeFrom = from;
+      rangeTo = to;
+      rangeClamped = (from !== reqFrom || to !== reqTo);
+      rangeToIsToday = (to === todayKST);
+      sampleStart = from;
+      // 과거 표본의 상한은 어제(API 상한). to가 오늘이면 현재 스냅샷을 마지막 점으로 붙임.
+      sampleEnd = rangeToIsToday ? yesterdayKST : to;
+      if (rangeToIsToday && currentLevel > 0) maxPastSamples = Math.max(1, GROWTH_MAX_SAMPLES - 1);
+    }
+    const wantCurrent = (rangeToIsToday || !rangeMode) && currentLevel > 0;
+    const sampleDates = (sampleEnd >= sampleStart && !(rangeMode && sampleEnd < floor))
+      ? pickSampleDates(sampleStart, sampleEnd < sampleStart ? sampleStart : sampleEnd, todayKST, maxPastSamples)
+      : [];
     const points = [];
     for (let i = 0; i < sampleDates.length; i += GROWTH_BATCH_SIZE) {
       const batch = sampleDates.slice(i, i + GROWTH_BATCH_SIZE);
@@ -558,9 +615,13 @@ async function handleGrowthHistory(url, apiKey, cors) {
       return true;
     });
 
-    // 4) 오늘 현재 스냅샷 추가
-    if (currentLevel > 0) {
-      uniquePoints.push({
+    // 4) 오늘 현재 스냅샷 추가 (기간 모드에서는 to가 오늘일 때만)
+    if (wantCurrent) {
+      const dup = uniquePoints.some(function (p) { return p.date === todayKST; });
+      if (dup) uniquePoints[uniquePoints.length - 1] = {
+        date: todayKST, level: currentLevel, expPct: currentExpPct, combatPower: currentCombatPower, isCurrent: true
+      };
+      else uniquePoints.push({
         date: todayKST,
         level: currentLevel,
         expPct: currentExpPct,
@@ -571,9 +632,45 @@ async function handleGrowthHistory(url, apiKey, cors) {
 
     const summary = summarizeGrowth(uniquePoints, creation);
 
-    return json({
+    // 5) 기간 모드: 요청 기간의 정확한 시작/종료 델타
+    let range = null;
+    if (rangeMode) {
+      const first = uniquePoints.length ? uniquePoints[0] : null;
+      const last = uniquePoints.length ? uniquePoints[uniquePoints.length - 1] : null;
+      const startCp = (first && isFiniteNumber(first.combatPower) && first.combatPower > 0) ? first.combatPower : null;
+      const endCp = (last && isFiniteNumber(last.combatPower) && last.combatPower > 0) ? last.combatPower : null;
+      const actualSpan = (first && last) ? Math.max(0, diffDaysYMD(last.date, first.date)) : 0;
+      const lvGain = (first && last) ? last.level - first.level : null;
+      range = {
+        requestedFrom: rawFrom !== null ? rawFrom : floor,
+        requestedTo: rawTo !== null ? rawTo : todayKST,
+        from: rangeFrom,
+        to: rangeTo,
+        days: Math.max(0, diffDaysYMD(rangeTo, rangeFrom)),
+        clamped: rangeClamped,
+        includesToday: rangeToIsToday,
+        startDate: first ? first.date : null,
+        endDate: last ? last.date : null,
+        spanDays: actualSpan,
+        startLevel: first ? first.level : null,
+        endLevel: last ? last.level : null,
+        levelGain: lvGain,
+        startExpPct: first ? first.expPct : null,
+        endExpPct: last ? last.expPct : null,
+        expDeltaPct: (first && last) ? roundTo(last.expPct - first.expPct, 3) : null,
+        startCombatPower: startCp,
+        endCombatPower: endCp,
+        combatPowerGain: (startCp !== null && endCp !== null) ? endCp - startCp : null,
+        combatPowerRatio: (startCp !== null && endCp !== null && startCp > 0) ? roundTo(endCp / startCp, 2) : null,
+        avgLevelsPerDay: (actualSpan > 0 && lvGain !== null) ? roundTo(lvGain / actualSpan, 3) : null,
+        dataPoints: uniquePoints.length
+      };
+    }
+
+    const body = {
       ok: true,
       app: "maesaengi",
+      workerVersion: WORKER_VERSION,
       schemaVersion: 2,
       name: basic.character_name || name,
       createdAt: createdAt,
@@ -585,7 +682,9 @@ async function handleGrowthHistory(url, apiKey, cors) {
       summary: summary,
       dataDate: basic.date || null,
       fetchedAt: new Date().toISOString()
-    }, 200, cors);
+    };
+    if (range) body.range = range;
+    return json(body, 200, cors);
   } catch (e) {
     return json({
       ok: false,
@@ -612,9 +711,10 @@ export default {
       return json({
         ok: true,
         service: "maesaengi-nexon-proxy",
-        version: "2.0",
+        version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
-        endpoints: ["/api/character", "/api/growth-history"]
+        endpoints: ["/api/character", "/api/growth-history"],
+        features: ["equipIcons", "growthRange"]
       }, 200, cors);
     }
 
