@@ -3,6 +3,31 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<script>
+/* 버전 전환 파라미터 처리 — ?view=pc 는 선택을 저장하고, ?view=mobile 이면 모바일 버전으로 돌려보냅니다.
+ * 좁은 창으로 /pc/ 에 들어왔다는 이유만으로는 모바일로 자동 되돌리지 않아요. */
+(function () {
+  try {
+    var VIEW_KEY = "maesaengi_view";
+    var search = location.search || "";
+    var view = "";
+    try {
+      view = new URLSearchParams(search).get("view") || "";
+    } catch (e) {
+      var m = /[?&]view=([^&#]*)/.exec(search);
+      view = m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : "";
+    }
+    if (view === "mobile") {
+      try { localStorage.setItem(VIEW_KEY, "mobile"); } catch (e) {}
+      location.replace("../?view=mobile");
+      return;
+    }
+    if (view === "pc") {
+      try { localStorage.setItem(VIEW_KEY, "pc"); } catch (e) {}
+    }
+  } catch (e) {}
+})();
+</script>
 <title>메생이 PC · 메이플 성장 대시보드</title>
 <meta name="description" content="메이플 캐릭터의 레벨·경험치·전투력·성장 타임라인·보스 배율·장착 장비를 와이드 화면에 정리해 보여 주는 비공식 팬메이드 성장 대시보드 (PC 전용)" />
 <meta name="theme-color" content="#141521" />
@@ -1621,7 +1646,7 @@ textarea {
       <div class="start-feature"><span class="sf-ico">🛡️</span><div><strong>장착 장비 분석</strong><span>대표 희귀 장비와 강화 가이드</span></div></div>
     </div>
     <div class="start-foot">
-      <a href="../">모바일 버전 열기 →</a>
+      <a href="../?view=mobile">모바일 버전 열기 →</a>
       <span aria-hidden="true">·</span>
       <a href="../privacy.html">개인정보처리방침</a>
       <span aria-hidden="true">·</span>
@@ -1674,7 +1699,7 @@ textarea {
 
     <div class="side-util">
       <button class="util-link" id="openSettingsSide" type="button"><span aria-hidden="true">⚙️</span> 설정 / 서버 / 백업</button>
-      <a class="util-link" href="../"><span aria-hidden="true">📱</span> 모바일 버전</a>
+      <a class="util-link" href="../?view=mobile"><span aria-hidden="true">📱</span> 모바일 버전</a>
       <a class="util-link" href="../privacy.html"><span aria-hidden="true">🔒</span> 개인정보처리방침</a>
       <button class="util-link" id="openInfoSide" type="button"><span aria-hidden="true">ℹ️</span> 출처·면책 안내</button>
       <div class="side-foot">메생이 v1.0.0 · PC 와이드 에디션</div>
