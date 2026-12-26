@@ -5,7 +5,7 @@
 
 > 이 문서는 처음 스토어에 올리는 분도 순서대로 따라 할 수 있게 적었어요.
 > **⚠️ 표시가 붙은 항목(저작권 · 실시간 데이터)은 출시 전에 꼭 확인해 주세요.**
-> 현재 패키지에는 보스 이미지 11종(오리지널 손그림 두들)과 개인정보처리방침 정보 입력이 **이미 반영**되어 있고, 실시간 캐릭터 조회용 프록시 템플릿(`server/`)도 함께 들어 있습니다.
+> 현재 패키지에는 보스 이미지 12종(오리지널 손그림 두들, 주황버섯 포함)과 개인정보처리방침 정보 입력이 **이미 반영**되어 있고, 실시간 캐릭터 조회용 프록시 템플릿(`server/`)도 함께 들어 있습니다.
 
 ---
 
@@ -15,9 +15,9 @@
 |---|---|---|
 | 1 | 로컬에서 웹앱 화면 확인 (`www/index.html`) | 필수 |
 | 2 | `npm install` → `npx cap add ios / android`로 앱 껍데기 만들기 | 스토어 출시 시 필수 |
-| 3 | `capacitor.config.json`의 `appId`를 본인 고유 번들 ID로 변경 | 필수 |
+| 3 | ✅ `capacitor.config.json`의 `appId`를 본인 고유 번들 ID(`com.umin.maesaengi`)로 변경 완료 | 완료 |
 | 4 | 앱 아이콘·스플래시 교체 (`www/icons/icon-1024.png`는 초안용) | 필수 |
-| 5 | ✅ `www/bosses/*.png` — 게임 스프라이트에서 **오리지널 손그림(MS-Paint풍 두들) 11종**으로 교체 완료 | 완료 (IP 재검토 권장) |
+| 5 | ✅ `www/bosses/*.png` — 게임 스프라이트에서 **오리지널 손그림(MS-Paint풍 두들) 12종**으로 교체 완료 | 완료 (IP 재검토 권장) |
 | 6 | ✅ `www/privacy.html`·`www/index.html`의 개발자명·이메일·시행일 입력 완료 (`장우민 (우민)` · `dnalsdl224@gmail.com` · `2026년 12월 26일`) | 완료 |
 | 7 | 개인정보처리방침을 웹에 올려 URL 만들기 (GitHub Pages 등) | 필수 |
 | 8 | Apple Developer Program($99/년) · Google Play Console($25 1회) 가입 | 필수 |
@@ -53,10 +53,10 @@ maesaengi-app/
    │  ├─ Galmuri11.woff2      ← 픽셀 폰트 (SIL OFL 1.1)
    │  ├─ Galmuri11-Bold.woff2
    │  └─ LICENSE.txt          ← 폰트 라이선스 (배포 시 함께 유지)
-   └─ bosses/                 ← 보스/주황버섯 오리지널 손그림 11개 (220px 이하 RGBA)
+   └─ bosses/                 ← 보스/주황버섯 오리지널 손그림 12개 (220px 이하 RGBA)
       ├─ adversary.png    ├─ black_mage.png  ├─ darknell.png   ├─ gloom.png
       ├─ hilde.png        ├─ kalos.png       ├─ lucid.png      ├─ orange_mushroom.png
-      ├─ seren.png        ├─ slime.png       └─ verus_hilla.png
+      ├─ seren.png        ├─ slime.png       ├─ verus_hilla.png └─ will.png
 ```
 
 ### 앱의 동작 요약
@@ -127,7 +127,7 @@ npx cap open ios
 
 1. Xcode 왼쪽에서 **App** 프로젝트 → **Signing & Capabilities** 탭
 2. **Team**에 본인 Apple 개발자 팀 선택 → **Automatically manage signing** 체크
-3. **Bundle Identifier**가 `capacitor.config.json`의 `appId`와 같은지 확인 (예: `com.example.maesaengi`)
+3. **Bundle Identifier**가 `capacitor.config.json`의 `appId`와 같은지 확인 (현재 설정값: `com.umin.maesaengi`)
 4. 상단 기기 선택에서 시뮬레이터(예: iPhone 16 Pro) 또는 연결한 iPhone을 고르고 ▶ 실행
 5. 실기기 테스트라면 iPhone의 개발자 모드(설정 → 개인정보 보호 및 보안 → 개발자 모드)를 켜 주세요.
 
@@ -143,9 +143,10 @@ npx cap open android
    - Play Console 첫 업로드부터 **AAB**가 필수입니다.
    - 키스토어(`*.jks`)와 비밀번호는 분실하면 앱 업데이트가 불가능하니 안전하게 보관하세요.
 
-### 3-5. appId(번들 ID) 바꾸기 — 출시 전 필수
+### 3-5. appId(번들 ID) 확인 — `com.umin.maesaengi` 설정 완료
 
-`com.example.maesaengi`는 예시값이라 그대로는 스토어에 올릴 수 없습니다. 본인만의 고유 ID로 바꿔 주세요 (예: `com.내이름.maesaengi` — 소문자·숫자·점만, 도메인이 있으면 역순 표기가 관례).
+`capacitor.config.json`의 `appId`는 이미 본인 고유 번들 ID인 **`com.umin.maesaengi`**로 설정되어 있습니다. (초기 예시값 `com.example.*`에서 변경 완료)
+다른 값으로 바꾸고 싶을 때만 아래 순서를 따르세요 (소문자·숫자·점만, 도메인이 있으면 역순 표기가 관례).
 
 **아직 `ios/`, `android/` 폴더를 만든 적이 없을 때 (가장 쉬움)**
 
@@ -246,17 +247,17 @@ npx cap sync
 
 ## 5. 저작권(IP) 주의 — 손그림 아트웍으로 교체됨, 출시 전 한 번 더 점검
 
-✅ **`www/bosses/` 안의 PNG 11개는 이제 게임 스프라이트가 아닌 오리지널 손그림(MS-Paint풍 납작 두들) 아트웍입니다.**
+✅ **`www/bosses/` 안의 PNG 12개는 이제 게임 스프라이트가 아닌 오리지널 손그림(MS-Paint풍 납작 두들) 아트웍입니다.**
 모든 이미지를 새로 생성해 교체했고, 파일 이름·크기 규격(220×220 이하, 투명 RGBA)은 그대로 유지해서 코드는 수정하지 않았습니다.
-- 스타일: 아이 같은 손그림 두들 · 뚒한 검은 선 · 플랫하고 밝은 색 · 고양이 같은 어리석은 표정 11종
+- 스타일: 아이 같은 손그림 두들 · 뚒한 검은 선 · 플랫하고 밝은 색 · 고양이 같은 어리석은 표정 12종
 - `orange_mushroom.png`(전투 장면의 주인공)도 새 두들 캐릭터로 교체했고, 전투 SVG의 `scale(-1,1)` 반전에 맞춰 원본을 좌우반전해 두어 전투에서 적 쪽을 바라봅니다.
-- 미리보기: `store-release/bosses-handdrawn-preview.png` (어두운 배경 그리드에 11종 나열)
+- 미리보기: `store-release/bosses-handdrawn-preview.png` (어두운 배경 그리드에 12종 나열)
 
 **⚠️ 다만 상업적 스토어 출시 전에는 전반적인 IP/캐릭터 명칭을 한 번 더 검토해 주세요.**
 - 이미지는 모두 자체 생성물이지만, 화면에 보이는 보스 이름(예: 세렌, 루시드, 검은 마법사, 듄켈, 칼로스 등)과 전투력·환산 등 용어는 게임의 명칭·세계관을 참조합니다. 개인 기록 도구로서의 정보 전달 목적 범위를 넘어 공식 콘텐츠처럼 보이지 않도록 점검하고, 필요하면 고유 이름으로 바꿔 주세요.
 - 스토어 심사에서 지식재산권 침해로 거부(Apple 심사 지침 5.2.1 등)될 수 있으므로, 공개 후에는 권리자(넥슨)의 삭제 요청·신고로 앱이 내려가지 않도록 주의합니다.
-- 이미지를 더 손보고 싶으면 **파일 이름만 그대로 유지**하고 아래 11개 파일을 덮어쓰면 됩니다. (`www/sw.js`의 `CACHE_NAME` 버전도 함께 올리고요)
-  - `adversary.png`, `black_mage.png`, `darknell.png`, `gloom.png`, `hilde.png`, `kalos.png`, `lucid.png`, `orange_mushroom.png`, `seren.png`, `slime.png`, `verus_hilla.png`
+- 이미지를 더 손보고 싶으면 **파일 이름만 그대로 유지**하고 아래 12개 파일을 덮어쓰면 됩니다. (`www/sw.js`의 `CACHE_NAME` 버전도 함께 올리고요)
+  - `adversary.png`, `black_mage.png`, `darknell.png`, `gloom.png`, `hilde.png`, `kalos.png`, `lucid.png`, `orange_mushroom.png`, `seren.png`, `slime.png`, `verus_hilla.png`, `will.png`(신규 거미 보스)
   - 크기: 정사각형 기준 220×220 이하 권장(투명 PNG). 전투 SVG는 `xMidYMid meet`로 비율을 유지해 그려요.
 - 대안(참고)
   1. **직접 그린 픽셀 아트**(무료 도구: Piskel, Aseprite 체험판, Figma 등)
@@ -331,8 +332,8 @@ npx cap sync
 
 ## 8. 제출 전 최종 체크리스트
 
-- [ ] `capacitor.config.json`의 `appId`가 `com.example.maesaengi`가 아닌 본인 고유 ID인가?
-- [x] `www/bosses/*.png` 11개를 오리지널 손그림 두들로 교체했는가? (교체 완료 · 상업 출시 전 IP/명칭 재검토 권장)
+- [x] `capacitor.config.json`의 `appId`가 본인 고유 ID(`com.umin.maesaengi`)로 설정되어 있는가?
+- [x] `www/bosses/*.png` 12개를 오리지널 손그림 두들로 교체했는가? (교체 완료 · 상업 출시 전 IP/명칭 재검토 권장)
 - [x] `www/privacy.html`의 개발자명·이메일·시행일을 실제 값으로 바꿨는가? (`장우민 (우민)` · `dnalsdl224@gmail.com` · `2026년 12월 26일`)
 - [x] `www/index.html`의 “출처·면책 안내” 모달 이메일도 바꿨는가? (`dnalsdl224@gmail.com`)
 - [ ] 개인정보처리방침 URL이 외부에서 열리는가? (시크릿 창에서 확인)
@@ -399,6 +400,6 @@ npx cap sync
 - **Galmuri11** 픽셀 폰트: SIL Open Font License 1.1 (`www/fonts/LICENSE.txt` 참고, 폰트 파일과 함께 배포 시 라이선스 유지)
 - **Pretendard**: SIL Open Font License 1.1 (CDN으로 불러옴)
 - 앱 코드·UI·아이콘: 이 프로젝트용으로 새로 작성됨
-- **⚠️ `www/bosses/*.png`**: 이 프로젝트용으로 새로 생성한 오리지널 손그림(MS-Paint풍 납작 두들) 아트웍 11종 (게임 스프라이트 아님). 다만 보스 이름 등 게임 명칭 참조는 상업 출시 전 한 번 더 검토하세요 (5장 참고)
+- **⚠️ `www/bosses/*.png`**: 이 프로젝트용으로 새로 생성한 오리지널 손그림(MS-Paint풍 납작 두들) 아트웍 12종 (게임 스프라이트 아님). 다만 보스 이름 등 게임 명칭 참조는 상업 출시 전 한 번 더 검토하세요 (5장 참고)
 - **`server/cloudflare-worker.js`**: 이 프로젝트용으로 새로 작성된 프록시 템플릿 (API 키 미포함, 키는 배포 환경의 `NEXON_API_KEY` Secret으로만 저장)
 - 메이플스토리 및 관련 명칭·이미지·상표의 권리는 NEXON 및 각 권리자에게 있습니다. 이 앱은 비공식 팬메이드이며 넥슨과 무관합니다.
