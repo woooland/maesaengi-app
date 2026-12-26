@@ -447,7 +447,11 @@ button { font-family: inherit; }
   image-rendering: pixelated;
   display: block;
 }
-.side-avatar img:not([src*="orange_mushroom"]) { object-fit: cover; object-position: center top; }
+.side-avatar img.nexon-sprite,
+.portrait-frame img.nexon-sprite { object-fit: contain; padding: 0; transform: scale(2.6); transform-origin: 43% 58%; }
+/* Nexon 구형 아바타(180×180, 스프라이트가 캔버스의 약 46% 높이) — 프레임의 약 72~79%를 채우도록 확대 */
+.side-avatar img.nexon-legacy,
+.portrait-frame img.nexon-legacy { object-fit: contain; padding: 0; transform: scale(1.56); transform-origin: 29.1% 64.6%; }
 .portrait-fallback { width: 100%; height: 100%; display: grid; place-items: center; }
 .portrait-fallback svg { width: 52%; height: 52%; }
 .side-char-info { min-width: 0; }
@@ -738,7 +742,7 @@ button { font-family: inherit; }
   display: block;
   padding: 4px;
 }
-.portrait-frame.has-photo img { object-fit: cover; object-position: center top; padding: 0; }
+.portrait-frame.has-photo img { object-fit: contain; padding: 0; }
 .portrait-cap {
   font-size: 10.5px;
   letter-spacing: 0.06em;
@@ -1152,6 +1156,30 @@ button { font-family: inherit; }
 /* ================================================================
    Timeline view
    ================================================================ */
+.range-card { padding: 14px 16px; margin-bottom: 14px; }
+.range-panel { display: flex; flex-direction: column; gap: 10px; }
+.range-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.range-inputs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.range-inputs label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.range-inputs input[type="date"] {
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 9px;
+  color: #fff; padding: 7px 9px; font-family: inherit; font-size: 12.5px; color-scheme: dark;
+}
+.range-tilde { color: var(--muted-2); }
+.range-result {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 11px 14px; border-radius: 12px;
+  background: rgba(255,138,61,0.10); border: 1px solid rgba(255,138,61,0.38);
+  font-size: 14px; font-weight: 800; color: #fff;
+}
+.range-result.empty { background: rgba(14,16,26,0.45); border-color: var(--line-soft); color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.range-result .rr-range { color: #fff; }
+.range-result .rr-days { color: #ffd0aa; font-weight: 700; }
+.range-result .rr-sep { color: rgba(255,255,255,0.35); font-weight: 600; }
+.range-result .rr-mint { color: var(--mint); }
+.range-result .rr-gold { color: var(--gold); }
+.range-result .rr-muted { color: var(--muted); font-weight: 600; }
+.range-hint { margin: 0; font-size: 11.5px; color: var(--muted-2); line-height: 1.5; }
 .tl-chart-card { padding-bottom: 16px; }
 .tl-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
 .tl-metric {
@@ -1218,6 +1246,13 @@ button { font-family: inherit; }
    Bosses view
    ================================================================ */
 .boss-tier-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.boss-est-banner {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: rgba(108,184,255,0.08); border: 1px solid rgba(108,184,255,0.34);
+  color: #cfe6ff; border-radius: 12px; padding: 9px 13px; font-size: 12.5px; font-weight: 600;
+  margin-bottom: 12px; line-height: 1.5;
+}
+.boss-est-banner strong { color: #fff; }
 .tier-chip {
   background: var(--bg-soft);
   border: 1px solid var(--line);
@@ -1369,6 +1404,90 @@ button { font-family: inherit; }
 .eq-row.is-signature .eq-name { color: #fff8e1; }
 .eq-row.is-signature .col-slot { color: #f3dfa4; }
 .eq-row.is-signature .col-act { color: #ffe9a8; }
+
+/* Classic MapleStory in-game equipment window (5 columns × 6 rows) */
+.equip-slot-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 18px; align-items: start; }
+@media (max-width: 1180px) { .equip-slot-layout { grid-template-columns: 1fr; } }
+.equip-window {
+  background: linear-gradient(180deg, #272a42 0%, #151726 100%);
+  border: 1px solid #50557e; border-radius: 16px; padding: 14px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), 0 16px 40px rgba(0,0,0,0.35);
+  max-width: 520px; width: 100%; justify-self: center;
+}
+.equip-window-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 0 2px; }
+.equip-window-title { font-family: var(--pixel); font-size: 12.5px; font-weight: 700; color: #ffe2b8; letter-spacing: 0.06em; }
+.equip-window-count { font-size: 11px; color: var(--muted); }
+.equip-slot-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.slot-cell {
+  position: relative; appearance: none; padding: 0; aspect-ratio: 1 / 1; width: 100%;
+  border-radius: 10px; background: linear-gradient(180deg, #1b1e33 0%, #11131f 100%);
+  border: 2px solid #3a3f61; display: grid; place-items: center; overflow: hidden;
+  color: var(--muted); font-family: inherit; min-width: 0;
+  transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+}
+.slot-cell.empty { border-style: dashed; border-width: 1.5px; border-color: #30344f; cursor: default; }
+.slot-cell.filled { cursor: pointer; }
+.slot-cell.filled:hover { transform: translateY(-1px); border-color: #6a70a0; }
+.slot-cell.empty .slot-ghost { font-size: 22px; opacity: 0.2; pointer-events: none; }
+.slot-cell .slot-label {
+  position: absolute; left: 2px; right: 2px; bottom: 3px; text-align: center;
+  font-size: 9px; line-height: 1.1; color: #6f7699; letter-spacing: -0.03em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.slot-cell.filled .slot-label { color: #c9cee8; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+.slot-cell .slot-icon { width: 68%; height: 68%; object-fit: contain; image-rendering: pixelated; display: block; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55)); }
+.slot-cell .slot-glyph { font-size: 26px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55)); }
+.slot-cell .slot-star {
+  position: absolute; top: 3px; left: 4px; font-size: 10px; font-weight: 800; color: #ffc857;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9); pointer-events: none; z-index: 2;
+}
+.slot-cell .slot-crown {
+  position: absolute; top: 1px; right: 3px; font-size: 13px; line-height: 1;
+  pointer-events: none; z-index: 2; filter: drop-shadow(0 0 5px #f5c542);
+}
+.slot-cell.pot-L { border-color: #4ade80; box-shadow: inset 0 0 0 1px rgba(74,222,128,0.28), 0 0 12px rgba(74,222,128,0.18); }
+.slot-cell.pot-U { border-color: #facc15; box-shadow: inset 0 0 0 1px rgba(250,204,21,0.28), 0 0 12px rgba(250,204,21,0.18); }
+.slot-cell.pot-E { border-color: #c084fc; box-shadow: inset 0 0 0 1px rgba(192,132,252,0.28), 0 0 12px rgba(192,132,252,0.16); }
+.slot-cell.pot-R { border-color: #60a5fa; box-shadow: inset 0 0 0 1px rgba(96,165,250,0.26), 0 0 10px rgba(96,165,250,0.14); }
+.slot-cell.is-signature {
+  border-color: #f5c542;
+  background: linear-gradient(155deg, rgba(245,197,66,0.34) 0%, rgba(245,197,66,0.10) 52%, #151726 100%);
+  animation: sigGlow 2.6s ease-in-out infinite;
+}
+.slot-cell.is-signature::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 36%, rgba(255,236,170,0.30) 50%, transparent 64%);
+  background-size: 260% 100%; animation: goldShimmer 4.5s linear infinite;
+}
+.slot-cell.is-signature .slot-label { color: #fff3c4; }
+.slot-cell.is-signature .slot-glyph { filter: drop-shadow(0 0 8px rgba(245,197,66,0.75)); }
+.slot-cell.dimmed { opacity: 0.24; }
+@keyframes sigGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(245,197,66,0.32), 0 0 14px rgba(245,197,66,0.42); }
+  50% { box-shadow: 0 0 0 2px rgba(245,197,66,0.58), 0 0 26px rgba(245,197,66,0.68); }
+}
+.equip-slot-side { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.slot-side-card { background: rgba(14,16,26,0.5); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 14px; }
+.slot-side-title { font-size: 12px; font-weight: 700; color: #e6e9ff; margin-bottom: 8px; }
+.slot-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; font-size: 11.5px; color: #c9cee8; }
+.slot-legend-item { display: flex; align-items: center; gap: 6px; }
+.pot-dot { width: 10px; height: 10px; border-radius: 3px; border: 2px solid #3a3f61; display: inline-block; flex: 0 0 10px; }
+.pot-dot.pot-L { border-color: #4ade80; }
+.pot-dot.pot-U { border-color: #facc15; }
+.pot-dot.pot-E { border-color: #c084fc; }
+.pot-dot.pot-R { border-color: #60a5fa; }
+.pot-dot.pot-gold { border-color: #f5c542; box-shadow: 0 0 8px rgba(245,197,66,0.65); }
+.slot-extra-list { display: grid; gap: 6px; }
+.slot-extra-row {
+  appearance: none; display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 9px;
+  color: var(--text); font-family: inherit; font-size: 12px; padding: 7px 9px; cursor: pointer;
+}
+.slot-extra-row:hover { border-color: var(--sky); }
+.slot-extra-row .ser-slot { color: var(--muted); white-space: nowrap; }
+.slot-extra-row .ser-name { font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.equip-slot-empty { text-align: center; padding: 28px 14px; color: var(--muted); font-size: 13px; }
+.slot-hint { font-size: 11.5px; color: var(--muted-2); line-height: 1.55; }
 
 .eq-foot { margin-top: 10px; font-size: 12px; color: var(--muted-2); line-height: 1.55; }
 
@@ -1849,6 +1968,27 @@ textarea {
           </div>
         </header>
 
+        <section class="card range-card" id="rangeCard">
+          <div class="range-panel">
+            <div class="range-top">
+              <div class="chart-pills" id="rangePresets" role="group" aria-label="빠른 기간 선택">
+                <button class="pill" data-range-preset="3" type="button">최근 3일</button>
+                <button class="pill" data-range-preset="7" type="button">최근 7일</button>
+                <button class="pill" data-range-preset="30" type="button">최근 30일</button>
+                <button class="pill active" data-range-preset="all" type="button">생성부터 전체</button>
+              </div>
+              <div class="range-inputs">
+                <label for="rangeFrom">시작일 <input id="rangeFrom" type="date" /></label>
+                <span class="range-tilde">~</span>
+                <label for="rangeTo">종료일 <input id="rangeTo" type="date" /></label>
+                <button class="pill" id="rangeApplyBtn" type="button">적용</button>
+              </div>
+            </div>
+            <div class="range-result empty" id="rangeResult" aria-live="polite">성장 기록을 불러오면 날짜별 기간 성장을 계산해 줄게요.</div>
+            <p class="range-hint" id="rangeHint">기간을 고르면 저장된 기록으로 즉시 계산하고, 실시간 서버(v2.1)가 연결돼 있으면 그 기간의 시작일·종료일 값을 다시 조회해 정확히 맞춰요.</p>
+          </div>
+        </section>
+
         <section class="card tl-chart-card">
           <div class="timeline-chart-wrap" id="tlChart"></div>
         </section>
@@ -1897,6 +2037,8 @@ textarea {
           <div class="tier-chip"><strong>200%+</strong>압도적 완승</div>
         </div>
 
+        <div class="boss-est-banner" id="bossEstBanner" hidden>📐 <span><strong>전투력 기준 추정치 (환산/포스·컨트롤 미반영)</strong> — 실시간 전투력으로 보스별 100% 기준 전투력과 비교한 참고용 배율이에요. 실제 솔플컷과 차이가 있을 수 있어요.</span></div>
+
         <div class="boss-filter-row" id="bossTierFilters" role="group" aria-label="배율 구간 필터">
           <button class="pill active" data-btier="all" type="button">전체</button>
           <button class="pill" data-btier="even" type="button">박빙 95~140%</button>
@@ -1915,9 +2057,15 @@ textarea {
         <header class="view-head">
           <div>
             <h2 class="view-title pixel">장착 장비</h2>
-            <p class="view-sub">부위 · 스타포스 · 잠재 · 추천을 표로 정리했어요 — 행을 누르면 상세 가이드가 열려요</p>
+            <p class="view-sub">메이플 장비창 그대로 — 부위별 슬롯에 실제 아이콘으로 배치하고, 슬롯을 누르면 상세 가이드가 열려요</p>
           </div>
-          <span class="card-note" id="equipCount"></span>
+          <div class="view-actions">
+            <div class="chart-pills" id="eqViewToggle" role="group" aria-label="장비 보기 방식">
+              <button class="pill active" data-eqview="slots" type="button">슬롯 보기</button>
+              <button class="pill" data-eqview="list" type="button">목록 보기</button>
+            </div>
+            <span class="card-note" id="equipCount"></span>
+          </div>
         </header>
 
         <section class="card">
@@ -1928,7 +2076,8 @@ textarea {
             <button class="pill" data-filter="swap" type="button">교체 고려</button>
             <button class="pill" data-filter="event" type="button">이벤트·교불</button>
           </div>
-          <div class="eq-table-wrap">
+          <div id="equipSlotsView"></div>
+          <div class="eq-table-wrap" id="equipListView" hidden>
             <table class="eq-table">
               <thead>
                 <tr>
@@ -1944,7 +2093,7 @@ textarea {
               <tbody id="equipTbody"></tbody>
             </table>
           </div>
-          <div class="eq-foot">※ 상위 %는 잠재 기댓값(현재 옵션 이상 뜰 독립시행 누계 확률) 기준이에요. 👑 <strong>대표 희귀</strong> 금빛 행은 이 캐릭터 장비 중 가장 희귀한 1개를 자동으로 골라 강조한 것이에요.</div>
+          <div class="eq-foot">※ 상위 %는 잠재 기댓값(현재 옵션 이상 뜰 독립시행 누계 확률) 기준이에요. 👑 <strong>대표 희귀</strong> 금빛 슬롯·행은 이 캐릭터 장비 중 가장 희귀한 1개를 자동으로 골라 강조한 것이에요. 슬롯 테두리 색은 잠재 등급(레전드리 초록 · 유니크 노랑 · 에픽 보라 · 레어 파랑)을 나타내요.</div>
         </section>
       </section>
 
@@ -2100,6 +2249,22 @@ textarea {
   var ALLOWED_TONES = ["tag-gold", "tag-mint", "tag-maple", "tag-sky"];
   var EQUIP_TAG_LABEL = { upgrade: "강화 추천", swap: "교체 고려", event: "이벤트·교불" };
   var MUSHROOM_IMG = "../bosses/orange_mushroom.png";
+  var WORKER_RANGE_VERSION = "2.1";
+  var POT_ORDER = { L: 5, U: 4, E: 3, R: 2, N: 1 };
+  /* 100% 솔플 클리어 기준 전투력 벤치마크 (참고용 추정치 — 환산/포스·컨트롤 미반영) */
+  var BOSS_CP_BENCHMARKS = [
+    { name: "이지 대적자", img: "bosses/adversary.png", cp: 53700000 },
+    { name: "이지 칼로스", img: "bosses/kalos.png", cp: 42200000 },
+    { name: "하드 검은 마법사", img: "bosses/black_mage.png", cp: 37100000 },
+    { name: "노멀 세렌", img: "bosses/seren.png", cp: 34500000 },
+    { name: "하드 루시드", img: "bosses/lucid.png", cp: 31400000 },
+    { name: "하드 윌", img: "bosses/will.png", cp: 29500000 },
+    { name: "노멀 힐데", img: "bosses/hilde.png", cp: 22100000 },
+    { name: "카오스 가디언 엔젤 슬라임", img: "bosses/slime.png", cp: 23500000 },
+    { name: "하드 진 힐라", img: "bosses/verus_hilla.png", cp: 18400000 },
+    { name: "하드 듄켈", img: "bosses/darknell.png", cp: 16000000 },
+    { name: "카오스 더스크", img: "bosses/gloom.png", cp: 15200000 }
+  ];
   var LEAF_SVG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L14.2 7.2L19 5.5L16.8 10.6L21 12.2L16.1 14.5L16.7 17.5L12.7 16V22H11.3V16L7.3 17.5L7.9 14.5L3 12.2L7.2 10.6L5 5.5L9.8 7.2L12 2Z" fill="#FFF7E8"/></svg>';
 
   function el(id) { return document.getElementById(id); }
@@ -2261,7 +2426,9 @@ textarea {
       status: toStr(b.status, ""),
       badge: toStr(b.badge, ""),
       tone: ALLOWED_TONES.indexOf(b.tone) >= 0 ? b.tone : "tag-sky",
-      note: toStr(b.note, "")
+      note: toStr(b.note, ""),
+      estimated: !!b.estimated,
+      cpNeed: toNum(b.cpNeed, 0)
     };
   }
 
@@ -2285,6 +2452,8 @@ textarea {
       return {
         name: toStr(e.name, "장비"),
         slot: toStr(e.slot, ""),
+        part: toStr(e.part, ""),
+        icon: (typeof e.icon === "string" && /^https:\/\//i.test(e.icon)) ? e.icon : null,
         star: clamp(Math.round(toNum(e.star, 0)), 0, 30),
         tags: tags,
         badge: toStr(e.badge, "-"),
@@ -2311,7 +2480,6 @@ textarea {
         exp: clamp(toNum(h.exp, 0), 0, 100),
         bossCp: toNum(h.bossCp, 0),
         scouter: toNum(h.scouter, 0),
-        hexa: toNum(h.hexa, 0),
         dps: toNum(h.dps, 0)
       };
     });
@@ -2341,6 +2509,8 @@ textarea {
   var growthStatus = "idle";            // idle | loading | ready | unsupported | error
   var growthState = { metric: "level" };
   var chartMeta = {};                   // wrapId -> { coords, W, H, pts, pinned }
+  var rangeState = { preset: "all", from: null, to: null, loading: false, error: null, reqId: 0, server: null, unsupported: false };
+  var serverVersions = {};
 
   function normGrowthHistory(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -2457,6 +2627,307 @@ textarea {
     } catch (e) { /* storage unavailable */ }
   }
 
+  /* ------------------------------------------------------------------ *
+   *  Custom growth date range (시작일 ~ 종료일 + 프리셋 + Worker v2.1 기간 조회)
+   * ------------------------------------------------------------------ */
+  function resetRangeState() {
+    rangeState.preset = "all";
+    rangeState.from = null;
+    rangeState.to = null;
+    rangeState.server = null;
+    rangeState.error = null;
+    rangeState.loading = false;
+    rangeState.unsupported = false;
+    rangeState.reqId++;
+  }
+
+  function computeRangeDelta(active) {
+    if (!active || !active.points || !active.points.length) return null;
+    var pts = active.points;
+    if (!active.isRange) {
+      var f = pts[0], l = pts[pts.length - 1];
+      var d = Math.max(0, diffDaysYMD(l.date, f.date));
+      var cpA = f.combatPower || null, cpB = l.combatPower || null;
+      return {
+        from: f.date, to: l.date, days: d > 0 ? d : 1,
+        levelGain: l.level - f.level,
+        combatPowerGain: (cpA && cpB) ? cpB - cpA : null,
+        combatPowerRatio: (cpA && cpB && cpA > 0) ? Math.round((cpB / cpA) * 100) / 100 : null,
+        expDeltaPct: Math.round((l.expPct - f.expPct) * 1000) / 1000,
+        partial: false
+      };
+    }
+    var days = Math.max(0, diffDaysYMD(active.to, active.from));
+    var sr = active.serverRange;
+    if (sr) {
+      return {
+        from: active.from, to: active.to, days: days > 0 ? days : 1,
+        levelGain: sr.levelGain,
+        combatPowerGain: sr.combatPowerGain,
+        combatPowerRatio: sr.combatPowerRatio,
+        expDeltaPct: sr.expDeltaPct,
+        startDate: sr.startDate, endDate: sr.endDate,
+        clamped: sr.clamped, partial: false
+      };
+    }
+    var f2 = pts[0], l2 = pts[pts.length - 1];
+    var cpC = f2.combatPower || null, cpD = l2.combatPower || null;
+    return {
+      from: active.from, to: active.to, days: days > 0 ? days : 1,
+      levelGain: l2.level - f2.level,
+      combatPowerGain: (cpC && cpD) ? cpD - cpC : null,
+      combatPowerRatio: (cpC && cpD && cpC > 0) ? Math.round((cpD / cpC) * 100) / 100 : null,
+      expDeltaPct: Math.round((l2.expPct - f2.expPct) * 1000) / 1000,
+      startDate: f2.date, endDate: l2.date,
+      partial: true
+    };
+  }
+
+  function getActiveGrowth() {
+    var gh = growthHistory;
+    if (!gh || !gh.points || !gh.points.length) {
+      return { gh: null, isRange: false, points: [], from: null, to: null, partial: false, serverRange: null };
+    }
+    if (rangeState.preset === "all" || !rangeState.from || !rangeState.to) {
+      return { gh: gh, isRange: false, points: gh.points, from: gh.points[0].date, to: gh.points[gh.points.length - 1].date, partial: false, serverRange: null };
+    }
+    var from = rangeState.from, to = rangeState.to;
+    if (rangeState.server && rangeState.server.from === from && rangeState.server.to === to) {
+      var sgh = rangeState.server.gh;
+      return { gh: sgh, isRange: true, points: sgh.points, from: from, to: to, partial: false, serverRange: rangeState.server.range };
+    }
+    var pts = gh.points.filter(function (p) { return p.date >= from && p.date <= to; });
+    return { gh: gh, isRange: true, points: pts, from: from, to: to, partial: true, serverRange: null };
+  }
+
+  function getActiveViewGh(active) {
+    active = active || getActiveGrowth();
+    if (!active.points || !active.points.length) return null;
+    if (active.isRange && active.partial && growthHistory) {
+      return {
+        name: growthHistory.name, createdAt: growthHistory.createdAt, daysSinceCreate: growthHistory.daysSinceCreate,
+        historyStartDate: growthHistory.historyStartDate, isFullHistory: growthHistory.isFullHistory,
+        source: growthHistory.source, points: active.points
+      };
+    }
+    return active.gh;
+  }
+
+  function rangeResultHtml(active) {
+    if (!growthHistory || !growthHistory.points || !growthHistory.points.length) {
+      if (growthStatus === "loading") return { empty: true, html: "성장 기록 불러오는 중…" };
+      if (growthStatus === "unsupported") return { empty: true, html: "성장 기록을 불러오면 날짜별 기간 성장을 계산해 줄게요." };
+      return { empty: true, html: "성장 기록을 불러오면 날짜별 기간 성장을 계산해 줄게요." };
+    }
+    if (!active.points || !active.points.length) {
+      if (rangeState.loading) return { empty: true, html: "선택한 기간의 기록을 조회하는 중…" };
+      return { empty: true, html: "선택한 기간에 표시할 성장 기록이 없어요. 다른 기간을 골라 보세요." };
+    }
+    var r = computeRangeDelta(active);
+    if (!r) return { empty: true, html: "성장 기록을 불러오면 날짜별 기간 성장을 계산해 줄게요." };
+    var html = '<span class="rr-range">' + esc(fmtDot(r.from)) + " ~ " + esc(fmtDot(r.to)) + ' <span class="rr-days">(' + r.days + '일간)</span></span>';
+    html += '<span class="rr-sep">·</span>';
+    if (r.levelGain === null || r.levelGain === undefined) html += '<span class="rr-muted">레벨 기록 없음</span>';
+    else html += '<span class="rr-mint">' + (r.levelGain >= 0 ? "+" : "") + r.levelGain + " Lv</span>";
+    html += '<span class="rr-sep">·</span>';
+    if (r.combatPowerGain === null || r.combatPowerGain === undefined) {
+      html += '<span class="rr-muted">전투력 기록 없음</span>';
+    } else {
+      var sign = r.combatPowerGain >= 0 ? "+" : "-";
+      var cpTxt = "전투력 " + sign + fmtMan(Math.abs(r.combatPowerGain)) +
+        ((r.combatPowerRatio !== null && r.combatPowerRatio !== undefined) ? " (×" + Number(r.combatPowerRatio).toFixed(2) + "배)" : "");
+      html += '<span class="rr-gold">' + esc(cpTxt) + "</span>";
+    }
+    if (rangeState.loading) html += ' <span class="rr-muted">· 정확한 기간 값 불러오는 중…</span>';
+    else if (active.isRange && active.partial && growthHistory.source !== "sample") {
+      if (rangeState.error) html += ' <span class="rr-muted">· 서버 재조회 실패 — 저장된 기록 기준</span>';
+      else if (rangeState.unsupported) html += ' <span class="rr-muted">· 저장된 기록 기준 (v2.1 서버 연결 시 기간 정밀 조회)</span>';
+    } else if (active.isRange && r.clamped) {
+      html += ' <span class="rr-muted">· 요청 기간을 조회 가능 범위로 맞췄어요</span>';
+    }
+    return { empty: false, html: html };
+  }
+
+  function renderRangeUi(active) {
+    active = active || getActiveGrowth();
+    document.querySelectorAll("#rangePresets .pill").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-range-preset") === String(rangeState.preset));
+    });
+    var fromEl = el("rangeFrom"), toEl = el("rangeTo");
+    var gh = growthHistory;
+    var hasGh = !!(gh && gh.points && gh.points.length);
+    var minDate = hasGh ? (gh.historyStartDate || gh.createdAt || gh.points[0].date || GROWTH_FLOOR_DATE) : GROWTH_FLOOR_DATE;
+    var maxDate = todayYMD();
+    if (fromEl) {
+      fromEl.min = minDate; fromEl.max = maxDate;
+      if (rangeState.from) fromEl.value = rangeState.from;
+      else if (document.activeElement !== fromEl) fromEl.value = hasGh ? minDate : "";
+    }
+    if (toEl) {
+      toEl.min = minDate; toEl.max = maxDate;
+      if (rangeState.to) toEl.value = rangeState.to;
+      else if (document.activeElement !== toEl) toEl.value = hasGh ? maxDate : "";
+    }
+    var res = el("rangeResult");
+    if (res) {
+      var out = rangeResultHtml(active);
+      res.innerHTML = out.html;
+      res.classList.toggle("empty", !!out.empty);
+    }
+    var hint = el("rangeHint");
+    if (hint) {
+      if (hasGh && gh.source === "sample") hint.textContent = "샘플 데이터는 저장된 예시 시점으로 계산해요. 실시간 캐릭터에서는 v2.1 서버가 기간의 시작일·종료일 값을 다시 조회해 정확히 맞춰요.";
+      else hint.textContent = "기간을 고르면 저장된 기록으로 즉시 계산하고, 실시간 서버(v2.1)가 연결돼 있으면 그 기간의 시작일·종료일 값을 다시 조회해 정확히 맞춰요.";
+    }
+  }
+
+  function versionAtLeast(v, min) {
+    if (!v) return false;
+    var a = String(v).split(".").map(function (x) { return parseInt(x, 10) || 0; });
+    var b = String(min).split(".").map(function (x) { return parseInt(x, 10) || 0; });
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var x = a[i] || 0, y = b[i] || 0;
+      if (x !== y) return x > y;
+    }
+    return true;
+  }
+
+  function ensureWorkerVersion(server) {
+    if (serverVersions[server]) return Promise.resolve(serverVersions[server]);
+    return fetch(server + "/health", { method: "GET", headers: { "Accept": "application/json" } }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        var v = data && (data.version || data.workerVersion) ? String(data.version || data.workerVersion) : null;
+        if (v) serverVersions[server] = v;
+        return v || "0";
+      });
+    }).catch(function () { return serverVersions[server] || "0"; });
+  }
+
+  function fetchRangeHistory(server, name, from, to) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 30000) : null;
+    function clearTimer() { if (timer) window.clearTimeout(timer); }
+    return fetch(server + "/api/growth-history?name=" + encodeURIComponent(name) + "&from=" + encodeURIComponent(from) + "&to=" + encodeURIComponent(to), {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        clearTimer();
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (data && data.workerVersion) serverVersions[server] = String(data.workerVersion);
+        if (!res.ok || !data || data.ok === false) {
+          var e2 = new Error((data && data.message) || ("HTTP " + res.status));
+          throw e2;
+        }
+        return data;
+      });
+    }, function (err) {
+      clearTimer();
+      throw err;
+    });
+  }
+
+  function maybeFetchRange() {
+    if (rangeState.preset === "all") return;
+    if (!rangeState.from || !rangeState.to) return;
+    if (!growthHistory || !growthHistory.points || !growthHistory.points.length) return;
+    if (growthHistory.source === "sample") return;
+    var name = DATA.character && DATA.character.name;
+    if (!name) return;
+    var server = getApiServer();
+    var from = rangeState.from, to = rangeState.to;
+    var reqId = ++rangeState.reqId;
+    rangeState.loading = true;
+    rangeState.error = null;
+    renderRangeViews();
+    ensureWorkerVersion(server).then(function (ver) {
+      if (reqId !== rangeState.reqId || rangeState.preset === "all") return null;
+      if (!versionAtLeast(ver, WORKER_RANGE_VERSION)) {
+        rangeState.loading = false;
+        rangeState.unsupported = true;
+        renderRangeViews();
+        return null;
+      }
+      rangeState.unsupported = false;
+      return fetchRangeHistory(server, name, from, to).then(function (data) {
+        if (reqId !== rangeState.reqId || rangeState.preset === "all") return;
+        if (!DATA.character || DATA.character.name !== name) return;
+        var gh = normGrowthHistory(data);
+        if (!gh || !gh.points.length) throw new Error("empty");
+        gh.name = gh.name || name;
+        gh.source = "live";
+        gh.summary = computeGrowthSummary(gh);
+        rangeState.server = { gh: gh, range: data.range || null, from: from, to: to };
+        rangeState.loading = false;
+        rangeState.error = null;
+        renderRangeViews();
+      });
+    }).catch(function () {
+      if (reqId !== rangeState.reqId) return;
+      rangeState.loading = false;
+      rangeState.error = "요청 실패";
+      renderRangeViews();
+    });
+  }
+
+  function renderRangeViews() {
+    renderOverviewTimeline();
+    renderGrowthView();
+  }
+
+  function applyRangePreset(preset) {
+    if (preset === "all") {
+      rangeState.preset = "all";
+      rangeState.from = null;
+      rangeState.to = null;
+    } else {
+      var n = Number(preset) || 7;
+      var today = todayYMD();
+      var gh = growthHistory;
+      var floor = (gh && (gh.historyStartDate || gh.createdAt || (gh.points && gh.points[0].date))) || GROWTH_FLOOR_DATE;
+      var from = fmtYMD(addDays(parseYMD(today), -n));
+      if (from < floor) from = floor;
+      rangeState.preset = String(preset);
+      rangeState.from = from;
+      rangeState.to = today;
+    }
+    rangeState.server = null;
+    rangeState.error = null;
+    rangeState.loading = false;
+    rangeState.unsupported = false;
+    rangeState.reqId++;
+    renderRangeViews();
+    maybeFetchRange();
+  }
+
+  function applyCustomRange() {
+    var fromEl = el("rangeFrom"), toEl = el("rangeTo");
+    var f = fromEl ? fromEl.value : "";
+    var t = toEl ? toEl.value : "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{4}-\d{2}-\d{2}$/.test(t)) return;
+    var gh = growthHistory;
+    var floor = (gh && (gh.historyStartDate || gh.createdAt || (gh.points && gh.points[0].date))) || GROWTH_FLOOR_DATE;
+    var today = todayYMD();
+    if (f < floor) f = floor;
+    if (t > today) t = today;
+    if (t < f) { var tmp = f; f = t; t = tmp; }
+    if (rangeState.preset !== "all" && f === rangeState.from && t === rangeState.to) return;
+    rangeState.preset = "custom";
+    rangeState.from = f;
+    rangeState.to = t;
+    rangeState.server = null;
+    rangeState.error = null;
+    rangeState.loading = false;
+    rangeState.unsupported = false;
+    rangeState.reqId++;
+    renderRangeViews();
+    maybeFetchRange();
+  }
+
   var RECOGNIZED_KEYS = ["character", "stats", "highlights", "bosses", "equips", "history",
     KEYS.character, KEYS.stats, KEYS.highlights, KEYS.bosses, KEYS.equips, KEYS.history];
 
@@ -2493,7 +2964,9 @@ textarea {
       { ago: 420, level: 265, expPct: 55.0, combatPower: 96700000 },
       { ago: 240, level: 270, expPct: 28.6, combatPower: 121400000 },
       { ago: 30, level: 274, expPct: 40.2, combatPower: 171200000 },
+      { ago: 14, level: 275, expPct: 24.6, combatPower: 174300000 },
       { ago: 7, level: 275, expPct: 33.7, combatPower: 178900000 },
+      { ago: 3, level: 275, expPct: 39.2, combatPower: 184000000 },
       { ago: 0, level: 275, expPct: 42.15, combatPower: 186300000, isCurrent: true }
     ];
     return {
@@ -2550,7 +3023,6 @@ textarea {
       stats: [
         { key: "bossCp", label: "보스 전투력", value: "5,820만", delta: "▲ +640만", sub: "상위 24.50%" },
         { key: "scouter", label: "환산 (380)", value: "36,410", delta: "▲ +1,820", sub: "보스300: 36,950" },
-        { key: "hexa", label: "헥사환산 (380)", value: "27,890", delta: "▲ +1,540", sub: "보스300: 28,210" },
         { key: "dps", label: "DPS", value: "1,640억", delta: "▲ +190억", sub: "샘플 데이터" }
       ],
       highlights: [
@@ -2647,9 +3119,9 @@ textarea {
         }
       ],
       history: [
-        { date: d0, lv: "Lv.275", exp: 42.15, bossCp: 5820, scouter: 36410, hexa: 27890, dps: 1640 },
-        { date: d1, lv: "Lv.275", exp: 33.73, bossCp: 5180, scouter: 34590, hexa: 26350, dps: 1450 },
-        { date: d2, lv: "Lv.275", exp: 21.05, bossCp: 4950, scouter: 33800, hexa: 25700, dps: 1380 }
+        { date: d0, lv: "Lv.275", exp: 42.15, bossCp: 5820, scouter: 36410, dps: 1640 },
+        { date: d1, lv: "Lv.275", exp: 33.73, bossCp: 5180, scouter: 34590, dps: 1450 },
+        { date: d2, lv: "Lv.275", exp: 21.05, bossCp: 4950, scouter: 33800, dps: 1380 }
       ]
     };
   }
@@ -2704,7 +3176,7 @@ textarea {
   /* ------------------------------------------------------------------ *
    *  State
    * ------------------------------------------------------------------ */
-  var state = { view: "overview", metric: "bossCp", weekMon: null, bossTier: "all", equipFilter: "all" };
+  var state = { view: "overview", metric: "bossCp", weekMon: null, bossTier: "all", equipFilter: "all", equipView: "slots" };
   var historyMap = new Map();
   var weekBounds = { min: null, max: null };
   var equipDrawerIdx = -1;
@@ -2763,21 +3235,95 @@ textarea {
     return '<span class="lib-pill ' + li.cls + (extra ? " " + extra : "") + '">' + li.icon + " " + li.label + "</span>";
   }
 
+  /* Nexon 캐릭터 이미지(300×300)는 스프라이트 주변 투명 여백이 커서 그대로 넣으면 캐릭터가 작아 보입니다.
+   * open.api.nexon.com 이미지에만 자동 확대를 적용하고(단풍버섯 기본 이미지는 확대 안 함),
+   * 이미지의 불투명 영역(알파 bbox)을 측정해 캐릭터가 프레임의 70~85%를 채우도록 확대·정렬합니다. */
+  function autoFitSprite(img) {
+    try {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h || w > 1600 || h > 1600) return;
+      if (Math.abs(w - h) > Math.max(w, h) * 0.05) return;
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      var ctx = c.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0);
+      var data = ctx.getImageData(0, 0, w, h).data;
+      var minX = w, minY = h, maxX = -1, maxY = -1;
+      for (var y = 0; y < h; y++) {
+        var row = y * w * 4;
+        for (var x = 0; x < w; x++) {
+          if (data[row + x * 4 + 3] > 24) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return;
+      var bw = maxX - minX + 1, bh = maxY - minY + 1;
+      // 세로 최대 82%, 가로 최대 86% → 해트/무기까지 잘리지 않으면서 꽉 차게
+      var scale = Math.min(0.82 / (bh / h), 0.86 / (bw / w));
+      if (!isFinite(scale) || scale <= 1) return;
+      var cx = (minX + maxX + 1) / 2 / w;
+      var bottom = (maxY + 1) / h;
+      var ox = (cx * scale - 0.5) / (scale - 1);
+      var oy = (bottom * scale - 0.94) / (scale - 1);
+      img.style.transformOrigin = (ox * 100).toFixed(2) + "% " + (oy * 100).toFixed(2) + "%";
+      img.style.transform = "scale(" + scale.toFixed(3) + ")";
+    } catch (e) { /* CORS 등으로 측정 불가 → CSS 기본 확대(.nexon-sprite) 유지 */ }
+  }
+
+  function nexonLegacyAvatarUrl(src) {
+    var m = String(src || "").match(/^https?:\/\/open\.api\.nexon\.com\/static\/maplestory\/character\/look\/([A-Za-z0-9]+)/i);
+    return m ? "https://avatar.maplestory.nexon.com/Character/180/" + m[1] + ".png" : "";
+  }
+
   function renderPortrait(box, imageUrl) {
     if (!box) return;
     box.innerHTML = "";
     box.classList.remove("has-photo", "has-fallback");
     var src = (typeof imageUrl === "string" && /^https?:\/\//i.test(imageUrl)) ? imageUrl : "";
+    var isNexonSprite = /^https?:\/\/open\.api\.nexon\.com\//i.test(src);
+    var legacySrc = nexonLegacyAvatarUrl(src);
     if (src) box.classList.add("has-photo");
     var img = document.createElement("img");
     img.alt = "캐릭터 외형";
     img.decoding = "async";
     img.referrerPolicy = "no-referrer";
-    var triedFallback = false;
+    if (isNexonSprite) {
+      img.crossOrigin = "anonymous";
+      img.className = "nexon-sprite";
+      img.addEventListener("load", function () {
+        // 브라우저 Accept-Encoding 다중값 환경에서 Nexon look CDN이 256×256 empty_img로 리다이렉트하는 경우 대체
+        if (legacySrc && img.naturalWidth === 256 && img.naturalHeight === 256) {
+          switchToLegacy();
+          return;
+        }
+        autoFitSprite(img);
+      });
+    }
+    var triedLegacy = false, triedMushroom = false;
+    function switchToLegacy() {
+      if (triedLegacy || !legacySrc) return;
+      triedLegacy = true;
+      img.classList.remove("nexon-sprite");
+      img.removeAttribute("crossorigin");
+      img.classList.add("nexon-legacy");
+      img.style.transform = "";
+      img.style.transformOrigin = "";
+      img.src = legacySrc;
+    }
     img.addEventListener("error", function () {
-      if (!triedFallback && src) {
-        triedFallback = true;
+      if (!triedLegacy && legacySrc) { switchToLegacy(); return; }
+      if (!triedMushroom && src) {
+        triedMushroom = true;
         box.classList.remove("has-photo");
+        img.classList.remove("nexon-sprite", "nexon-legacy");
+        img.removeAttribute("crossorigin");
+        img.style.transform = "";
+        img.style.transformOrigin = "";
         img.src = MUSHROOM_IMG;
         return;
       }
@@ -2915,11 +3461,17 @@ textarea {
     var fs = opts.fs || 12;
     var compact = !!opts.compact;
 
-    var gh = growthHistory;
-    var hasPts = !!(gh && gh.points && gh.points.length);
+    var active = getActiveGrowth();
+    var gh = active.gh;
+    var hasPts = !!(active.points && active.points.length);
     if (!hasPts) {
       var msg;
-      if (growthStatus === "loading") msg = '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>';
+      if (active.isRange && growthHistory && growthHistory.points && growthHistory.points.length) {
+        msg = rangeState.loading
+          ? '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>선택한 기간의 기록을 불러오는 중…</div>'
+          : '<div class="empty-note">선택한 기간에 표시할 성장 기록이 없어요. 다른 기간을 골라 보세요.</div>';
+      }
+      else if (growthStatus === "loading") msg = '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>';
       else if (growthStatus === "unsupported") msg = '<div class="empty-note">전체 성장 타임라인은 서버 코드 업데이트 후 바로 볼 수 있어요.</div>';
       else if (growthStatus === "error") msg = '<div class="empty-note">성장 기록을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 캐릭터를 다시 불러와 주세요.</div>';
       else msg = '<div class="empty-note">전체 성장 타임라인은 캐릭터를 불러오면 여기에 표시돼요.</div>';
@@ -2928,7 +3480,7 @@ textarea {
       return;
     }
 
-    var pts = gh.points;
+    var pts = active.points;
     var n = pts.length;
     var isCp = growthState.metric === "combatPower";
     var vals = pts.map(function (p) { return isCp ? p.combatPower : p.level; });
@@ -3107,14 +3659,16 @@ textarea {
    * ------------------------------------------------------------------ */
   function renderOverviewTimeline() {
     var gh = growthHistory;
-    var hasPts = !!(gh && gh.points && gh.points.length);
-    var cpAvailable = hasPts && gh.points.some(function (p) { return p.combatPower !== null && p.combatPower > 0; });
+    var active = getActiveGrowth();
+    var hasPts = !!(active.points && active.points.length);
+    var cpAvailable = hasPts && active.points.some(function (p) { return p.combatPower !== null && p.combatPower > 0; });
     if (growthState.metric === "combatPower" && !cpAvailable) growthState.metric = "level";
     syncGrowthPills(cpAvailable);
 
     var sub = el("ovTimelineSub");
     if (sub) {
-      if (!hasPts) sub.textContent = growthStatus === "loading" ? "성장 기록 불러오는 중…" : (growthStatus === "unsupported" ? "조회 서버가 타임라인을 아직 제공하지 않아요" : "생성일부터 오늘까지의 성장 타임라인");
+      if (active.isRange && hasPts) sub.textContent = "선택 기간 " + fmtDot(active.from) + " ~ " + fmtDot(active.to) + " · " + active.points.length + "개 시점";
+      else if (!hasPts) sub.textContent = growthStatus === "loading" ? "성장 기록 불러오는 중…" : (growthStatus === "unsupported" ? "조회 서버가 타임라인을 아직 제공하지 않아요" : "생성일부터 오늘까지의 성장 타임라인");
       else if (gh.isFullHistory) sub.textContent = "생성 " + fmtDot(gh.createdAt || "-") + " ~ 오늘 · " + gh.points.length + "개 시점";
       else sub.textContent = (gh.historyStartDate || GROWTH_FLOOR_DATE) + " ~ 오늘 · " + gh.points.length + "개 시점 (API 제공 범위)";
     }
@@ -3123,7 +3677,16 @@ textarea {
     var mini = el("ovTimelineMini");
     if (mini) {
       if (!hasPts) { mini.innerHTML = ""; }
-      else {
+      else if (active.isRange) {
+        var r = computeRangeDelta(active);
+        var rparts = [];
+        if (r) {
+          rparts.push('<span class="mini-chip"><em>선택 기간</em> ' + esc(fmtDot(r.from)) + " ~ " + esc(fmtDot(r.to)) + " · " + r.days + "일간</span>");
+          if (r.levelGain !== null && r.levelGain !== undefined) rparts.push('<span class="mini-chip"><em>레벨</em> ' + (r.levelGain >= 0 ? "+" : "") + r.levelGain + " Lv</span>");
+          if (r.combatPowerRatio !== null && r.combatPowerRatio !== undefined) rparts.push('<span class="mini-chip"><em>전투력 성장</em> ×' + Number(r.combatPowerRatio).toFixed(2) + "배</span>");
+        }
+        mini.innerHTML = rparts.join("");
+      } else {
         var s = computeGrowthSummary(gh);
         var parts = [];
         if (s.daysSinceCreate !== null && s.daysSinceCreate !== undefined) parts.push('<span class="mini-chip"><em>함께한 기간</em> D+' + s.daysSinceCreate + "일</span>");
@@ -3132,6 +3695,7 @@ textarea {
         mini.innerHTML = parts.join("");
       }
     }
+    renderRangeUi(active);
   }
 
   function renderChart(metric) {
@@ -3239,6 +3803,56 @@ textarea {
    * ------------------------------------------------------------------ */
   function allBosses() {
     return [].concat(DATA.bosses.active || [], DATA.bosses.graduated || [], DATA.bosses.next || []);
+  }
+
+  /* 전투력 → 보스별 배율 추정치 11종 (환산/포스·컨트롤 미반영, 참고용) */
+  function computeBossRatios(combatPower) {
+    var cp = Number(combatPower);
+    var out = { active: [], graduated: [], next: [] };
+    if (!isFinite(cp) || cp <= 0) return out;
+    BOSS_CP_BENCHMARKS.forEach(function (b) {
+      var pct = Math.round((cp / b.cp) * 1000) / 10;
+      pct = clamp(pct, 0, 999);
+      var group = pct >= 350 ? "graduated" : (pct >= 141 ? "active" : "next");
+      var status = pct > 200 ? "솔플 여유컷" : (pct >= 141 ? "솔플 가능" : (pct >= 95 ? "솔플 최소컷" : "도전 준비"));
+      var badge = pct >= 350 ? "졸업" : (pct > 200 ? "완승" : (pct >= 141 ? "우세" : (pct >= 95 ? "박빙" : "<95%")));
+      var tone = pct > 200 ? "tag-gold" : (pct >= 141 ? "tag-mint" : "tag-sky");
+      out[group].push({
+        name: b.name,
+        img: b.img,
+        pct: pct,
+        prev: pct,
+        status: status,
+        badge: badge,
+        tone: tone,
+        note: "전투력 기준 추정치 (환산/포스·컨트롤 미반영) — 실제 솔플컷과 차이가 있을 수 있어요.",
+        estimated: true,
+        cpNeed: b.cp
+      });
+    });
+    ["active", "graduated", "next"].forEach(function (g) {
+      out[g].sort(function (a, b) { return b.pct - a.pct; });
+    });
+    return out;
+  }
+
+  function hasEstimatedBosses() {
+    return allBosses().some(function (b) { return b.estimated; });
+  }
+
+  /* DATA.stats에서 전투력 숫자만 뽑기 (예: "83,126,742" → 83126742) */
+  function parseCombatPowerNumber(stats) {
+    if (!Array.isArray(stats)) return null;
+    var hit = null;
+    for (var i = 0; i < stats.length; i++) {
+      var s = stats[i];
+      if (!s) continue;
+      if (s.key === "combatPower" || s.key === "bossCp" || /전투력/.test(String(s.label || ""))) { hit = s; break; }
+    }
+    if (!hit) return null;
+    var raw = String(hit.value === null || hit.value === undefined ? "" : hit.value).replace(/,/g, "");
+    var n = parseFloat(raw);
+    return isFinite(n) && n > 0 ? n : null;
   }
 
   function renderBossPreview() {
@@ -3398,19 +4012,23 @@ textarea {
 
   function renderGrowthView() {
     var gh = growthHistory;
-    var hasPts = !!(gh && gh.points && gh.points.length);
-    var cpAvailable = hasPts && gh.points.some(function (p) { return p.combatPower !== null && p.combatPower > 0; });
+    var active = getActiveGrowth();
+    var viewGh = getActiveViewGh(active);
+    var hasPts = !!(active.points && active.points.length);
+    var hasFull = !!(gh && gh.points && gh.points.length);
+    var cpAvailable = hasPts && active.points.some(function (p) { return p.combatPower !== null && p.combatPower > 0; });
     if (growthState.metric === "combatPower" && !cpAvailable) growthState.metric = "level";
     syncGrowthPills(cpAvailable);
 
     var sub = el("growthSub");
     var note = el("growthNote");
     if (sub) {
-      if (!hasPts) sub.textContent = "생성일부터 오늘까지의 전체 성장 타임라인";
+      if (active.isRange && hasPts) sub.textContent = "선택 기간(" + fmtDot(active.from) + " ~ " + fmtDot(active.to) + ") 성장 타임라인";
+      else if (!hasFull) sub.textContent = "생성일부터 오늘까지의 전체 성장 타임라인";
       else if (gh.isFullHistory) sub.textContent = "생성일(" + (gh.createdAt || "-") + ")부터 오늘까지 전 구간";
       else sub.textContent = "생성 " + (gh.createdAt || "-") + " · API 제공 범위(2023-12-21 이후)만 표시";
     }
-    if (note) note.textContent = hasPts ? gh.points.length + "개 시점" : "";
+    if (note) note.textContent = hasPts ? active.points.length + "개 시점" : "";
 
     renderTimelineChart("tlChart", { W: 1080, H: 400, pL: 66, pR: 28, pT: 26, pB: 48, fs: 13, compact: false });
 
@@ -3432,11 +4050,13 @@ textarea {
           recentPill("최근 7일", null);
       }
     } else {
-      var s = computeGrowthSummary(gh);
-      gh.summary = s;
+      var s = computeGrowthSummary(viewGh);
+      viewGh.summary = s;
+      if (viewGh === gh) gh.summary = s;
+      var fullS = (active.isRange && gh && gh.points && gh.points.length) ? computeGrowthSummary(gh) : s;
       var days = s.daysSinceCreate;
       var daysMain = (days === null || days === undefined) ? "-" : "D+" + days + "일";
-      var daysSub = gh.createdAt ? "생성 " + fmtDot(gh.createdAt) : "";
+      var daysSub = viewGh.createdAt ? "생성 " + fmtDot(viewGh.createdAt) : "";
       var lvGain = s.levelGain;
       var lvMain = (lvGain === null || lvGain === undefined) ? "-" : ((lvGain >= 0 ? "+" : "") + lvGain + " Lv");
       var lvSub = (s.startLevel !== null && s.startLevel !== undefined && s.currentLevel !== null && s.currentLevel !== undefined)
@@ -3450,11 +4070,11 @@ textarea {
         cpSub = "전투력 성장";
       }
       var avgVal = "-", avgSub = "";
-      if (s.avgLevelsPerDay !== null && s.avgLevelsPerDay !== undefined) {
-        var av = s.avgLevelsPerDay;
+      if (fullS.avgLevelsPerDay !== null && fullS.avgLevelsPerDay !== undefined) {
+        var av = fullS.avgLevelsPerDay;
         avgVal = (Math.abs(av) >= 0.1 ? av.toFixed(2) : av.toFixed(3)) + " Lv/일";
         avgSub = "주 " + (av * 7).toFixed(2) + " Lv";
-      } else if (s.historySpanDays === 0) {
+      } else if (fullS.historySpanDays === 0) {
         avgVal = "오늘 시작";
       }
       if (metricsEl) {
@@ -3472,17 +4092,19 @@ textarea {
       if (speedEl) {
         speedEl.innerHTML =
           '<div class="speed-pill"><div class="sp-label">전체 평균</div><div class="sp-val">' + esc(avgVal) + '</div><div class="sp-sub">' + esc(avgSub) + "</div></div>" +
-          recentPill("최근 30일", s.recent30d) +
-          recentPill("최근 7일", s.recent7d);
+          recentPill("최근 30일", fullS.recent30d) +
+          recentPill("최근 7일", fullS.recent7d);
       }
     }
-    if (notesEl) notesEl.innerHTML = rangeNotesHtml(gh, hasPts);
+    if (notesEl) notesEl.innerHTML = rangeNotesHtml(gh, hasFull) + (active.isRange && hasPts
+      ? '<div class="tl-note-row"><span class="tl-note-ico">📆</span><span>선택 기간: <strong>' + esc(fmtDot(active.from)) + " ~ " + esc(fmtDot(active.to)) + "</strong> · " + active.points.length + "개 시점" + (active.partial ? " (저장된 기록 기준)" : " (서버 기간 조회)") + "</span></div>"
+      : "");
 
     /* Full chronological record table */
     var tableWrap = el("growthTableWrap");
     var tableCount = el("growthTableCount");
     if (tableWrap) {
-      if (!hasPts) {
+      if (!hasFull) {
         tableWrap.innerHTML = '<div class="empty-note">표시할 성장 기록이 없어요.</div>';
         if (tableCount) tableCount.textContent = "0개 시점";
       } else {
@@ -3524,6 +4146,7 @@ textarea {
           }).join("") + "</tbody></table></div>";
       }
     }
+    renderRangeUi(active);
   }
 
   /* ------------------------------------------------------------------ *
@@ -3650,6 +4273,9 @@ textarea {
       ? '<div class="battle-arena ' + scene.tierClass + '">' + scene.svg +
         '<div class="battle-caption"><strong>' + esc(scene.label) + "</strong><span>" + esc(scene.badge) + "</span></div></div>"
       : '<div class="battle-arena tier-none">' + esc(scene.label) + " · " + esc(scene.badge) + "</div>";
+    var diffLine = b.estimated
+      ? "100% 기준 전투력 " + esc(fmtMan(b.cpNeed || 0)) + " → 추정 배율 " + b.pct.toFixed(1) + "%"
+      : "어제 " + b.prev.toFixed(1) + "% → 오늘 " + b.pct.toFixed(1) + "% (" + sign + diff + "%p)";
     return '<article class="boss-card">' +
       '<div class="boss-top">' +
         '<div class="boss-name-wrap"><span class="boss-name">' + esc(b.name) + "</span>" +
@@ -3662,7 +4288,7 @@ textarea {
         '<span class="mark-150"></span><span class="mark-350"></span>' +
       "</div>" +
       '<div class="boss-status-line"><strong>' + esc(b.status) + '</strong><span class="tag ' + esc(b.tone) + '">' + esc(BOSS_TIER_LABEL[bossTierKey(b.pct)]) + "</span></div>" +
-      '<div class="boss-diff">어제 ' + b.prev.toFixed(1) + "% → 오늘 " + b.pct.toFixed(1) + "% (" + sign + diff + "%p)</div>" +
+      '<div class="boss-diff">' + diffLine + "</div>" +
       '<div class="boss-note">' + esc(b.note) + "</div>" +
       "</article>";
   }
@@ -3671,6 +4297,8 @@ textarea {
     document.querySelectorAll("#bossTierFilters .pill").forEach(function (p) {
       p.classList.toggle("active", p.getAttribute("data-btier") === state.bossTier);
     });
+    var estBanner = el("bossEstBanner");
+    if (estBanner) estBanner.hidden = !hasEstimatedBosses();
     var grid = el("bossGrid");
     if (!grid) return;
     var total = DATA.bosses.active.length + DATA.bosses.graduated.length + DATA.bosses.next.length;
@@ -3681,7 +4309,7 @@ textarea {
     var groups = [
       { key: "active", label: "150% ~ 350% 주력 공략 구간", bar: "linear-gradient(90deg, #ff7a3d, #ffc857)" },
       { key: "graduated", label: "350% 이상 졸업 보스", bar: "linear-gradient(90deg, #4be3a1, #6cb8ff)" },
-      { key: "next", label: "95% ~ 140% 박빙 도전 구간", bar: "linear-gradient(90deg, #8b95c9, #6cb8ff)" }
+      { key: "next", label: "140% 이하 · 박빙/도전 구간", bar: "linear-gradient(90deg, #8b95c9, #6cb8ff)" }
     ];
     var html = "";
     groups.forEach(function (g) {
@@ -3701,12 +4329,165 @@ textarea {
   /* ------------------------------------------------------------------ *
    *  Equips view — wide table + detail drawer (one golden signature row)
    * ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ *
+   *  Equips view — classic MapleStory equipment window (5×6 slot grid) + table
+   * ------------------------------------------------------------------ */
+  /* 클래식 메이플 장비창 5열 × 6행 배치 (반지1~4 · 포켓 · 특수반지 / 펜던트2·1 · 무기 · 벨트 / 모자 · 얼굴 · 눈 · 상의 · 하의 · 신발 / 귀고리 · 어깨 · 장갑 · 안드로이드 / 엠블렘 · 뱃지 · 훈장 · 보조무기 · 망토 · 기계심장) */
+  var EQUIP_SLOT_LAYOUT = [
+    { key: "RING1", label: "반지1", glyph: "💍" }, null, { key: "HAT", label: "모자", glyph: "🎩" }, null, { key: "EMBLEM", label: "엠블렘", glyph: "🛡️" },
+    { key: "RING2", label: "반지2", glyph: "💍" }, { key: "PENDANT2", label: "펜던트2", glyph: "📿" }, { key: "FACE", label: "얼굴장식", glyph: "🎭" }, null, { key: "BADGE", label: "뱃지", glyph: "🎖️" },
+    { key: "RING3", label: "반지3", glyph: "💍" }, { key: "PENDANT1", label: "펜던트", glyph: "📿" }, { key: "EYEACC", label: "눈장식", glyph: "👁️" }, { key: "EARACC", label: "귀고리", glyph: "💎" }, { key: "MEDAL", label: "훈장", glyph: "🏅" },
+    { key: "RING4", label: "반지4", glyph: "💍" }, { key: "WEAPON", label: "무기", glyph: "⚔️" }, { key: "TOP", label: "상의", glyph: "👕" }, { key: "SHOULDER", label: "어깨장식", glyph: "🧣" }, { key: "SUBWEAPON", label: "보조무기", glyph: "🗡️" },
+    { key: "POCKET", label: "포켓 아이템", glyph: "👝" }, { key: "BELT", label: "벨트", glyph: "🥋" }, { key: "BOTTOM", label: "하의", glyph: "👖" }, { key: "GLOVES", label: "장갑", glyph: "🧤" }, { key: "CAPE", label: "망토", glyph: "🦸" },
+    { key: "SPECIAL", label: "특수 반지", glyph: "💠" }, null, { key: "SHOES", label: "신발", glyph: "👟" }, { key: "ANDROID", label: "안드로이드", glyph: "🤖" }, { key: "HEART", label: "기계심장", glyph: "❤️" }
+  ];
+  var EQUIP_SLOT_ALIASES = [
+    { key: "RING1", re: /^반지\s*1$/ }, { key: "RING2", re: /^반지\s*2$/ }, { key: "RING3", re: /^반지\s*3$/ }, { key: "RING4", re: /^반지\s*4$/ },
+    { key: "PENDANT2", re: /^펜던트\s*2$/ },
+    { key: "SUBWEAPON", re: /보조\s*무기|방패/ },
+    { key: "SPECIAL", re: /특수\s*(스킬\s*)?반지|예비\s*특수\s*반지/ },
+    { key: "EMBLEM", re: /엠블렘|파워소스/ },
+    { key: "HEART", re: /기계\s*심장/ },
+    { key: "POCKET", re: /포켓/ },
+    { key: "MEDAL", re: /훈장|메달/ },
+    { key: "BADGE", re: /뱃지/ },
+    { key: "ANDROID", re: /안드로이드/ },
+    { key: "FACE", re: /얼굴/ },
+    { key: "EYEACC", re: /눈\s*장식|안대|안경/ },
+    { key: "EARACC", re: /귀고리|귀걸이|이어링/ },
+    { key: "SHOULDER", re: /어깨/ },
+    { key: "CAPE", re: /망토|케이프/ },
+    { key: "GLOVES", re: /장갑|글러브/ },
+    { key: "SHOES", re: /신발|슈즈|부츠/ },
+    { key: "BELT", re: /벨트/ },
+    { key: "HAT", re: /모자|햇/ },
+    { key: "TOP", re: /상의|한벌옷|전신/ },
+    { key: "BOTTOM", re: /하의|팬츠|바지/ },
+    { key: "WEAPON", re: /^무기$|주무기/ },
+    { key: "PENDANT", re: /펜던트|목걸이|네클리스/ },
+    { key: "RING", re: /반지|링/ }
+  ];
+
+  function resolveSlotKey(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    for (var i = 0; i < EQUIP_SLOT_ALIASES.length; i++) {
+      if (EQUIP_SLOT_ALIASES[i].re.test(s)) return EQUIP_SLOT_ALIASES[i].key;
+    }
+    return "";
+  }
+
+  function buildEquipSlotMap(equips) {
+    var cells = {};
+    var overflow = [];
+    var pendingRings = [], pendingPendants = [];
+    equips.forEach(function (e, i) {
+      var src = String(e.slot || e.part || "");
+      var key = resolveSlotKey(src);
+      if (!key) { overflow.push({ e: e, i: i }); return; }
+      if (key === "RING" || key === "PENDANT") {
+        (key === "RING" ? pendingRings : pendingPendants).push({ e: e, i: i });
+        return;
+      }
+      if (cells[key] === undefined) cells[key] = { e: e, i: i };
+      else overflow.push({ e: e, i: i });
+    });
+    var ringKeys = ["RING1", "RING2", "RING3", "RING4"];
+    var pendKeys = ["PENDANT1", "PENDANT2"];
+    pendingRings.forEach(function (o) {
+      for (var k = 0; k < ringKeys.length; k++) {
+        if (cells[ringKeys[k]] === undefined) { cells[ringKeys[k]] = o; return; }
+      }
+      overflow.push(o);
+    });
+    pendingPendants.forEach(function (o) {
+      for (var k = 0; k < pendKeys.length; k++) {
+        if (cells[pendKeys[k]] === undefined) { cells[pendKeys[k]] = o; return; }
+      }
+      overflow.push(o);
+    });
+    return { cells: cells, overflow: overflow };
+  }
+
+  function equipSlotViewHtml() {
+    if (!DATA.equips.length) return '<div class="equip-slot-empty">장착 장비 데이터가 아직 없어요.</div>';
+    var sigIdx = pickRarestEquip(DATA.equips);
+    var map = buildEquipSlotMap(DATA.equips);
+    var filter = state.equipFilter;
+    function matchesFilter(e) { return filter === "all" || (e.tags && e.tags.indexOf(filter) >= 0); }
+    var cellsHtml = EQUIP_SLOT_LAYOUT.map(function (cell) {
+      if (!cell) return '<div class="slot-cell empty" aria-hidden="true"></div>';
+      var o = map.cells[cell.key];
+      if (!o) {
+        return '<div class="slot-cell empty" aria-label="' + esc(cell.label) + ' 빈 슬롯">' +
+          '<span class="slot-ghost" aria-hidden="true">' + cell.glyph + '</span>' +
+          '<span class="slot-label">' + esc(cell.label) + '</span></div>';
+      }
+      var e = o.e, idx = o.i;
+      var sig = idx === sigIdx;
+      var potKey = (POT_ORDER[e.adi] || 0) > (POT_ORDER[e.pot] || 0) ? e.adi : e.pot;
+      var dim = !matchesFilter(e);
+      var iconHtml = e.icon
+        ? '<img class="slot-icon" src="' + esc(e.icon) + '" alt="" loading="lazy" referrerpolicy="no-referrer" />'
+        : '<span class="slot-glyph" aria-hidden="true">' + cell.glyph + '</span>';
+      var starHtml = e.star > 0 ? '<span class="slot-star">★' + e.star + '</span>' : '';
+      var crownHtml = sig ? '<span class="slot-crown" aria-hidden="true">👑</span>' : '';
+      var title = e.name + ' · ' + (e.slot || cell.label) + (e.star > 0 ? ' ★' + e.star : '') + ' · [' + TIER_NAME[potKey] + '] ' + e.potText + (sig ? ' · 👑 대표 희귀' : '');
+      return '<button type="button" class="slot-cell filled pot-' + potKey + (sig ? ' is-signature' : '') + (dim ? ' dimmed' : '') + '" data-open-equip="' + idx + '" title="' + esc(title) + '" aria-label="' + esc(e.name + ' 상세 보기' + (sig ? ' (대표 희귀)' : '')) + '">' +
+        starHtml + crownHtml + iconHtml +
+        '<span class="slot-label">' + esc(e.name) + '</span>' +
+        '</button>';
+    }).join("");
+
+    var sigHtml = "";
+    if (sigIdx >= 0) {
+      var se = DATA.equips[sigIdx];
+      sigHtml = '<div class="slot-side-card" style="border-color:rgba(245,197,66,0.5);background:linear-gradient(150deg,rgba(245,197,66,0.16),rgba(14,16,26,0.5) 60%);">' +
+        '<div class="slot-side-title" style="color:#ffe9a8;">👑 대표 희귀 장비</div>' +
+        '<button type="button" class="slot-extra-row" data-open-equip="' + sigIdx + '" style="border-color:rgba(245,197,66,0.5);">' +
+          '<span class="ser-slot">' + esc(se.slot || "장비") + '</span><span class="ser-name">' + esc(se.name) + (se.star > 0 ? ' ★' + se.star : '') + '</span></button>' +
+        '<div class="slot-hint" style="margin-top:8px;">[' + TIER_NAME[se.pot] + '] ' + esc(se.potText) + '</div></div>';
+    }
+    var legendHtml = '<div class="slot-side-card"><div class="slot-side-title">잠재 등급 테두리 · 스타포스</div>' +
+      '<div class="slot-legend">' +
+        '<span class="slot-legend-item"><i class="pot-dot pot-L"></i>레전드리</span>' +
+        '<span class="slot-legend-item"><i class="pot-dot pot-U"></i>유니크</span>' +
+        '<span class="slot-legend-item"><i class="pot-dot pot-E"></i>에픽</span>' +
+        '<span class="slot-legend-item"><i class="pot-dot pot-R"></i>레어</span>' +
+        '<span class="slot-legend-item"><i class="pot-dot pot-gold"></i>👑 대표 희귀</span>' +
+        '<span class="slot-legend-item"><span class="eq-star">★</span> 스타포스</span>' +
+      '</div></div>';
+    var overflowHtml = "";
+    if (map.overflow.length) {
+      overflowHtml = '<div class="slot-side-card"><div class="slot-side-title">기타 장비 (' + map.overflow.length + ')</div><div class="slot-extra-list">' +
+        map.overflow.map(function (o) {
+          return '<button type="button" class="slot-extra-row" data-open-equip="' + o.i + '"><span class="ser-slot">' + esc(o.e.slot || "기타") + '</span><span class="ser-name">' + esc(o.e.name) + (o.e.star > 0 ? ' ★' + o.e.star : '') + '</span></button>';
+        }).join("") + '</div></div>';
+    }
+    var hintHtml = '<div class="slot-hint">슬롯을 누르면 상세 가이드가 열려요. 실제 아이콘은 NEXON Open API <code>item_icon</code> 기준이며, 잠재 등급이 높은 쪽(윗잠/에디)을 테두리 색으로 보여줘요.</div>';
+    return '<div class="equip-slot-layout">' +
+      '<div class="equip-window">' +
+        '<div class="equip-window-bar"><span class="equip-window-title">EQUIPMENT</span><span class="equip-window-count">' + DATA.equips.length + '개 장착</span></div>' +
+        '<div class="equip-slot-grid">' + cellsHtml + '</div>' +
+      '</div>' +
+      '<div class="equip-slot-side">' + sigHtml + legendHtml + overflowHtml + hintHtml + '</div>' +
+    '</div>';
+  }
+
   function renderEquipsView() {
     var boxes = el("eqSummaryView");
     if (boxes) boxes.innerHTML = eqSummaryHtml();
     document.querySelectorAll("#eqFilters .pill").forEach(function (p) {
       p.classList.toggle("active", (p.getAttribute("data-filter") || "all") === state.equipFilter);
     });
+    document.querySelectorAll("#eqViewToggle .pill").forEach(function (p) {
+      p.classList.toggle("active", (p.getAttribute("data-eqview") || "slots") === state.equipView);
+    });
+    var slotsWrap = el("equipSlotsView");
+    var listWrap = el("equipListView");
+    var isList = state.equipView === "list";
+    if (slotsWrap) { slotsWrap.hidden = isList; if (!isList) slotsWrap.innerHTML = equipSlotViewHtml(); }
+    if (listWrap) listWrap.hidden = !isList;
     var tbody = el("equipTbody");
     if (!tbody) return;
     var sigIdx = pickRarestEquip(DATA.equips);
@@ -4013,6 +4794,11 @@ textarea {
       history: sameCharacter ? DATA.history : []
     }, true);
     var c = next.character;
+    // 실시간 캐릭터의 전투력으로 보스 배율을 즉시 계산해 반영 (전투력 기준 추정치)
+    var liveCp = parseCombatPowerNumber(next.stats);
+    if (liveCp) next.bosses = computeBossRatios(liveCp);
+    var prevName = DATA && DATA.character ? DATA.character.name : null;
+    if (!sameCharacter && prevName !== c.name) resetRangeState();
     var row = null;
     next.history.forEach(function (r) { if (r.date === c.updatedDate) row = r; });
     if (row) {
@@ -4020,7 +4806,7 @@ textarea {
       row.exp = c.expPct;
     } else {
       next.history = normHistory(next.history.concat([
-        { date: c.updatedDate, lv: c.level > 0 ? "Lv." + c.level : "Lv.-", exp: c.expPct, bossCp: 0, scouter: 0, hexa: 0, dps: 0 }
+        { date: c.updatedDate, lv: c.level > 0 ? "Lv." + c.level : "Lv.-", exp: c.expPct, bossCp: 0, scouter: 0, dps: 0 }
       ]));
     }
     DATA = next;
@@ -4071,6 +4857,7 @@ textarea {
     }).then(function (data) {
       clearTimer();
       if (DATA.character.name !== name) return; // 응답 도착 전 다른 캐릭터로 바뀌면 무시
+      if (data && data.workerVersion) serverVersions[server] = String(data.workerVersion);
       var gh = normGrowthHistory(data);
       if (!gh || !gh.points.length) { throw { kind: "error" }; }
       gh.name = gh.name || name;
@@ -4078,8 +4865,10 @@ textarea {
       gh.summary = computeGrowthSummary(gh);
       growthHistory = gh;
       growthStatus = "ready";
+      rangeState.server = null;
       saveStoredGrowth();
       renderAll();
+      if (rangeState.preset !== "all") maybeFetchRange();
     }).catch(function (err) {
       clearTimer();
       if (DATA.character.name !== name) return;
@@ -4131,6 +4920,7 @@ textarea {
           serverErr.code = typeof data.error === "string" ? data.error : ((data.error && data.error.name) || "");
           throw serverErr;
         }
+        if (data.workerVersion) serverVersions[server] = String(data.workerVersion);
         return data;
       });
     }).catch(function (err) {
@@ -4483,6 +5273,7 @@ textarea {
     if (growthHistory && growthHistory.name !== DATA.character.name) {
       growthHistory = null;
       growthStatus = "idle";
+      resetRangeState();
       saveStoredGrowth();
     }
     renderAll();
@@ -4524,7 +5315,9 @@ textarea {
     hasStoredCharacter = hasCharacterData(DATA);
     state.view = "overview";
     state.equipFilter = "all";
+    state.equipView = "slots";
     state.bossTier = "all";
+    resetRangeState();
     renderAll();
     fillSettingsForm();
     closeModal(el("settingsModal"));
@@ -4541,6 +5334,7 @@ textarea {
     try { localStorage.removeItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
     growthHistory = null;
     growthStatus = "idle";
+    resetRangeState();
     saveStoredGrowth();
     DATA = buildEmptyData();
     source = "empty";
@@ -4659,6 +5453,24 @@ textarea {
         renderEquipsView();
       });
     });
+
+    // Equipment view toggle: 슬롯 보기 | 목록 보기
+    document.querySelectorAll("#eqViewToggle .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        state.equipView = pill.getAttribute("data-eqview") === "list" ? "list" : "slots";
+        renderEquipsView();
+      });
+    });
+
+    // Growth date range: preset pills + custom inputs
+    document.querySelectorAll("#rangePresets .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        applyRangePreset(pill.getAttribute("data-range-preset") || "all");
+      });
+    });
+    on("rangeApplyBtn", "click", applyCustomRange);
+    on("rangeFrom", "change", applyCustomRange);
+    on("rangeTo", "change", applyCustomRange);
 
     // Equipment drawer
     on("eqDrawerClose", "click", closeEquipDrawer);
