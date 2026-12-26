@@ -1370,12 +1370,13 @@ noscript .wrap { padding-top: 40px; }
       </section>
 
       <section class="modal-section" id="liveSection">
-        <h3>실시간 캐릭터 조회 (선택)</h3>
-        <p class="modal-desc">Nexon Open API 프록시 서버 주소를 입력하면 캐릭터 닉네임으로 기본 정보·스탯·장착 장비를 불러올 수 있어요. 서버 주소는 이 기기에만 저장되고, '닉네임으로 불러오기'를 누를 때만 입력한 닉네임이 그 서버로 전송돼요.</p>
-        <label class="field" for="fApiServer"><span>실시간 조회 서버 주소 (선택)</span><input id="fApiServer" type="url" maxlength="200" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: https://내-프록시.workers.dev" /></label>
+        <h3>실시간 캐릭터 조회</h3>
+        <p class="modal-desc">기본 실시간 조회 서버가 이미 연결돼 있어요. 캐릭터 닉네임만 입력하고 '닉네임으로 불러오기'를 누르면 기본 정보·스탯·장착 장비를 바로 불러와요. 다른 프록시 서버를 쓸 때만 아래 주소를 바꾸면 되고, 서버 주소는 이 기기에만 저장돼요. '닉네임으로 불러오기'를 누를 때만 입력한 닉네임이 조회 서버로 전송돼요.</p>
+        <label class="field" for="fApiServer"><span>실시간 조회 서버 주소 (기본 서버 연결됨)</span><input id="fApiServer" type="url" maxlength="200" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://내-프록시.workers.dev" /></label>
         <div class="btn-row">
           <button type="button" class="btn primary" id="liveFetchBtn">닉네임으로 불러오기</button>
           <button type="button" class="btn" id="saveApiServerBtn">서버 주소 저장</button>
+          <button type="button" class="btn" id="resetApiServerBtn">기본 서버로 되돌리기</button>
         </div>
         <p class="modal-hint" id="apiStatus" aria-live="polite"></p>
       </section>
@@ -1407,7 +1408,7 @@ noscript .wrap { padding-top: 40px; }
 
       <section class="modal-section">
         <h3>안내</h3>
-        <p class="modal-desc">모든 데이터는 이 기기의 브라우저 저장소(localStorage)에만 저장되며 서버로 전송되지 않아요. 단, '실시간 캐릭터 조회'를 직접 설정해 사용할 때는 입력한 닉네임만 설정한 조회 서버로 전송돼요. 앱을 삭제하거나 '모두 비우기'를 실행하면 함께 삭제돼요.</p>
+        <p class="modal-desc">모든 데이터는 이 기기의 브라우저 저장소(localStorage)에만 저장되며 서버로 전송되지 않아요. 단, '실시간 캐릭터 조회'에서 '닉네임으로 불러오기'를 누를 때는 입력한 닉네임만 조회 서버로 전송돼요. 앱을 삭제하거나 '모두 비우기'를 실행하면 함께 삭제돼요.</p>
         <div class="link-row">
           <a href="privacy.html">개인정보처리방침</a>
           <button type="button" class="link-btn" id="openDisclaimerFromSettings">출처·면책 안내</button>
@@ -1429,7 +1430,7 @@ noscript .wrap { padding-top: 40px; }
         <p><strong>비공식 팬메이드 도구</strong> — 메생이는 메이플스토리 이용자가 개인 기록을 정리하기 위해 만든 도구로, NEXON(넥슨) 및 게임 제작·배급사와 공식적으로 관련이 없습니다.</p>
         <p>게임 명칭, 캐릭터·몬스터 이미지, 상표 등 관련 지식재산권은 각 권리자에게 있습니다.</p>
         <p>화면에 표시되는 성장 지표, 보스 배율, 장비 분석은 입력된 데이터를 바탕으로 계산한 참고용 추정치이며 게임 공식 수치와 다를 수 있습니다.</p>
-        <p>입력·가져온 모든 데이터는 이용자의 기기에만 저장되며 서버로 전송되지 않습니다. (설정에서 '실시간 캐릭터 조회' 서버 주소를 직접 입력해 불러오기를 누른 경우에만 입력한 닉네임이 그 조회 서버로 전송됩니다.) 자세한 내용은 <a href="privacy.html">개인정보처리방침</a>을 확인해 주세요.</p>
+        <p>입력·가져온 모든 데이터는 이용자의 기기에만 저장되며 서버로 전송되지 않습니다. (설정에서 '닉네임으로 불러오기'를 누른 경우에만 입력한 닉네임이 조회 서버로 전송됩니다.) 자세한 내용은 <a href="privacy.html">개인정보처리방침</a>을 확인해 주세요.</p>
         <p>외부 참고 사이트(<a href="https://meaegi.com/" target="_blank" rel="noopener noreferrer">메애기</a>, <a href="https://maplescouter.com/ko" target="_blank" rel="noopener noreferrer">환산주스탯</a>)는 각 서비스의 이용 약관과 개인정보처리방침을 따릅니다.</p>
         <p class="muted">문의: dnalsdl224@gmail.com</p>
       </div>
@@ -1459,7 +1460,8 @@ noscript .wrap { padding-top: 40px; }
   };
   var SOURCE_KEY = "gs_source";
   var API_SERVER_KEY = "gs_api_server";
-  var API_DEFAULT_NOTE = "API 서버 주소를 입력하면 실시간 조회가 켜져요. 지금은 샘플·직접 입력·JSON 가져오기로 사용할 수 있어요.";
+  var DEFAULT_API_BASE_URL = "https://round-dust-6351.dnalsdl224.workers.dev";
+  var API_DEFAULT_NOTE = "기본 실시간 조회 서버가 이미 연결돼 있어요. 캐릭터 닉네임만 입력하고 '닉네임으로 불러오기'를 누르면 돼요.";
   var APP_VERSION = "1.0.0";
   var TIER_CLASS = { L: "eq-tier-l", U: "eq-tier-u", E: "eq-tier-e", R: "eq-tier-r", N: "" };
   var TIER_NAME = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
@@ -2360,19 +2362,26 @@ noscript .wrap { padding-top: 40px; }
   }
 
   /* ------------------------------------------------------------------ *
-   *  Optional live lookup (user-supplied proxy server; no API key here)
+   *  Optional live lookup (default public proxy server, custom override allowed; no API key here)
    *  The browser only calls <serverUrl>/api/character?name=<nickname>.
    *  The Nexon API key lives on the proxy server (see server/ folder).
    * ------------------------------------------------------------------ */
   var liveLookupBusy = false;
 
+  function getSavedApiServer() {
+    var v = "";
+    try { v = String(localStorage.getItem(API_SERVER_KEY) || "").trim(); } catch (e) { v = ""; }
+    return v && v !== DEFAULT_API_BASE_URL ? v : "";
+  }
+
   function getApiServer() {
-    try { return String(localStorage.getItem(API_SERVER_KEY) || "").trim(); } catch (e) { return ""; }
+    return getSavedApiServer() || DEFAULT_API_BASE_URL;
   }
 
   function setApiServer(v) {
     try {
-      if (v) localStorage.setItem(API_SERVER_KEY, v);
+      var saved = String(v || "").trim();
+      if (saved && saved !== DEFAULT_API_BASE_URL) localStorage.setItem(API_SERVER_KEY, saved);
       else localStorage.removeItem(API_SERVER_KEY);
     } catch (e) { /* storage unavailable */ }
   }
@@ -2399,12 +2408,12 @@ noscript .wrap { padding-top: 40px; }
 
   function refreshApiUi() {
     var input = el("fApiServer");
-    var saved = getApiServer();
-    if (input) input.value = saved;
+    var saved = getSavedApiServer();
+    if (input) input.value = saved || DEFAULT_API_BASE_URL;
     if (saved) {
       setApiStatus("조회 서버: " + saved + " — 닉네임을 확인한 뒤 '닉네임으로 불러오기'를 누르면 실시간으로 불러와요.", "ok");
     } else {
-      setApiStatus(API_DEFAULT_NOTE, "");
+      setApiStatus(API_DEFAULT_NOTE, "ok");
     }
   }
 
@@ -2416,15 +2425,24 @@ noscript .wrap { padding-top: 40px; }
       input.focus();
       return;
     }
+    if (!server) server = DEFAULT_API_BASE_URL;
     setApiServer(server);
     input.value = server;
-    if (server) {
+    if (server === DEFAULT_API_BASE_URL) {
+      setApiStatus(API_DEFAULT_NOTE, "ok");
+      toast("기본 조회 서버를 사용해요");
+    } else {
       setApiStatus("조회 서버 주소를 저장했어요: " + server, "ok");
       toast("조회 서버 주소를 저장했어요");
-    } else {
-      setApiStatus(API_DEFAULT_NOTE, "");
-      toast("조회 서버 주소를 지웠어요");
     }
+  }
+
+  function resetApiServerToDefault() {
+    setApiServer("");
+    var input = el("fApiServer");
+    if (input) input.value = DEFAULT_API_BASE_URL;
+    setApiStatus(API_DEFAULT_NOTE, "ok");
+    toast("기본 조회 서버로 되돌렸어요");
   }
 
   function applyLivePayload(payload) {
@@ -2468,11 +2486,7 @@ noscript .wrap { padding-top: 40px; }
       inputServer.focus();
       return;
     }
-    if (!server) {
-      setApiStatus("실시간 조회 서버 주소를 먼저 입력해 주세요. " + API_DEFAULT_NOTE, "error");
-      inputServer.focus();
-      return;
-    }
+    if (!server) server = DEFAULT_API_BASE_URL;
     setApiServer(server);
     inputServer.value = server;
     var name = el("fName").value.trim();
@@ -2762,6 +2776,7 @@ noscript .wrap { padding-top: 40px; }
     // Live lookup (optional user-supplied proxy server)
     el("liveFetchBtn").addEventListener("click", liveLookup);
     el("saveApiServerBtn").addEventListener("click", saveApiServerFromForm);
+    el("resetApiServerBtn").addEventListener("click", resetApiServerToDefault);
 
     // Backup buttons
     el("exportFileBtn").addEventListener("click", exportJsonFile);
