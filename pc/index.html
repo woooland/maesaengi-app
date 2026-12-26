@@ -1,0 +1,4768 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>메생이 PC · 메이플 성장 대시보드</title>
+<meta name="description" content="메이플 캐릭터의 레벨·경험치·전투력·성장 타임라인·보스 배율·장착 장비를 와이드 화면에 정리해 보여 주는 비공식 팬메이드 성장 대시보드 (PC 전용)" />
+<meta name="theme-color" content="#141521" />
+<meta name="color-scheme" content="dark" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="../icons/icon-512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+@font-face {
+  font-family: "Galmuri11";
+  src: url("../fonts/Galmuri11.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Galmuri11";
+  src: url("../fonts/Galmuri11-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #141521;
+  --bg-elev: #1b1d2e;
+  --bg-elev-2: #212440;
+  --bg-soft: #262940;
+  --line: #323654;
+  --line-soft: #2a2d48;
+  --text: #f5f6ff;
+  --muted: #a6acc9;
+  --muted-2: #8289ac;
+  --maple: #ff8a3d;
+  --maple-deep: #e9573f;
+  --gold: #ffc857;
+  --sig-gold: #f5c542;
+  --mint: #4be3a1;
+  --sky: #6cb8ff;
+  --violet: #a78bfa;
+  --danger: #ff6b81;
+  --radius: 18px;
+  --sidebar-w: 260px;
+  --sans: "Pretendard Variable", "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --pixel: "Galmuri11", "Pretendard Variable", "Pretendard", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100vh;
+  background-image:
+    radial-gradient(900px 420px at 88% -140px, rgba(255,138,61,0.16), transparent 70%),
+    radial-gradient(700px 360px at 4% 4%, rgba(233,87,63,0.10), transparent 65%);
+  background-repeat: no-repeat;
+}
+body.modal-open, body.drawer-open { overflow: hidden; }
+a { color: var(--sky); }
+button { font-family: inherit; }
+:focus-visible { outline: 2px solid rgba(255,138,61,0.8); outline-offset: 2px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #33385a; border-radius: 999px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+
+.pixel { font-family: var(--pixel); letter-spacing: -0.01em; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ================================================================
+   Start screen (first visit)
+   ================================================================ */
+.start-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 24px;
+  background-image:
+    radial-gradient(760px 420px at 50% -120px, rgba(255,138,61,0.28), transparent 72%),
+    radial-gradient(560px 360px at 100% 100%, rgba(255,200,87,0.10), transparent 70%);
+}
+.start-card {
+  width: 100%;
+  max-width: 780px;
+  background: linear-gradient(160deg, #25233c 0%, #191b2d 56%, #2a1d28 100%);
+  border: 1px solid #44385c;
+  border-radius: 28px;
+  padding: 44px 48px 26px;
+  text-align: center;
+  box-shadow: 0 28px 80px rgba(0,0,0,0.5);
+  position: relative;
+  overflow: hidden;
+}
+.start-card::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--maple), var(--gold), var(--maple-deep));
+}
+.start-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe2b8;
+  background: rgba(255,138,61,0.14);
+  border: 1px solid rgba(255,138,61,0.4);
+  border-radius: 999px;
+  padding: 4px 12px;
+  margin-bottom: 18px;
+}
+.start-mascot {
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 16px;
+  border-radius: 28px;
+  background: radial-gradient(circle at 50% 30%, #3d2c2a, #1c1a2c 72%);
+  border: 1px solid #4a3f66;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 30px rgba(233,87,63,0.34);
+  animation: mascot-bob 2.8s ease-in-out infinite;
+}
+.start-mascot img { width: 84px; height: 84px; image-rendering: pixelated; }
+@keyframes mascot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.start-title {
+  margin: 0;
+  font-size: 46px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 4px 0 rgba(233,87,63,0.45);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.pc-chip {
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  color: #1a1408;
+  background: linear-gradient(135deg, #ffe28a, #ffc857);
+  border-radius: 10px;
+  padding: 4px 10px;
+  text-shadow: none;
+  box-shadow: 0 4px 14px rgba(255,200,87,0.35);
+}
+.start-sub {
+  margin: 12px auto 26px;
+  max-width: 560px;
+  font-size: 15.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.start-sub strong { color: #eef0ff; font-weight: 700; }
+.start-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.start-input {
+  width: 100%;
+  height: 60px;
+  padding: 0 20px;
+  border-radius: 16px;
+  border: 1.5px solid #4a4f78;
+  background: #11121d;
+  color: #fff;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.start-input::placeholder { color: #6f7699; font-weight: 500; font-size: 16px; }
+.start-input:focus { outline: 2px solid rgba(255,138,61,0.75); outline-offset: 2px; border-color: var(--maple); }
+.btn-glow {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 60px;
+  padding: 0 36px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--maple), var(--maple-deep));
+  color: #fff;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(255,200,87,0.35), 0 10px 30px rgba(233,87,63,0.45), 0 0 40px rgba(255,138,61,0.35);
+  transition: transform 0.1s, box-shadow 0.2s, filter 0.2s;
+  white-space: nowrap;
+}
+.btn-glow:hover { filter: brightness(1.07); box-shadow: 0 0 0 1px rgba(255,200,87,0.6), 0 12px 36px rgba(233,87,63,0.55), 0 0 52px rgba(255,138,61,0.5); }
+.btn-glow:active { transform: scale(0.99); }
+.btn-glow:disabled { opacity: 0.72; cursor: default; }
+.btn-spinner {
+  display: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  animation: spin 0.7s linear infinite;
+}
+.btn-glow.is-loading .btn-spinner { display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.start-status {
+  margin: 10px 0 0;
+  min-height: 20px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  text-align: left;
+  padding-left: 4px;
+}
+.start-status.error { color: var(--danger); }
+.start-status.ok { color: var(--mint); }
+.start-alt-row { margin-top: 10px; }
+.btn-secondary-wide {
+  appearance: none;
+  width: 100%;
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid #3c4166;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn-secondary-wide:hover { border-color: var(--sky); background: #2c3050; }
+.btn-secondary-wide:disabled { opacity: 0.5; cursor: default; }
+.start-back {
+  appearance: none;
+  display: block;
+  margin: 12px auto 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.start-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 28px;
+  text-align: left;
+}
+.start-feature {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(14,16,26,0.5);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.start-feature .sf-ico { font-size: 22px; flex: 0 0 auto; }
+.start-feature strong { display: block; font-size: 13.5px; color: #fff; }
+.start-feature span { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.start-foot {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px dashed #3d4268;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #6d7496;
+}
+.start-foot a { color: var(--sky); text-decoration: none; font-weight: 600; }
+.start-foot a:hover { text-decoration: underline; }
+
+/* ================================================================
+   App layout
+   ================================================================ */
+.app { min-height: 100vh; }
+
+.sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: linear-gradient(180deg, #1b1c2f 0%, #151726 100%);
+  border-right: 1px solid var(--line-soft);
+  padding: 18px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  z-index: 30;
+}
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px 2px;
+}
+.brand-mascot {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 30%, #3d2c2a, #1c1a2c 72%);
+  border: 1px solid #4a3f66;
+  object-fit: contain;
+  image-rendering: pixelated;
+  padding: 2px;
+}
+.brand-name { font-size: 20px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px; }
+.brand-name span {
+  font-size: 10.5px;
+  color: #1a1408;
+  background: linear-gradient(135deg, #ffe28a, #ffc857);
+  border-radius: 6px;
+  padding: 1px 5px;
+  letter-spacing: 0.04em;
+}
+.brand-sub { font-size: 11px; color: var(--muted-2); margin-top: 1px; }
+
+.side-search { margin: 0; }
+.side-search-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  gap: 0;
+  background: #10111d;
+  border: 1px solid #3b4067;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.side-search-box:focus-within { border-color: var(--maple); box-shadow: 0 0 0 2px rgba(255,138,61,0.25); }
+.side-search-box input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.side-search-box input::placeholder { color: #6f7699; font-weight: 500; }
+.side-search-box input:focus { outline: none; }
+.side-search-box button {
+  appearance: none;
+  border: 0;
+  border-left: 1px solid #33385c;
+  background: #232744;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.side-search-box button:hover { background: #2e3358; }
+.side-search-box button:disabled { opacity: 0.5; cursor: default; }
+.side-search-status {
+  margin: 6px 2px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-2);
+  min-height: 0;
+}
+.side-search-status:empty { display: none; }
+.side-search-status.error { color: var(--danger); }
+.side-search-status.ok { color: var(--mint); }
+
+.side-card {
+  background: linear-gradient(160deg, #24233b 0%, #1c1e31 70%, #241d2b 100%);
+  border: 1px solid #3f3a5c;
+  border-radius: 16px;
+  padding: 13px 12px 12px;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.side-avatar {
+  width: 56px; height: 56px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 30%, #3d2c2a, #1c1a2c 72%);
+  border: 1.5px solid rgba(255,200,87,0.55);
+  box-shadow: 0 4px 14px rgba(233,87,63,0.3);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.side-avatar img {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+.side-avatar img:not([src*="orange_mushroom"]) { object-fit: cover; object-position: center top; }
+.portrait-fallback { width: 100%; height: 100%; display: grid; place-items: center; }
+.portrait-fallback svg { width: 52%; height: 52%; }
+.side-char-info { min-width: 0; }
+.side-char-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-char-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-char-row { display: flex; align-items: center; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+.side-card .char-badges {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+.lv-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  color: #141521;
+  background: var(--gold);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sample-chip {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--gold);
+  background: rgba(255,200,87,0.14);
+  border: 1px solid rgba(255,200,87,0.35);
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.side-nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  position: relative;
+}
+.nav-item .nav-ico { width: 20px; text-align: center; font-size: 15px; }
+.nav-item:hover { background: rgba(255,255,255,0.05); color: #dfe3ff; }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(255,138,61,0.22), rgba(255,138,61,0.06));
+  border-color: rgba(255,138,61,0.45);
+  color: #fff;
+  font-weight: 700;
+}
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -14px; top: 8px; bottom: 8px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, var(--gold), var(--maple));
+}
+
+.side-util {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px dashed #343958;
+}
+.util-link {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  padding: 7px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.util-link:hover { color: #fff; background: rgba(255,255,255,0.05); }
+.side-foot {
+  margin-top: 8px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  color: #5f6688;
+}
+
+.main { margin-left: var(--sidebar-w); min-width: 0; }
+.main-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 26px 32px 60px;
+}
+
+.view { display: block; }
+.view-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.view-title { margin: 0; font-size: 27px; font-weight: 700; color: #fff; }
+.view-sub { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.view-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.card {
+  background: linear-gradient(180deg, #1e2034 0%, #1a1c2d 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  min-width: 0;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.card-title { margin: 0; font-size: 17px; font-weight: 700; color: #fff; }
+.card-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+.card-note { font-size: 12.5px; color: var(--muted); text-align: right; }
+.card-link {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--sky);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.card-link:hover { border-color: var(--sky); color: #fff; }
+
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  border-radius: 11px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 38px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn:hover { border-color: #4d5380; background: #2c3050; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn.primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--maple), var(--maple-deep));
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(233,87,63,0.3);
+}
+.btn.primary:hover { filter: brightness(1.07); }
+.btn.danger { color: var(--danger); border-color: rgba(255,107,129,0.4); }
+.btn.ghost { background: transparent; }
+.btn-ghost { background: var(--bg-elev-2); }
+
+/* ================================================================
+   Badges: creation + liberation (first-class)
+   ================================================================ */
+.created-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffe2b8;
+  background: rgba(255,138,61,0.14);
+  border: 1px solid rgba(255,138,61,0.36);
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.created-badge.unknown { color: var(--muted); background: rgba(139,149,201,0.12); border-color: #43486c; }
+.lib-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.side-card .created-badge, .side-card .lib-pill { font-size: 10.5px; padding: 2px 8px; }
+.lib-pill.done {
+  color: #241a02;
+  background: linear-gradient(135deg, #ffe786, #f5c542);
+  border-color: #ffe28a;
+  box-shadow: 0 0 16px rgba(245,197,66,0.4);
+}
+.lib-pill.not {
+  color: #d3d8f2;
+  background: rgba(139,149,201,0.16);
+  border-color: #565c84;
+}
+.lib-pill.pending {
+  color: var(--muted);
+  background: rgba(20,22,36,0.5);
+  border: 1px dashed #4a4f78;
+  font-weight: 700;
+}
+
+/* ================================================================
+   Overview — hero strip
+   ================================================================ */
+.hero-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(300px, 400px);
+  gap: 22px;
+  align-items: center;
+  background: linear-gradient(145deg, #25233d 0%, #1a1c2f 60%, #2b1e29 100%);
+  border-color: #44385c;
+  padding: 22px 24px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-strip::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--maple), var(--gold), transparent 75%);
+}
+.hero-portrait { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.portrait-frame {
+  width: 124px; height: 124px;
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 28%, #40302d, #1c1a2c 74%);
+  border: 2px solid rgba(255,200,87,0.55);
+  box-shadow: 0 0 0 4px rgba(255,200,87,0.08), 0 12px 30px rgba(233,87,63,0.32);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.portrait-frame img {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  padding: 4px;
+}
+.portrait-frame.has-photo img { object-fit: cover; object-position: center top; padding: 0; }
+.portrait-cap {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--muted-2);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.hero-info { min-width: 0; }
+.hero-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hero-name {
+  margin: 0;
+  font-size: 31px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+  word-break: break-all;
+  line-height: 1.15;
+}
+.hero-name-row .lv-badge { font-size: 15px; padding: 3px 11px; }
+.hero-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
+.hero-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.hero-badges .created-badge, .hero-badges .lib-pill { font-size: 13px; padding: 5px 12px; }
+.hero-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hero-quick:empty { display: none; }
+.hero-fact {
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(10,11,18,0.45);
+  border: 1px solid #353a5c;
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.hero-fact b { color: #e8ebff; font-weight: 700; margin-right: 3px; }
+
+.exp-box {
+  background: rgba(10,11,18,0.45);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.exp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.exp-label { font-size: 12.5px; color: var(--muted); }
+.exp-val { font-size: 21px; font-weight: 700; color: #fff; }
+.delta-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(75,227,161,0.16);
+  color: var(--mint);
+}
+.delta-chip.neg { background: rgba(255,107,129,0.16); color: var(--danger); }
+.exp-track {
+  height: 18px;
+  border-radius: 999px;
+  background: #0e101a;
+  border: 1px solid #353958;
+  overflow: hidden;
+  position: relative;
+}
+.exp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff6d3f, #ffb84d 70%, #ffe28a);
+  width: 0%;
+  transition: width 0.85s cubic-bezier(.22,.88,.36,1);
+}
+.exp-sub {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.d0-banner { color: var(--gold); font-weight: 700; }
+.updated-pill { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* ================================================================
+   Overview — stat tiles (전투력 + 생성 경과 + 해방 여부 + 누적 레벨)
+   ================================================================ */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.stat-card {
+  background: linear-gradient(180deg, #1f2136 0%, #1a1c2d 100%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 18px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.stat-card.primary {
+  border-color: rgba(255,138,61,0.5);
+  background: linear-gradient(150deg, rgba(255,138,61,0.16) 0%, #1e2034 52%, #1c1d30 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,200,87,0.10), 0 8px 26px rgba(233,87,63,0.14);
+}
+.stat-label { font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+.stat-num {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  line-height: 1.15;
+}
+.stat-card.primary .stat-num { font-size: 34px; color: #ffe2b8; text-shadow: 0 2px 0 rgba(233,87,63,0.4); }
+.stat-delta { margin-top: 7px; font-size: 13px; font-weight: 700; color: var(--mint); min-height: 0; }
+.stat-delta:empty { display: none; }
+.stat-sub { margin-top: 4px; font-size: 11.5px; color: var(--muted-2); }
+.stat-num.lib-done { color: #ffe28a; }
+.stat-num.lib-not { color: #c7cde8; }
+.stat-num.lib-pending { font-size: 19px; color: var(--muted); }
+.stat-card.primary .stat-num.lib-done { color: #ffe28a; }
+
+/* ================================================================
+   Charts
+   ================================================================ */
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+  align-items: stretch;
+}
+.chart-card { display: flex; flex-direction: column; }
+.chart-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 34px;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.pill:hover:not(:disabled) { border-color: #4d5380; color: #dfe3ff; }
+.pill.active { border-color: var(--maple); color: #fff; background: rgba(255,138,61,0.2); }
+.pill:disabled { opacity: 0.4; cursor: default; }
+
+.timeline-chart-wrap { position: relative; flex: 1; min-height: 180px; }
+.timeline-chart-wrap svg { display: block; width: 100%; height: auto; }
+.growth-hit { cursor: pointer; }
+.growth-hit:focus { outline: none; }
+.growth-hit:focus-visible { stroke: rgba(255,255,255,0.55); stroke-width: 1.5; }
+.growth-tooltip {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  background: #10111c;
+  border: 1px solid #4a5078;
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #e8ebff;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.growth-tooltip .tt-date { font-family: var(--pixel); font-size: 11.5px; font-weight: 700; color: var(--gold); margin-bottom: 2px; }
+.growth-tooltip .tt-row strong { color: #fff; font-weight: 800; }
+.timeline-mini { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #343958; }
+.timeline-mini:empty { display: none; }
+.mini-chip {
+  font-size: 12px;
+  color: #dfe3ff;
+  background: var(--bg-soft);
+  border: 1px solid #353a5a;
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.mini-chip em { font-style: normal; color: var(--muted); margin-right: 5px; }
+
+.empty-note {
+  background: rgba(14,16,26,0.55);
+  border: 1px dashed #3c4166;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.empty-card {
+  display: grid;
+  gap: 6px;
+  background: rgba(14,16,26,0.5);
+  border: 1px dashed #3c4166;
+  border-radius: 14px;
+  padding: 22px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  justify-items: center;
+}
+.empty-card strong { color: #fff; font-size: 15px; }
+.growth-loading {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 13px; color: var(--muted);
+  background: var(--bg-soft); border: 1px solid var(--line);
+  border-radius: 999px; padding: 8px 14px;
+}
+.dot-spin {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.25); border-top-color: var(--maple);
+  animation: spin 0.8s linear infinite;
+}
+
+.week-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 3px 6px;
+}
+.week-nav-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.week-nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+.week-nav-btn:disabled { color: #555b7a; cursor: default; }
+.week-label { font-size: 12px; font-weight: 700; color: #fff; text-align: center; padding: 0 4px; white-space: nowrap; }
+.week-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+.ws-box {
+  background: var(--bg-soft);
+  border: 1px solid #353a5a;
+  border-radius: 11px;
+  padding: 9px 8px;
+  text-align: center;
+  min-width: 0;
+}
+.ws-label { font-size: 11.5px; color: var(--muted); }
+.ws-val { margin-top: 2px; font-size: 15px; font-weight: 700; color: #fff; word-break: keep-all; }
+.ws-val.gain { color: var(--mint); }
+
+/* ================================================================
+   Overview — bottom strip
+   ================================================================ */
+.bottom-strip { margin-top: 16px; display: grid; gap: 16px; }
+.boss-preview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.boss-prev-card {
+  appearance: none;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, transform 0.1s;
+  min-width: 0;
+}
+.boss-prev-card:hover { border-color: var(--maple); transform: translateY(-1px); }
+.boss-prev-img {
+  width: 56px; height: 56px;
+  flex: 0 0 56px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #161829 0%, #2a2232 100%);
+  border: 1px solid #3a3f62;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.boss-prev-img img { width: 46px; height: 46px; object-fit: contain; }
+.boss-prev-body { min-width: 0; flex: 1; }
+.boss-prev-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.boss-prev-name { font-size: 13.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.boss-prev-pct { font-size: 17px; font-weight: 700; color: #fff; margin-top: 2px; }
+.boss-prev-meta { font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-prev-bar { height: 7px; border-radius: 999px; background: #10121e; border: 1px solid #353958; overflow: hidden; margin-top: 6px; }
+.boss-prev-fill { height: 100%; border-radius: 999px; }
+
+#equipHighlightList { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+#equipHighlightList > .empty-note { grid-column: 1 / -1; }
+.eq-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.eq-sum-box { background: var(--bg-soft); border: 1px solid #353a5a; border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.eq-sum-label { font-size: 11.5px; color: var(--muted); }
+.eq-sum-val { margin-top: 2px; font-size: 19px; font-weight: 700; }
+.eq-sum-val.mint { color: var(--mint); }
+.eq-sum-val.gold { color: var(--gold); }
+
+.sig-equip {
+  appearance: none;
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(245,197,66,0.65);
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(245,197,66,0.24) 0%, rgba(245,197,66,0.07) 46%, rgba(255,255,255,0.02) 100%);
+  box-shadow: 0 0 0 1px rgba(245,197,66,0.18), 0 10px 30px rgba(245,197,66,0.13);
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+  position: relative;
+  overflow: hidden;
+}
+.sig-equip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,236,170,0.22) 50%, transparent 62%);
+  background-size: 260% 100%;
+  animation: goldShimmer 5s linear infinite;
+  pointer-events: none;
+}
+.sig-equip:hover { border-color: #ffe28a; }
+.sig-emblem {
+  width: 46px; height: 46px;
+  flex: 0 0 46px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffe786, #f5c542);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  box-shadow: 0 6px 18px rgba(245,197,66,0.45);
+  align-self: center;
+}
+.sig-body { min-width: 0; flex: 1; }
+.sig-kicker { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sig-kicker-sub { font-size: 11px; color: #ffe2b8; }
+.sig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, #ffe786, #f5c542);
+  color: #2a1c00;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(245,197,66,0.45);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+.sig-name { margin-top: 5px; font-size: 19px; font-weight: 700; color: #fff8e1; word-break: keep-all; }
+.sig-meta { margin-top: 3px; font-size: 12px; color: #e8dcb8; }
+.sig-pot { margin-top: 4px; font-size: 12px; color: #d9dcef; }
+.sig-foot { display: flex; align-items: center; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+.sig-value { font-size: 11.5px; color: #ffe2b8; }
+@keyframes goldShimmer {
+  0% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+
+.eq-hl-list { display: grid; gap: 8px; }
+.eq-hl-row {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: rgba(14,16,26,0.45);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.eq-hl-row:hover { border-color: var(--sky); }
+.eq-hl-slot { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-hl-name { font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-hl-act { color: var(--mint); font-size: 11.5px; white-space: nowrap; font-weight: 600; }
+
+.tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.tag-gold { background: rgba(255,200,87,0.18); color: var(--gold); }
+.tag-mint { background: rgba(75,227,161,0.18); color: var(--mint); }
+.tag-maple { background: rgba(255,138,61,0.22); color: var(--maple); }
+.tag-sky { background: rgba(108,184,255,0.18); color: var(--sky); }
+
+/* ================================================================
+   Timeline view
+   ================================================================ */
+.tl-chart-card { padding-bottom: 16px; }
+.tl-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.tl-metric {
+  background: linear-gradient(180deg, #1f2136 0%, #1b1d2e 100%);
+  border: 1px solid #353a5a;
+  border-radius: 16px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.tl-metric-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.tl-metric-val { margin-top: 5px; font-size: 28px; font-weight: 700; color: #fff; line-height: 1.15; word-break: keep-all; }
+.tl-metric-val.accent-orange { color: var(--maple); }
+.tl-metric-val.accent-mint { color: var(--mint); }
+.tl-metric-sub { margin-top: 5px; font-size: 12px; color: var(--muted-2); line-height: 1.4; }
+.tl-speed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.speed-pill {
+  background: rgba(14,16,26,0.55);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 16px;
+  text-align: center;
+}
+.speed-pill .sp-label { font-size: 12px; color: var(--muted); }
+.speed-pill .sp-val { margin-top: 3px; font-size: 18px; font-weight: 800; color: #fff; }
+.speed-pill .sp-sub { margin-top: 2px; font-size: 12px; color: var(--mint); }
+.tl-notes {
+  margin-top: 16px;
+  background: rgba(14,16,26,0.45);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: grid;
+  gap: 7px;
+}
+.tl-note-row { display: flex; gap: 9px; font-size: 12.5px; color: #c9cee8; line-height: 1.55; }
+.tl-note-ico { flex: 0 0 auto; }
+.tl-note-row strong { color: #fff; }
+
+.table-card { margin-top: 16px; }
+.table-scroll { overflow: auto; border: 1px solid var(--line-soft); border-radius: 12px; max-height: 520px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th {
+  position: sticky;
+  top: 0;
+  background: #232642;
+  color: var(--muted);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  z-index: 1;
+}
+.data-table td { padding: 10px 14px; border-bottom: 1px solid #282c47; color: #e4e7f7; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover td { background: rgba(255,255,255,0.03); }
+.data-table tr.is-today td { background: rgba(255,138,61,0.08); }
+.data-table tr.is-today td:first-child { box-shadow: inset 3px 0 0 var(--maple); }
+.table-empty { text-align: center; padding: 26px 14px !important; color: var(--muted) !important; }
+.muted { color: var(--muted-2); }
+
+/* ================================================================
+   Bosses view
+   ================================================================ */
+.boss-tier-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tier-chip {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.tier-chip strong { display: block; color: #fff; font-size: 13px; margin-bottom: 2px; }
+.boss-filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.boss-group { margin-bottom: 22px; }
+.boss-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.boss-group-label { font-size: 14px; font-weight: 700; color: #e6e9ff; }
+.boss-group-count { font-size: 11.5px; color: var(--muted); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.boss-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.boss-card {
+  background: linear-gradient(180deg, #212338 0%, #1b1d2e 100%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 14px 13px;
+  min-width: 0;
+}
+.boss-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.boss-name-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.boss-name { font-size: 15px; font-weight: 700; color: #fff; }
+.boss-pct { font-size: 21px; font-weight: 700; color: #fff; white-space: nowrap; }
+.boss-bar { position: relative; height: 12px; border-radius: 999px; background: #10121e; border: 1px solid #353958; overflow: hidden; }
+.boss-fill { height: 100%; border-radius: 999px; }
+.mark-150, .mark-350 { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.45); }
+.mark-150 { left: 37.5%; }
+.mark-350 { left: 87.5%; }
+.boss-status-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; font-size: 12.5px; }
+.boss-status-line strong { color: #fff; }
+.boss-diff { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.boss-note { font-size: 12px; color: #b9bfdc; margin-top: 6px; line-height: 1.5; }
+
+.battle-arena {
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #161829 0%, #201c2d 78%, #2a2232 100%);
+  border: 1px solid #353959;
+  padding: 8px 10px 5px;
+  position: relative;
+  overflow: hidden;
+}
+.battle-arena.tier-even { border-color: #5b4d7a; background: linear-gradient(180deg, #181a2f 0%, #281e36 78%, #342432 100%); }
+.battle-arena.tier-edge { border-color: #6b5239; background: linear-gradient(180deg, #181b2d 0%, #242131 78%, #2e2524 100%); }
+.battle-arena.tier-win { border-color: #346458; background: linear-gradient(180deg, #161e28 0%, #1c2830 78%, #23302b 100%); }
+.battle-arena.tier-none { border-style: dashed; padding: 12px 10px; text-align: center; font-size: 12px; color: var(--muted); }
+.battle-svg { display: block; width: 100%; height: auto; max-height: 110px; }
+.battle-caption { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); margin-top: 3px; padding: 0 2px; }
+.battle-caption strong { color: #fff; font-weight: 700; }
+
+@keyframes pulseClash {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+@keyframes sweatDrop {
+  0% { transform: translateY(-2px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+@keyframes arrowFly {
+  0% { transform: translateX(0); opacity: 0.2; }
+  45% { opacity: 1; }
+  100% { transform: translateX(34px); opacity: 0; }
+}
+@keyframes crownBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes flagWave {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(8deg); }
+}
+.anim-clash { transform-box: fill-box; transform-origin: center; animation: pulseClash 0.95s ease-in-out infinite; }
+.anim-sweat { transform-box: fill-box; animation: sweatDrop 1.3s ease-in infinite; }
+.anim-arrow { animation: arrowFly 1.1s linear infinite; }
+.anim-crown { animation: crownBob 1.5s ease-in-out infinite; }
+.anim-flag { transform-box: fill-box; transform-origin: left bottom; animation: flagWave 1.4s ease-in-out infinite; }
+
+/* ================================================================
+   Equips view — wide table + detail drawer
+   ================================================================ */
+.eq-tier-u { color: #fbbf24; font-weight: 700; }
+.eq-tier-l { color: #4be3a1; font-weight: 700; }
+.eq-tier-e { color: #c084fc; font-weight: 700; }
+.eq-tier-r { color: #6cb8ff; font-weight: 700; }
+.eq-star { color: #ffc857; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.eq-star.none { color: #5c6385; font-weight: 600; }
+.eq-star.big { font-size: 16px; }
+
+.eq-table-wrap { overflow: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
+.eq-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 980px; }
+.eq-table th {
+  background: #232642;
+  color: var(--muted);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.eq-table td { padding: 11px 14px; border-bottom: 1px solid #282c47; color: #e4e7f7; vertical-align: middle; }
+.eq-table tbody tr:last-child td { border-bottom: 0; }
+.eq-row { cursor: pointer; }
+.eq-row:hover td { background: rgba(255,255,255,0.035); }
+.eq-row:focus-visible { outline: 2px solid rgba(255,138,61,0.8); outline-offset: -2px; }
+.eq-row .col-slot { white-space: nowrap; color: var(--muted); }
+.eq-row .col-star { white-space: nowrap; }
+.eq-row .col-act { font-weight: 600; color: #fff; }
+.eq-name-wrap { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.eq-name { font-weight: 700; color: #fff; font-size: 14px; }
+.eq-pct { font-size: 10.5px; }
+.eq-cat {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  border: 1px solid #3d4268;
+  background: var(--bg-soft);
+  color: var(--muted);
+}
+.eq-cat-upgrade { color: var(--mint); border-color: rgba(75,227,161,0.4); background: rgba(75,227,161,0.1); }
+.eq-cat-swap { color: var(--sky); border-color: rgba(108,184,255,0.4); background: rgba(108,184,255,0.1); }
+.eq-cat-event { color: var(--gold); border-color: rgba(255,200,87,0.4); background: rgba(255,200,87,0.1); }
+
+/* ONE signature (rarest) equip — golden highlight */
+.eq-row.is-signature td {
+  background-color: rgba(245,197,66,0.07);
+  background-image: linear-gradient(100deg, rgba(245,197,66,0.06) 0%, rgba(245,197,66,0.26) 42%, rgba(245,197,66,0.06) 58%, rgba(245,197,66,0.06) 100%);
+  background-size: 240% 100%;
+  animation: goldShimmer 6s linear infinite;
+  border-top: 1px solid rgba(245,197,66,0.55);
+  border-bottom: 1px solid rgba(245,197,66,0.55);
+  color: #fffaf0;
+}
+.eq-row.is-signature td:first-child { box-shadow: inset 4px 0 0 var(--sig-gold); border-left: 1px solid rgba(245,197,66,0.7); }
+.eq-row.is-signature td:last-child { border-right: 1px solid rgba(245,197,66,0.7); }
+.eq-row.is-signature:hover td { background-color: rgba(245,197,66,0.12); }
+.eq-row.is-signature .eq-name { color: #fff8e1; }
+.eq-row.is-signature .col-slot { color: #f3dfa4; }
+.eq-row.is-signature .col-act { color: #ffe9a8; }
+
+.eq-foot { margin-top: 10px; font-size: 12px; color: var(--muted-2); line-height: 1.55; }
+
+.eq-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(5,6,12,0);
+  transition: background 0.2s;
+  display: flex;
+  justify-content: flex-end;
+}
+.eq-drawer-backdrop.open { background: rgba(5,6,12,0.58); }
+.eq-drawer {
+  width: min(460px, 100vw);
+  height: 100%;
+  background: linear-gradient(180deg, #1e2036 0%, #171928 100%);
+  border-left: 1px solid #3a3f62;
+  box-shadow: -24px 0 70px rgba(0,0,0,0.55);
+  padding: 26px 26px 30px;
+  overflow-y: auto;
+  transform: translateX(102%);
+  transition: transform 0.22s cubic-bezier(.22,.88,.36,1);
+  position: relative;
+}
+.eq-drawer-backdrop.open .eq-drawer { transform: translateX(0); }
+.eq-drawer.is-signature {
+  border-left: 2px solid var(--sig-gold);
+  box-shadow: -24px 0 70px rgba(0,0,0,0.55), -10px 0 50px rgba(245,197,66,0.16);
+  background: linear-gradient(180deg, #292433 0%, #1a1926 55%, #171928 100%);
+}
+.eq-drawer-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  appearance: none;
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.eq-drawer-close:hover { border-color: var(--maple); }
+.drawer-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding-right: 44px; }
+.drawer-slot {
+  font-size: 12px;
+  font-weight: 700;
+  color: #dfe3ff;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.drawer-title { margin: 12px 0 6px; font-size: 23px; font-weight: 700; color: #fff; line-height: 1.25; word-break: keep-all; }
+.eq-drawer.is-signature .drawer-title { color: #fff6dc; }
+.drawer-stars { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.drawer-stars .drawer-action { color: #dfe3ff; }
+.drawer-stars .drawer-action strong { color: #fff; }
+.drawer-gold-note {
+  margin-top: 12px;
+  background: rgba(245,197,66,0.12);
+  border: 1px solid rgba(245,197,66,0.45);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #ffe9b0;
+  line-height: 1.5;
+}
+.drawer-block { margin-top: 16px; }
+.drawer-label { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 5px; }
+.drawer-pot { font-size: 14px; color: #eef0ff; line-height: 1.55; background: rgba(14,16,26,0.5); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; }
+.drawer-advice { font-size: 14.5px; color: #e9ecff; line-height: 1.75; }
+.drawer-advice strong { color: #ffe28a; }
+.drawer-value {
+  margin-top: 16px;
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffe2b8;
+  background: rgba(255,138,61,0.14);
+  border: 1px solid rgba(255,138,61,0.4);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+.drawer-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
+.drawer-foot { margin-top: 20px; padding-top: 12px; border-top: 1px dashed #343958; font-size: 11.5px; color: var(--muted-2); line-height: 1.55; }
+
+/* ================================================================
+   Modals (settings / info)
+   ================================================================ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(5,6,12,0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal-sheet {
+  width: min(780px, 100%);
+  max-height: min(88vh, 900px);
+  background: linear-gradient(180deg, #20223a 0%, #181a2b 100%);
+  border: 1px solid #3f4467;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 28px 80px rgba(0,0,0,0.6);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #2f3352;
+  flex: 0 0 auto;
+}
+.modal-head h2 { margin: 0; font-size: 19px; color: #fff; }
+.modal-close {
+  appearance: none;
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+.modal-close:hover { border-color: var(--maple); }
+.modal-body { padding: 18px 20px 22px; overflow-y: auto; display: grid; gap: 18px; }
+.modal-section h3 { margin: 0 0 6px; font-size: 14.5px; color: #fff; }
+.modal-desc { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); min-width: 0; }
+.field-wide { grid-column: 1 / -1; }
+.field input, .field select {
+  width: 100%;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #12131f;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+}
+.field input[type="date"] { min-width: 0; }
+.field input:focus, textarea:focus { outline: 2px solid rgba(255,138,61,0.6); outline-offset: 1px; }
+textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #12131f;
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+  margin-bottom: 8px;
+}
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.file-btn { position: relative; overflow: hidden; }
+.modal-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.modal-hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); min-height: 18px; line-height: 1.45; }
+.modal-hint.ok { color: var(--mint); }
+.modal-hint.error { color: var(--danger); }
+.note-block { display: grid; gap: 8px; font-size: 13px; color: #d7dcf5; line-height: 1.65; }
+.note-block p { margin: 0; }
+.note-block a, .link-row a { color: var(--sky); }
+.note-block .muted { color: var(--muted); font-size: 12px; }
+.link-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; font-weight: 600; }
+.link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--sky);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translate(-50%, 12px);
+  z-index: 90;
+  background: #262940;
+  border: 1px solid #4a5078;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 11px 18px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ================================================================
+   Responsive (down to 1024px cleanly)
+   ================================================================ */
+@media (max-width: 1320px) {
+  .boss-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1180px) {
+  .chart-row { grid-template-columns: 1fr; }
+  .hero-strip { grid-template-columns: auto minmax(0, 1fr); }
+  .hero-strip .hero-exp { grid-column: 1 / -1; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-card.primary { grid-column: 1 / -1; }
+}
+@media (max-width: 1100px) {
+  :root { --sidebar-w: 224px; }
+  .main-inner { padding: 20px 20px 46px; }
+  .boss-preview-grid { grid-template-columns: 1fr; }
+  .start-card { padding: 36px 30px 22px; }
+}
+@media (max-width: 900px) {
+  .boss-grid { grid-template-columns: 1fr; }
+  #equipHighlightList { grid-template-columns: 1fr; }
+  .start-features { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-mascot, .anim-clash, .anim-sweat, .anim-arrow, .anim-crown, .anim-flag,
+  .btn-spinner, .dot-spin, .sig-equip::after, .eq-row.is-signature td { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     First-visit start screen
+     ============================================================ -->
+<div class="start-screen" id="startScreen" hidden>
+  <form class="start-card" id="startForm" novalidate>
+    <span class="start-pill">🖥️ PC 전용 와이드 에디션 · 1440+ 데스크톱 대시보드</span>
+    <div class="start-mascot" aria-hidden="true">
+      <img src="../bosses/orange_mushroom.png" alt="" width="84" height="84" />
+    </div>
+    <h1 class="start-title pixel">메생이 <span class="pc-chip">PC</span></h1>
+    <p class="start-sub">메이플 캐릭터 닉네임을 입력하면 <strong>전투력 · 레벨 · 경험치</strong>와 <strong>성장 타임라인 · 보스 배율 · 장착 장비</strong>를 와이드 화면 한 판에 펼쳐 보여줘요.</p>
+    <div class="start-search-row">
+      <label class="sr-only" for="startName">캐릭터 닉네임</label>
+      <input class="start-input" id="startName" name="nickname" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 닉네임 입력 (Enter)" />
+      <button type="submit" class="btn-glow" id="startSubmitBtn">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span id="startSubmitLabel">불러오기</span>
+      </button>
+    </div>
+    <p class="start-status" id="startStatus" aria-live="polite"></p>
+    <div class="start-alt-row">
+      <button type="button" class="btn-secondary-wide" id="startSampleBtn">예시 캐릭터로 먼저 둘러보기</button>
+    </div>
+    <button type="button" class="start-back" id="startBackBtn" hidden>← 기존 캐릭터로 돌아가기</button>
+    <div class="start-features">
+      <div class="start-feature"><span class="sf-ico">🌱</span><div><strong>생성부터 지금까지</strong><span>레벨 · 전투력 성장 타임라인</span></div></div>
+      <div class="start-feature"><span class="sf-ico">⚔️</span><div><strong>보스 배율</strong><span>손그림 보스 12종과 배틀 씬</span></div></div>
+      <div class="start-feature"><span class="sf-ico">🛡️</span><div><strong>장착 장비 분석</strong><span>대표 희귀 장비와 강화 가이드</span></div></div>
+    </div>
+    <div class="start-foot">
+      <a href="../">모바일 버전 열기 →</a>
+      <span aria-hidden="true">·</span>
+      <a href="../privacy.html">개인정보처리방침</a>
+      <span aria-hidden="true">·</span>
+      <span>비공식 팬메이드 · NEXON Open API 연동</span>
+    </div>
+  </form>
+</div>
+
+<!-- ============================================================
+     Dashboard shell
+     ============================================================ -->
+<div class="app" id="appShell" hidden>
+  <aside class="sidebar" aria-label="사이드바">
+    <div class="side-brand">
+      <img class="brand-mascot" src="../bosses/orange_mushroom.png" alt="" width="40" height="40" />
+      <div>
+        <div class="brand-name pixel">메생이 <span>PC</span></div>
+        <div class="brand-sub">메이플 성장 대시보드</div>
+      </div>
+    </div>
+
+    <form class="side-search" id="sideSearchForm" novalidate>
+      <label class="sr-only" for="sideSearchInput">다른 캐릭터 닉네임 검색</label>
+      <div class="side-search-box">
+        <input id="sideSearchInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="다른 캐릭터 검색… (Enter)" />
+        <button type="submit" id="sideSearchBtn" aria-label="캐릭터 검색">🔍</button>
+      </div>
+      <p class="side-search-status" id="sideSearchStatus" aria-live="polite"></p>
+    </form>
+
+    <div class="side-card" id="sideCard">
+      <div class="side-avatar" id="sideAvatar" aria-hidden="true"></div>
+      <div class="side-char-info">
+        <div class="side-char-name pixel" id="sideName">내 캐릭터</div>
+        <div class="side-char-meta" id="sideMeta">서버 · 직업</div>
+        <div class="side-char-row">
+          <span class="lv-badge pixel" id="sideLv">Lv.-</span>
+          <span class="sample-chip" id="sideSampleChip" hidden>샘플</span>
+        </div>
+      </div>
+      <div class="char-badges" id="sideBadges"></div>
+    </div>
+
+    <nav class="side-nav" aria-label="주요 메뉴">
+      <button class="nav-item active" data-view="overview" type="button"><span class="nav-ico" aria-hidden="true">📊</span><span>한눈에 보기</span></button>
+      <button class="nav-item" data-view="timeline" type="button"><span class="nav-ico" aria-hidden="true">🌱</span><span>성장 타임라인</span></button>
+      <button class="nav-item" data-view="bosses" type="button"><span class="nav-ico" aria-hidden="true">⚔️</span><span>보스 배율</span></button>
+      <button class="nav-item" data-view="equips" type="button"><span class="nav-ico" aria-hidden="true">🛡️</span><span>장착 장비</span></button>
+    </nav>
+
+    <div class="side-util">
+      <button class="util-link" id="openSettingsSide" type="button"><span aria-hidden="true">⚙️</span> 설정 / 서버 / 백업</button>
+      <a class="util-link" href="../"><span aria-hidden="true">📱</span> 모바일 버전</a>
+      <a class="util-link" href="../privacy.html"><span aria-hidden="true">🔒</span> 개인정보처리방침</a>
+      <button class="util-link" id="openInfoSide" type="button"><span aria-hidden="true">ℹ️</span> 출처·면책 안내</button>
+      <div class="side-foot">메생이 v1.0.0 · PC 와이드 에디션</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-inner">
+
+      <!-- ======================================================
+           View 1: 한눈에 보기 (Overview)
+           ====================================================== -->
+      <section class="view" id="view-overview" data-view-panel="overview">
+        <header class="view-head">
+          <div>
+            <h2 class="view-title pixel">한눈에 보기</h2>
+            <p class="view-sub">캐릭터의 핵심만 깔끔하게 — 전투력 · 레벨 · 경험치 · 생성일 · 해방 여부</p>
+          </div>
+          <div class="view-actions">
+            <span class="updated-pill" id="updatedAt">업데이트 대기</span>
+            <button class="btn btn-ghost" id="refreshBtn" type="button">↻ 새로고침</button>
+          </div>
+        </header>
+
+        <!-- Hero strip -->
+        <section class="card hero-strip">
+          <div class="hero-portrait">
+            <div class="portrait-frame" id="heroPortrait" aria-hidden="true"></div>
+            <div class="portrait-cap">캐릭터 외형</div>
+          </div>
+          <div class="hero-info">
+            <div class="hero-name-row">
+              <h1 class="hero-name pixel" id="charName">내 캐릭터</h1>
+              <span class="lv-badge pixel" id="charLv">Lv.-</span>
+              <span class="sample-chip" id="sampleChip" hidden>샘플 데이터</span>
+            </div>
+            <div class="hero-meta" id="charMeta">서버 · 직업 · 길드</div>
+            <div class="hero-badges" id="charBadges"></div>
+            <div class="hero-quick" id="heroQuick"></div>
+          </div>
+          <div class="hero-exp">
+            <div class="exp-box">
+              <div class="exp-row">
+                <span class="exp-label">현재 경험치 진행도</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="exp-val pixel" id="expPct">0.000%</span>
+                  <span class="delta-chip" id="expDelta">기준일</span>
+                </div>
+              </div>
+              <div class="exp-track" role="progressbar" aria-label="경험치 진행도">
+                <div class="exp-fill" id="expFill"></div>
+              </div>
+              <div class="exp-sub">
+                <span id="expToday">오늘 획득 -</span>
+                <span class="d0-banner pixel" id="lvEta">레벨업 예상 정보 없음</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 tile summary: 전투력 · 생성 경과 · 해방 여부 · 누적 레벨 -->
+        <section class="stat-grid" id="statGrid" aria-label="핵심 지표"></section>
+
+        <!-- 2-column chart row -->
+        <div class="chart-row">
+          <section class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title pixel">🌱 생성부터 지금까지</h3>
+                <p class="card-sub" id="ovTimelineSub">생성일부터 오늘까지의 성장 타임라인</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="chart-pills" id="ovTimelinePills">
+                  <button class="pill active" data-gmetric="level" type="button">레벨</button>
+                  <button class="pill" data-gmetric="combatPower" type="button">전투력</button>
+                </div>
+                <button class="card-link" type="button" data-goto-view="timeline">자세히 보기 →</button>
+              </div>
+            </div>
+            <div class="timeline-chart-wrap" id="ovTimelineChart"></div>
+            <div class="timeline-mini" id="ovTimelineMini"></div>
+          </section>
+
+          <section class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title pixel">주간 성장 막대 그래프</h3>
+                <p class="card-sub" id="chartNote">전투력 (만)</p>
+              </div>
+              <div class="week-nav">
+                <button class="week-nav-btn" id="prevWeekBtn" type="button" aria-label="이전 주">‹</button>
+                <div class="week-label pixel" id="weekLabel">-</div>
+                <button class="week-nav-btn" id="nextWeekBtn" type="button" aria-label="다음 주">›</button>
+              </div>
+            </div>
+            <div class="chart-pills" id="chartPills" style="margin-bottom:10px;">
+              <button class="pill active" data-metric="bossCp" type="button">전투력</button>
+              <button class="pill" data-metric="exp" type="button">경험치 %</button>
+            </div>
+            <div class="chart-wrap" id="chartWrap"></div>
+            <div class="week-summary" id="weekSummary"></div>
+          </section>
+        </div>
+
+        <!-- Bottom strip -->
+        <div class="bottom-strip">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title pixel">⚔️ 보스 배율 미리보기</h3>
+                <p class="card-sub">가장 배율이 높은 보스 3종</p>
+              </div>
+              <button class="card-link" type="button" data-goto-view="bosses">전체 보기 →</button>
+            </div>
+            <div class="boss-preview-grid" id="bossPreviewGrid"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title pixel">🛡️ 장착 장비 하이라이트</h3>
+                <p class="card-sub">가장 희귀한 대표 장비 1개를 금빛으로 강조했어요</p>
+              </div>
+              <button class="card-link" type="button" data-goto-view="equips">전체 보기 →</button>
+            </div>
+            <div class="eq-summary" id="eqSummaryOv"></div>
+            <div id="equipHighlightList"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ======================================================
+           View 2: 성장 타임라인 (Timeline)
+           ====================================================== -->
+      <section class="view" id="view-timeline" data-view-panel="timeline" hidden>
+        <header class="view-head">
+          <div>
+            <h2 class="view-title pixel">성장 타임라인</h2>
+            <p class="view-sub" id="growthSub">생성일부터 오늘까지의 전체 성장 타임라인</p>
+          </div>
+          <div class="view-actions">
+            <span class="card-note" id="growthNote"></span>
+            <div class="chart-pills" id="tlMetricPills">
+              <button class="pill active" data-gmetric="level" type="button">레벨</button>
+              <button class="pill" data-gmetric="combatPower" type="button">전투력</button>
+            </div>
+          </div>
+        </header>
+
+        <section class="card tl-chart-card">
+          <div class="timeline-chart-wrap" id="tlChart"></div>
+        </section>
+
+        <section class="tl-metrics" id="growthMetrics" aria-label="성장 요약"></section>
+        <section class="tl-speed" id="growthSpeed" aria-label="성장 속도"></section>
+        <section class="tl-notes" id="growthNotes" aria-label="데이터 범위 안내"></section>
+
+        <section class="card table-card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title pixel">전체 성장 기록</h3>
+              <p class="card-sub">타임라인에 포함된 모든 시점을 최신순으로 정리했어요</p>
+            </div>
+            <span class="card-note" id="growthTableCount"></span>
+          </div>
+          <div id="growthTableWrap"></div>
+        </section>
+
+        <section class="card table-card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title pixel">일별 성장 로그</h3>
+              <p class="card-sub">저장된 날짜별 레벨 · 경험치 · 전투력 기록</p>
+            </div>
+            <span class="card-note" id="dailyLogCount"></span>
+          </div>
+          <div id="dailyLogWrap"></div>
+        </section>
+      </section>
+
+      <!-- ======================================================
+           View 3: 보스 배율 (Bosses)
+           ====================================================== -->
+      <section class="view" id="view-bosses" data-view-panel="bosses" hidden>
+        <header class="view-head">
+          <div>
+            <h2 class="view-title pixel">보스 배율</h2>
+            <p class="view-sub">내 전투력 기준 보스별 배율과 배틀 씬 — 눈금선 150% 진입 · 350% 졸업</p>
+          </div>
+        </header>
+
+        <div class="boss-tier-key">
+          <div class="tier-chip"><strong>95~140%</strong>박빙 격돌!</div>
+          <div class="tier-chip"><strong>141~200%</strong>우세 · 보스 땀</div>
+          <div class="tier-chip"><strong>200%+</strong>압도적 완승</div>
+        </div>
+
+        <div class="boss-filter-row" id="bossTierFilters" role="group" aria-label="배율 구간 필터">
+          <button class="pill active" data-btier="all" type="button">전체</button>
+          <button class="pill" data-btier="even" type="button">박빙 95~140%</button>
+          <button class="pill" data-btier="edge" type="button">우세 141~200%</button>
+          <button class="pill" data-btier="win" type="button">완승 200%+</button>
+          <button class="pill" data-btier="low" type="button">도전 준비 &lt;95%</button>
+        </div>
+
+        <div id="bossGrid"></div>
+      </section>
+
+      <!-- ======================================================
+           View 4: 장착 장비 (Equips)
+           ====================================================== -->
+      <section class="view" id="view-equips" data-view-panel="equips" hidden>
+        <header class="view-head">
+          <div>
+            <h2 class="view-title pixel">장착 장비</h2>
+            <p class="view-sub">부위 · 스타포스 · 잠재 · 추천을 표로 정리했어요 — 행을 누르면 상세 가이드가 열려요</p>
+          </div>
+          <span class="card-note" id="equipCount"></span>
+        </header>
+
+        <section class="card">
+          <div class="eq-summary" id="eqSummaryView"></div>
+          <div class="boss-filter-row" id="eqFilters" role="group" aria-label="장비 필터" style="margin-bottom:12px;">
+            <button class="pill active" data-filter="all" type="button">전체</button>
+            <button class="pill" data-filter="upgrade" type="button">강화 추천</button>
+            <button class="pill" data-filter="swap" type="button">교체 고려</button>
+            <button class="pill" data-filter="event" type="button">이벤트·교불</button>
+          </div>
+          <div class="eq-table-wrap">
+            <table class="eq-table">
+              <thead>
+                <tr>
+                  <th>부위</th>
+                  <th>장비명</th>
+                  <th>스타포스</th>
+                  <th>윗잠</th>
+                  <th>에디</th>
+                  <th>분류</th>
+                  <th>추천</th>
+                </tr>
+              </thead>
+              <tbody id="equipTbody"></tbody>
+            </table>
+          </div>
+          <div class="eq-foot">※ 상위 %는 잠재 기댓값(현재 옵션 이상 뜰 독립시행 누계 확률) 기준이에요. 👑 <strong>대표 희귀</strong> 금빛 행은 이 캐릭터 장비 중 가장 희귀한 1개를 자동으로 골라 강조한 것이에요.</div>
+        </section>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Equip detail drawer -->
+<div class="eq-drawer-backdrop" id="eqDrawerBackdrop" hidden>
+  <aside class="eq-drawer" id="eqDrawer" role="dialog" aria-modal="true" aria-labelledby="eqDrawerTitle">
+    <button type="button" class="eq-drawer-close" id="eqDrawerClose" aria-label="장비 상세 닫기">✕</button>
+    <div id="eqDrawerBody"></div>
+  </aside>
+</div>
+
+<noscript>
+  <div class="main-inner">
+    <div class="empty-card">
+      <strong>JavaScript가 필요해요</strong>
+      <span>메생이는 브라우저에서 동작하는 앱이에요. JavaScript를 켜고 다시 열어 주세요.</span>
+    </div>
+  </div>
+</noscript>
+
+<!-- Settings / Data management modal -->
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h2 id="settingsTitle" class="pixel">설정 · 서버 · 백업</h2>
+      <button type="button" class="modal-close" id="closeSettings" aria-label="설정 창 닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <section class="modal-section">
+        <h3>캐릭터 정보</h3>
+        <p class="modal-desc">여기에 입력한 내용은 이 기기의 저장소에만 저장돼요. 비워 두고 저장을 누르면 기본값으로 표시돼요.</p>
+        <form id="characterForm" novalidate>
+          <div class="form-grid">
+            <label class="field field-wide"><span>캐릭터 닉네임</span><input id="fName" type="text" maxlength="24" autocomplete="off" placeholder="예: 주황버섯용사" /></label>
+            <label class="field"><span>서버</span><input id="fServer" type="text" maxlength="20" autocomplete="off" placeholder="예: 스카니아" /></label>
+            <label class="field"><span>직업</span><input id="fJob" type="text" maxlength="20" autocomplete="off" placeholder="예: 히어로" /></label>
+            <label class="field"><span>길드</span><input id="fGuild" type="text" maxlength="20" autocomplete="off" placeholder="예: 단풍숲" /></label>
+            <label class="field"><span>레벨</span><input id="fLevel" type="number" inputmode="numeric" min="0" max="300" step="1" placeholder="예: 275" /></label>
+            <label class="field"><span>경험치 (%)</span><input id="fExpPct" type="number" inputmode="decimal" min="0" max="100" step="0.001" placeholder="예: 42.15" /></label>
+            <label class="field"><span>어제 대비 (%p)</span><input id="fExpDelta" type="number" inputmode="decimal" step="0.001" placeholder="예: 8.42" /></label>
+            <label class="field"><span>기준 날짜</span><input id="fUpdatedDate" type="date" /></label>
+            <label class="field field-wide"><span>오늘 획득 경험치 문구</span><input id="fTodayGain" type="text" maxlength="60" placeholder="예: +1조 1,480억 (+8.420%)" /></label>
+            <label class="field field-wide"><span>레벨업 예상 문구</span><input id="fLevelEta" type="text" maxlength="60" placeholder="예: 레벨업 예상: D-3" /></label>
+          </div>
+          <div class="modal-actions">
+            <button type="submit" class="btn primary" id="saveCharacterBtn">캐릭터 정보 저장</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="modal-section" id="liveSection">
+        <h3>실시간 캐릭터 조회</h3>
+        <p class="modal-desc">기본 실시간 조회 서버가 이미 연결돼 있어요. 캐릭터 닉네임만 입력하고 '닉네임으로 불러오기'를 누르면 기본 정보·전투력·장착 장비를 바로 불러와요. 다른 프록시 서버를 쓸 때만 아래 주소를 바꾸면 되고, 서버 주소는 이 기기에만 저장돼요. '닉네임으로 불러오기'를 누를 때만 입력한 닉네임이 조회 서버로 전송돼요.</p>
+        <label class="field" for="fApiServer"><span>실시간 조회 서버 주소 (기본 서버 연결됨)</span><input id="fApiServer" type="url" maxlength="200" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://내-프록시.workers.dev" /></label>
+        <div class="btn-row" style="margin-top:10px;">
+          <button type="button" class="btn primary" id="liveFetchBtn">닉네임으로 불러오기</button>
+          <button type="button" class="btn" id="saveApiServerBtn">서버 주소 저장</button>
+          <button type="button" class="btn" id="resetApiServerBtn">기본 서버로 되돌리기</button>
+        </div>
+        <p class="modal-hint" id="apiStatus" aria-live="polite"></p>
+      </section>
+
+      <section class="modal-section" id="backupSection">
+        <h3>데이터 백업 · 가져오기</h3>
+        <p class="modal-desc">캐릭터·스탯·보스·장비·성장 기록 전체를 JSON 한 파일로 내보내거나, 백업 JSON을 다시 불러올 수 있어요. 모바일 버전과 같은 저장소 키를 써서 서로 그대로 이어져요.</p>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="btn" id="exportFileBtn">JSON 파일 내보내기</button>
+          <button type="button" class="btn" id="copyJsonBtn">JSON 클립보드 복사</button>
+          <label class="btn file-btn">JSON 파일 가져오기<input type="file" id="importFileInput" accept=".json,application/json" hidden /></label>
+        </div>
+        <label class="field" for="importText"><span>또는 백업 JSON을 아래에 붙여넣고 불러오기</span></label>
+        <textarea id="importText" rows="4" spellcheck="false" placeholder='{"app":"maesaengi","character":{...},"stats":[...]}'></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn" id="importTextBtn">붙여넣은 JSON 불러오기</button>
+        </div>
+        <p class="modal-hint" id="importStatus" aria-live="polite"></p>
+      </section>
+
+      <section class="modal-section">
+        <h3>샘플 · 초기화</h3>
+        <p class="modal-desc">처음 화면을 미리 보고 싶을 때 샘플 데이터를 다시 불러올 수 있어요. 초기화하면 이 기기에 저장된 기록이 모두 지워져요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="loadSampleBtn">샘플 데이터 불러오기</button>
+          <button type="button" class="btn danger" id="resetBtn">모두 비우기 (초기화)</button>
+        </div>
+      </section>
+
+      <section class="modal-section">
+        <h3>안내</h3>
+        <p class="modal-desc">모든 데이터는 이 기기의 브라우저 저장소(localStorage)에만 저장되며 서버로 전송되지 않아요. 단, '실시간 캐릭터 조회'에서 '닉네임으로 불러오기'를 누를 때는 입력한 닉네임만 조회 서버로 전송돼요. 앱을 삭제하거나 '모두 비우기'를 실행하면 함께 삭제돼요.</p>
+        <div class="link-row">
+          <a href="../privacy.html">개인정보처리방침</a>
+          <button type="button" class="link-btn" id="openDisclaimerFromSettings">출처·면책 안내</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Disclaimer modal -->
+<div class="modal-backdrop" id="infoModal" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="modal-head">
+      <h2 id="infoTitle" class="pixel">출처 · 면책 안내</h2>
+      <button type="button" class="modal-close" id="closeInfo" aria-label="안내 창 닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="note-block">
+        <p><strong>비공식 팬메이드 도구</strong> — 메생이는 메이플스토리 이용자가 개인 기록을 정리하기 위해 만든 도구로, NEXON(넥슨) 및 게임 제작·배급사와 공식적으로 관련이 없습니다.</p>
+        <p>게임 명칭, 캐릭터·몬스터 이미지, 상표 등 관련 지식재산권은 각 권리자에게 있습니다.</p>
+        <p>화면에 표시되는 성장 지표, 보스 배율, 장비 분석은 입력된 데이터를 바탕으로 계산한 참고용 추정치이며 게임 공식 수치와 다를 수 있습니다.</p>
+        <p>입력·가져온 모든 데이터는 이용자의 기기에만 저장되며 서버로 전송되지 않습니다. (설정에서 '닉네임으로 불러오기'를 누른 경우에만 입력한 닉네임이 조회 서버로 전송됩니다.) 자세한 내용은 <a href="../privacy.html">개인정보처리방침</a>을 확인해 주세요.</p>
+        <p>외부 참고 사이트(<a href="https://meaegi.com/" target="_blank" rel="noopener noreferrer">메애기</a>, <a href="https://maplescouter.com/ko" target="_blank" rel="noopener noreferrer">환산주스탯</a>)는 각 서비스의 이용 약관과 개인정보처리방침을 따릅니다.</p>
+        <p class="muted">문의: dnalsdl224@gmail.com</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn primary" data-close-modal>확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------ *
+   *  Keys, constants & small helpers (same localStorage keys as mobile)
+   * ------------------------------------------------------------------ */
+  var KEYS = {
+    character: "gs_character",
+    stats: "gs_stats",
+    highlights: "gs_highlights",
+    bosses: "gs_bosses",
+    equips: "gs_equips",
+    history: "gs_history"
+  };
+  var SOURCE_KEY = "gs_source";
+  var API_SERVER_KEY = "gs_api_server";
+  var GROWTH_KEY = "gs_growth_history";
+  var GROWTH_FLOOR_DATE = "2023-12-21";
+  var DEFAULT_API_BASE_URL = "https://round-dust-6351.maesaengi.workers.dev";
+  var API_DEFAULT_NOTE = "기본 실시간 조회 서버가 이미 연결돼 있어요. 캐릭터 닉네임만 입력하고 '닉네임으로 불러오기'를 누르면 돼요.";
+  var APP_VERSION = "1.0.0";
+  var TIER_CLASS = { L: "eq-tier-l", U: "eq-tier-u", E: "eq-tier-e", R: "eq-tier-r", N: "" };
+  var TIER_NAME = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
+  var ALLOWED_TONES = ["tag-gold", "tag-mint", "tag-maple", "tag-sky"];
+  var EQUIP_TAG_LABEL = { upgrade: "강화 추천", swap: "교체 고려", event: "이벤트·교불" };
+  var MUSHROOM_IMG = "../bosses/orange_mushroom.png";
+  var LEAF_SVG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L14.2 7.2L19 5.5L16.8 10.6L21 12.2L16.1 14.5L16.7 17.5L12.7 16V22H11.3V16L7.3 17.5L7.9 14.5L3 12.2L7.2 10.6L5 5.5L9.8 7.2L12 2Z" fill="#FFF7E8"/></svg>';
+
+  function el(id) { return document.getElementById(id); }
+
+  function esc(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /* Escape everything except <strong> / </strong> (advice text from the app schema). */
+  function safeRichText(value) {
+    return esc(value).replace(/&lt;(\/?strong)&gt;/g, "<$1>");
+  }
+
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  function parseYMD(s) {
+    if (typeof s !== "string") return null;
+    var p = s.split("-");
+    if (p.length !== 3) return null;
+    var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    if (!y || !m || !d) return null;
+    var dt = new Date(y, m - 1, d);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+  function fmtYMD(dt) { return dt.getFullYear() + "-" + pad2(dt.getMonth() + 1) + "-" + pad2(dt.getDate()); }
+  function fmtMD(dt) { return (dt.getMonth() + 1) + "/" + dt.getDate(); }
+  function fmtHM(dt) { return pad2(dt.getHours()) + ":" + pad2(dt.getMinutes()); }
+  function addDays(dt, n) {
+    var c = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    c.setDate(c.getDate() + n);
+    return c;
+  }
+  function getMonday(dt) {
+    var c = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    var day = c.getDay(); // 0 = Sun .. 6 = Sat
+    c.setDate(c.getDate() + (day === 0 ? -6 : 1 - day));
+    return c;
+  }
+  function todayYMD() { return fmtYMD(new Date()); }
+
+  function dateUTC(ymd) {
+    var p = String(ymd).split("-");
+    return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function diffDaysYMD(a, b) { return Math.floor((dateUTC(a) - dateUTC(b)) / 86400000); }
+  function fmtDot(ymd) { return String(ymd).replace(/-/g, "."); }
+  function grpNum(n) { return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function fmtInt(n) { return grpNum(n); }
+  function fmtMan(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "-";
+    var sign = v < 0 ? "-" : "";
+    var a = Math.abs(v);
+    if (a >= 100000000) {
+      var eok = a / 100000000;
+      return sign + (eok >= 100 ? grpNum(eok) : eok.toFixed(2).replace(/\.?0+$/, "")) + "억";
+    }
+    var man = a / 10000;
+    if (man >= 100) return sign + grpNum(man) + "만";
+    if (man >= 1) return sign + man.toFixed(1).replace(/\.0$/, "") + "만";
+    if (a > 0) return sign + grpNum(a);
+    return "0";
+  }
+  function fmtCpFull(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "-";
+    var eok = Math.floor(v / 100000000);
+    var man = Math.round((v - eok * 100000000) / 10000);
+    if (eok > 0) return grpNum(eok) + "억" + (man > 0 ? " " + grpNum(man) + "만" : "");
+    return grpNum(v / 10000) + "만";
+  }
+
+  function toStr(v, fallback) {
+    if (typeof v === "string" && v.trim() !== "") return v.trim();
+    if (typeof v === "number" && isFinite(v)) return String(v);
+    return fallback;
+  }
+  function toNum(v, fallback) {
+    var n = typeof v === "number" ? v : parseFloat(String(v === null || v === undefined ? "" : v).replace(/,/g, ""));
+    return isFinite(n) ? n : fallback;
+  }
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+  /* Liberation flag — accepts true/false, 1/0, "1"/"0"; null when the server doesn't say. */
+  function normLiberation(v) {
+    if (v === true || v === 1 || v === "1" || v === "true" || v === "Y" || v === "y") return true;
+    if (v === false || v === 0 || v === "0" || v === "false" || v === "N" || v === "n") return false;
+    return null;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Data normalizers (tolerant to hand-edited or older JSON backups)
+   * ------------------------------------------------------------------ */
+  function normCharacter(c) {
+    var src = c && typeof c === "object" ? c : {};
+    var dateStr = String(src.updatedDate || "");
+    return {
+      name: toStr(src.name, "캐릭터 미설정"),
+      server: toStr(src.server, "서버 미설정"),
+      job: toStr(src.job, "직업 미설정"),
+      guild: toStr(src.guild, "-"),
+      level: clamp(Math.round(toNum(src.level, 0)), 0, 300),
+      updatedDate: /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : todayYMD(),
+      updatedTime: toStr(src.updatedTime, "--:--"),
+      expPct: clamp(toNum(src.expPct, 0), 0, 100),
+      expDeltaPctp: clamp(toNum(src.expDeltaPctp, 0), -100, 100),
+      expTodayGain: toStr(src.expTodayGain, "-"),
+      levelUpEta: toStr(src.levelUpEta, "레벨업 예상 정보 없음"),
+      footNote: toStr(src.footNote, "모든 기록은 이 기기에만 저장됩니다"),
+      bossRankLabel: toStr(src.bossRankLabel, "보스 전투력 상위"),
+      bossRankVal: toStr(src.bossRankVal, "-"),
+      setValueLabel: toStr(src.setValueLabel, "핵심 세트 가치(기댓값)"),
+      setValueVal: toStr(src.setValueVal, "-"),
+      createdAt: /^\d{4}-\d{2}-\d{2}$/.test(String(src.createdAt || "")) ? String(src.createdAt) : null,
+      daysSinceCreate: (src.daysSinceCreate === null || src.daysSinceCreate === undefined || src.daysSinceCreate === "")
+        ? null : Math.max(0, Math.round(toNum(src.daysSinceCreate, 0))),
+      historyStartDate: /^\d{4}-\d{2}-\d{2}$/.test(String(src.historyStartDate || "")) ? String(src.historyStartDate) : null,
+      isFullHistory: !!src.isFullHistory,
+      liberationClear: normLiberation(src.liberationClear),
+      characterImage: (typeof src.characterImage === "string" && /^https?:\/\//i.test(src.characterImage)) ? src.characterImage : null
+    };
+  }
+
+  function normStats(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (s) { return s && typeof s === "object"; }).map(function (s, i) {
+      return {
+        key: toStr(s.key, "stat" + i),
+        label: toStr(s.label, "지표"),
+        value: toStr(s.value, "-"),
+        delta: toStr(s.delta, ""),
+        sub: toStr(s.sub, "")
+      };
+    }).slice(0, 8);
+  }
+
+  function normHighlights(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (h) { return h && typeof h === "object"; }).map(function (h, i) {
+      return {
+        name: toStr(h.name, "성장 포인트"),
+        sub: toStr(h.sub, ""),
+        badge: toStr(h.badge, "UP"),
+        tone: ALLOWED_TONES.indexOf(h.tone) >= 0 ? h.tone : ALLOWED_TONES[i % ALLOWED_TONES.length]
+      };
+    }).slice(0, 8);
+  }
+
+  function normBoss(b) {
+    var pct = clamp(toNum(b.pct, 0), 0, 999);
+    return {
+      name: toStr(b.name, "보스"),
+      img: toStr(b.img, ""),
+      pct: pct,
+      prev: clamp(toNum(b.prev, pct), 0, 999),
+      status: toStr(b.status, ""),
+      badge: toStr(b.badge, ""),
+      tone: ALLOWED_TONES.indexOf(b.tone) >= 0 ? b.tone : "tag-sky",
+      note: toStr(b.note, "")
+    };
+  }
+
+  function normBosses(bs) {
+    var src = bs && typeof bs === "object" ? bs : {};
+    var out = { active: [], graduated: [], next: [] };
+    ["active", "graduated", "next"].forEach(function (g) {
+      if (Array.isArray(src[g])) {
+        out[g] = src[g].filter(function (b) { return b && typeof b === "object"; }).map(normBoss).slice(0, 12);
+      }
+    });
+    return out;
+  }
+
+  function normEquips(arr) {
+    if (!Array.isArray(arr)) return [];
+    var tiers = ["L", "U", "E", "R", "N"];
+    var allowedTags = ["upgrade", "swap", "event"];
+    return arr.filter(function (e) { return e && typeof e === "object"; }).map(function (e) {
+      var tags = Array.isArray(e.tags) ? e.tags.filter(function (t) { return allowedTags.indexOf(t) >= 0; }) : [];
+      return {
+        name: toStr(e.name, "장비"),
+        slot: toStr(e.slot, ""),
+        star: clamp(Math.round(toNum(e.star, 0)), 0, 30),
+        tags: tags,
+        badge: toStr(e.badge, "-"),
+        tone: ALLOWED_TONES.indexOf(e.tone) >= 0 ? e.tone : "tag-sky",
+        pot: tiers.indexOf(e.pot) >= 0 ? e.pot : "N",
+        potText: toStr(e.potText, "잠재 정보 없음"),
+        adi: tiers.indexOf(e.adi) >= 0 ? e.adi : "N",
+        adiText: toStr(e.adiText, "에디셔널 잠재 없음"),
+        action: toStr(e.action, "유지"),
+        advice: toStr(e.advice, ""),
+        valueNote: toStr(e.valueNote, "")
+      };
+    }).slice(0, 30);
+  }
+
+  function normHistory(arr) {
+    if (!Array.isArray(arr)) return [];
+    var rows = arr.filter(function (h) {
+      return h && typeof h === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date || ""));
+    }).map(function (h) {
+      return {
+        date: h.date,
+        lv: toStr(h.lv, "Lv.-"),
+        exp: clamp(toNum(h.exp, 0), 0, 100),
+        bossCp: toNum(h.bossCp, 0),
+        scouter: toNum(h.scouter, 0),
+        hexa: toNum(h.hexa, 0),
+        dps: toNum(h.dps, 0)
+      };
+    });
+    rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    var seen = {};
+    rows = rows.filter(function (r) {
+      if (seen[r.date]) return false;
+      seen[r.date] = true;
+      return true;
+    });
+    return rows.slice(0, 60);
+  }
+
+  /* Boss doodle image lives at ../bosses/ from /pc/ (backups store "bosses/x.png"). */
+  function bossImgUrl(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s) || /^data:/i.test(s) || /^\.\.\//.test(s) || /^\//.test(s)) return s;
+    if (/^bosses\//i.test(s)) return "../" + s;
+    return "../bosses/" + s.replace(/^\.?\//, "");
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Full growth history (since creation) — own localStorage key
+   * ------------------------------------------------------------------ */
+  var growthHistory = null;            // normalized growth-history object for the current character
+  var growthStatus = "idle";            // idle | loading | ready | unsupported | error
+  var growthState = { metric: "level" };
+  var chartMeta = {};                   // wrapId -> { coords, W, H, pts, pinned }
+
+  function normGrowthHistory(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var srcPts = Array.isArray(raw.points) ? raw.points : [];
+    var pts = srcPts.filter(function (p) {
+      return p && typeof p === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
+    }).map(function (p) {
+      var cp = (p.combatPower === null || p.combatPower === undefined || p.combatPower === "") ? null : toNum(p.combatPower, null);
+      return {
+        date: String(p.date),
+        level: Math.max(0, Math.round(toNum(p.level, 0))),
+        expPct: clamp(toNum(p.expPct, 0), 0, 100),
+        combatPower: (cp !== null && cp > 0) ? cp : null,
+        isCurrent: !!p.isCurrent
+      };
+    });
+    pts.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var seen = {};
+    var out = [];
+    pts.forEach(function (p) {
+      if (seen[p.date] !== undefined) {
+        if (p.isCurrent) out[seen[p.date]] = p;
+        return;
+      }
+      seen[p.date] = out.length;
+      out.push(p);
+    });
+    if (!out.length) return null;
+    var gh = {
+      name: toStr(raw.name, ""),
+      createdAt: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.createdAt || "")) ? String(raw.createdAt) : null,
+      daysSinceCreate: (raw.daysSinceCreate === null || raw.daysSinceCreate === undefined || raw.daysSinceCreate === "")
+        ? null : Math.max(0, Math.round(toNum(raw.daysSinceCreate, 0))),
+      historyStartDate: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.historyStartDate || "")) ? String(raw.historyStartDate) : null,
+      isFullHistory: !!raw.isFullHistory,
+      source: raw.source === "sample" ? "sample" : "live",
+      points: out,
+      fetchedAt: toStr(raw.fetchedAt, "")
+    };
+    gh.summary = computeGrowthSummary(gh);
+    return gh;
+  }
+
+  function computeGrowthSummary(gh) {
+    var pts = (gh && Array.isArray(gh.points)) ? gh.points : [];
+    var n = pts.length;
+    var first = n ? pts[0] : null;
+    var cur = n ? pts[n - 1] : null;
+    var days = gh.createdAt ? Math.max(0, diffDaysYMD(todayYMD(), gh.createdAt)) : gh.daysSinceCreate;
+    var startLevel = first ? first.level : null;
+    var currentLevel = cur ? cur.level : null;
+    var levelGain = (startLevel !== null && currentLevel !== null) ? currentLevel - startLevel : null;
+    var spanDays = (first && cur) ? Math.max(0, diffDaysYMD(cur.date, first.date)) : 0;
+    var avgPerDay = (spanDays > 0 && levelGain !== null) ? (levelGain / spanDays) : null;
+
+    var withCp = pts.filter(function (p) { return p.combatPower !== null && p.combatPower > 0; });
+    var startCp = withCp.length ? withCp[0].combatPower : null;
+    var currentCp = (cur && cur.combatPower) ? cur.combatPower : (withCp.length ? withCp[withCp.length - 1].combatPower : null);
+
+    function recent(daysBack) {
+      if (!cur || n < 2) return null;
+      var targetUTC = dateUTC(cur.date) - daysBack * 86400000;
+      var best = null, bestDiff = Infinity;
+      pts.forEach(function (p) {
+        if (p.isCurrent || p.date >= cur.date) return;
+        var d = Math.abs(dateUTC(p.date) - targetUTC) / 86400000;
+        if (d < bestDiff) { bestDiff = d; best = p; }
+      });
+      if (!best) return null;
+      var fromCp = best.combatPower || null;
+      return {
+        fromDate: best.date,
+        daysAgo: diffDaysYMD(cur.date, best.date),
+        levelGain: (currentLevel !== null && best.level !== null) ? currentLevel - best.level : null,
+        expDeltaPct: Math.round((cur.expPct - best.expPct) * 1000) / 1000,
+        combatPowerGain: (currentCp !== null && fromCp !== null) ? currentCp - fromCp : null,
+        combatPowerRatio: (currentCp !== null && fromCp !== null && fromCp > 0) ? Math.round((currentCp / fromCp) * 100) / 100 : null
+      };
+    }
+
+    return {
+      createdAt: gh.createdAt,
+      daysSinceCreate: days,
+      historyStartDate: gh.historyStartDate || GROWTH_FLOOR_DATE,
+      isFullHistory: !!gh.isFullHistory,
+      totalDataPoints: n,
+      historySpanDays: spanDays,
+      startDate: first ? first.date : null,
+      endDate: cur ? cur.date : null,
+      startLevel: startLevel,
+      currentLevel: currentLevel,
+      levelGain: levelGain,
+      avgLevelsPerDay: avgPerDay,
+      startCombatPower: startCp,
+      currentCombatPower: currentCp,
+      combatPowerGain: (startCp !== null && currentCp !== null) ? currentCp - startCp : null,
+      combatPowerRatio: (startCp !== null && currentCp !== null && startCp > 0) ? Math.round((currentCp / startCp) * 100) / 100 : null,
+      recent7d: recent(7),
+      recent30d: recent(30)
+    };
+  }
+
+  function loadStoredGrowth() {
+    var raw = null;
+    try { raw = localStorage.getItem(GROWTH_KEY); } catch (e) { raw = null; }
+    if (!raw) return null;
+    try { return normGrowthHistory(JSON.parse(raw)); } catch (e) { return null; }
+  }
+
+  function saveStoredGrowth() {
+    try {
+      if (growthHistory) localStorage.setItem(GROWTH_KEY, JSON.stringify(growthHistory));
+      else localStorage.removeItem(GROWTH_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  var RECOGNIZED_KEYS = ["character", "stats", "highlights", "bosses", "equips", "history",
+    KEYS.character, KEYS.stats, KEYS.highlights, KEYS.bosses, KEYS.equips, KEYS.history];
+
+  function normalizeInput(input, requireRecognized) {
+    var src = input;
+    if (src && typeof src === "object" && src.data && typeof src.data === "object") src = src.data;
+    if (!src || typeof src !== "object" || Array.isArray(src)) {
+      throw new Error("백업 데이터 형식이 올바르지 않아요. 메생이에서 내보낸 JSON을 사용해 주세요.");
+    }
+    var found = RECOGNIZED_KEYS.some(function (k) { return Object.prototype.hasOwnProperty.call(src, k); });
+    if (requireRecognized && !found) {
+      throw new Error("메생이 백업 JSON에서 캐릭터 데이터를 찾지 못했어요.");
+    }
+    function pick(a, b) { return src[a] !== undefined ? src[a] : src[b]; }
+    return {
+      character: normCharacter(pick("character", KEYS.character)),
+      stats: normStats(pick("stats", KEYS.stats)),
+      highlights: normHighlights(pick("highlights", KEYS.highlights)),
+      bosses: normBosses(pick("bosses", KEYS.bosses)),
+      equips: normEquips(pick("equips", KEYS.equips)),
+      history: normHistory(pick("history", KEYS.history))
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Sample (invented) data — same "주황버섯용사" sample as mobile
+   * ------------------------------------------------------------------ */
+  function buildSampleGrowth(createdAt, daysSinceCreate, today) {
+    function agoDate(days) { return fmtYMD(addDays(today, -days)); }
+    var raw = [
+      { ago: daysSinceCreate, level: 246, expPct: 15.2, combatPower: 42000000 },
+      { ago: 850, level: 252, expPct: 40.5, combatPower: 56800000 },
+      { ago: 640, level: 259, expPct: 18.3, combatPower: 74300000 },
+      { ago: 420, level: 265, expPct: 55.0, combatPower: 96700000 },
+      { ago: 240, level: 270, expPct: 28.6, combatPower: 121400000 },
+      { ago: 30, level: 274, expPct: 40.2, combatPower: 171200000 },
+      { ago: 7, level: 275, expPct: 33.7, combatPower: 178900000 },
+      { ago: 0, level: 275, expPct: 42.15, combatPower: 186300000, isCurrent: true }
+    ];
+    return {
+      name: "주황버섯용사",
+      createdAt: createdAt,
+      daysSinceCreate: daysSinceCreate,
+      historyStartDate: createdAt >= GROWTH_FLOOR_DATE ? createdAt : GROWTH_FLOOR_DATE,
+      isFullHistory: createdAt >= GROWTH_FLOOR_DATE,
+      source: "sample",
+      fetchedAt: "",
+      points: raw.map(function (r) {
+        return {
+          date: agoDate(r.ago),
+          level: r.level,
+          expPct: r.expPct,
+          combatPower: r.combatPower,
+          isCurrent: !!r.isCurrent
+        };
+      })
+    };
+  }
+
+  function buildSampleData() {
+    var today = new Date();
+    var d0 = fmtYMD(today), d1 = fmtYMD(addDays(today, -1)), d2 = fmtYMD(addDays(today, -2));
+    var sampleDaysSinceCreate = 1060;
+    var sampleCreatedAt = fmtYMD(addDays(today, -sampleDaysSinceCreate));
+    return {
+      character: {
+        name: "주황버섯용사",
+        server: "스카니아",
+        job: "히어로",
+        guild: "단풍숲",
+        level: 275,
+        updatedDate: d0,
+        updatedTime: "08:30",
+        expPct: 42.15,
+        expDeltaPctp: 8.42,
+        expTodayGain: "+1조 1,480억 (+8.420%)",
+        levelUpEta: "레벨업 예상: D-3",
+        footNote: "모든 기록은 이 기기에만 저장됩니다 · 지금은 샘플 데이터예요",
+        bossRankLabel: "보스 전투력 상위",
+        bossRankVal: "24.50%",
+        setValueLabel: "핵심 세트 가치(기댓값)",
+        setValueVal: "약 320억",
+        createdAt: sampleCreatedAt,
+        daysSinceCreate: sampleDaysSinceCreate,
+        historyStartDate: sampleCreatedAt >= GROWTH_FLOOR_DATE ? sampleCreatedAt : GROWTH_FLOOR_DATE,
+        isFullHistory: sampleCreatedAt >= GROWTH_FLOOR_DATE,
+        liberationClear: true,
+        characterImage: null
+      },
+      growthHistory: buildSampleGrowth(sampleCreatedAt, sampleDaysSinceCreate, today),
+      stats: [
+        { key: "bossCp", label: "보스 전투력", value: "5,820만", delta: "▲ +640만", sub: "상위 24.50%" },
+        { key: "scouter", label: "환산 (380)", value: "36,410", delta: "▲ +1,820", sub: "보스300: 36,950" },
+        { key: "hexa", label: "헥사환산 (380)", value: "27,890", delta: "▲ +1,540", sub: "보스300: 28,210" },
+        { key: "dps", label: "DPS", value: "1,640억", delta: "▲ +190억", sub: "샘플 데이터" }
+      ],
+      highlights: [
+        { name: "6차 핵심 스킬 강화", sub: "주력기 VI Lv.2 → Lv.3 달성", badge: "UP", tone: "tag-maple" },
+        { name: "아케인 심볼 성장", sub: "세르니움 심볼 Lv.18 달성", badge: "성장", tone: "tag-mint" },
+        { name: "주간 보스 배율 상승", sub: "노멀 세렌 · 하드 루시드 우세 구간 진입", badge: "보스", tone: "tag-gold" },
+        { name: "스타포스 이벤트 활용", sub: "장비 2부위 17성 달성", badge: "스펙업", tone: "tag-sky" }
+      ],
+      bosses: {
+        active: [
+          { name: "노멀 세렌", img: "bosses/seren.png", pct: 168.5, prev: 142.0, status: "솔플 가능", badge: "우세", tone: "tag-mint", note: "150~200% 우세 구간에 들어섰어요. 어제 대비 +26.5%p 상승!" },
+          { name: "하드 루시드 (3페)", img: "bosses/lucid.png", pct: 185.2, prev: 159.4, status: "솔플 가능", badge: "우세", tone: "tag-mint", note: "어제 159.4%에서 +25.8%p 상승했어요." },
+          { name: "하드 검은 마법사", img: "bosses/black_mage.png", pct: 157.0, prev: 128.9, status: "솔플 가능", badge: "NEW", tone: "tag-gold", note: "어제 128.9%에서 +28.1%p 상승하며 150% 구간에 새로 진입했어요!" },
+          { name: "노멀 힐데", img: "bosses/hilde.png", pct: 262.9, prev: 219.6, status: "솔플 여유컷", badge: "여유컷", tone: "tag-maple", note: "어제 대비 +43.3%p 상승한 시즌 보스예요." },
+          { name: "카엔슬", img: "bosses/slime.png", pct: 248.0, prev: 212.5, status: "솔플 여유컷", badge: "완승", tone: "tag-sky", note: "200%를 돌파해 여유롭게 클리어 가능한 구간이에요." },
+          { name: "하드 진 힐라", img: "bosses/verus_hilla.png", pct: 316.0, prev: 281.4, status: "솔플 여유컷", badge: "300%+", tone: "tag-mint", note: "아케인 심볼 상승으로 +34.6%p 올랐어요." }
+        ],
+        graduated: [
+          { name: "하드 듄켈", img: "bosses/darknell.png", pct: 364.6, prev: 318.0, status: "350% 졸업", badge: "졸업", tone: "tag-gold", note: "어제 318.0%에서 +46.6%p 상승하며 350%를 돌파했어요!" },
+          { name: "카오스 더스크", img: "bosses/gloom.png", pct: 384.2, prev: 342.7, status: "350% 졸업", badge: "졸업", tone: "tag-gold", note: "어제 342.7%에서 +41.5%p 상승하며 350%를 돌파했어요!" }
+        ],
+        next: [
+          { name: "이지 칼로스", img: "bosses/kalos.png", pct: 137.9, prev: 121.5, status: "솔플 가능", badge: "박빙", tone: "tag-sky", note: "150% 진입까지 단 12.1%p 남았어요!" },
+          { name: "이지 대적자", img: "bosses/adversary.png", pct: 108.3, prev: 96.4, status: "솔플 최소컷", badge: "박빙", tone: "tag-sky", note: "지금도 치열하게 붙어볼 수 있는 최소컷 구간이에요." }
+        ]
+      },
+      equips: [
+        {
+          name: "단풍 에테르넬 대검", slot: "무기", star: 17, tags: ["upgrade"], badge: "상위 1.2%", tone: "tag-gold",
+          pot: "L", potText: "보공 40% · 방무 30% · 공 9%",
+          adi: "U", adiText: "공 9% · 공 6%",
+          action: "유지 (에디 강화 추천)",
+          advice: "윗잠이 상위 1.2% 수준으로 좋아요. 에디셔널을 <strong>공 15% 이상</strong>으로 올리면 가장 체감이 큰 부위예요.",
+          valueNote: "잠재 기댓값: 약 120억 메소 상당"
+        },
+        {
+          name: "홍염의 판금 모자", slot: "모자", star: 20, tags: ["upgrade"], badge: "상위 3.4%", tone: "tag-mint",
+          pot: "U", potText: "STR 9% · STR 6% · 크확 6%",
+          adi: "E", adiText: "STR 4% · 공 10",
+          action: "유지 (21성 도전)",
+          advice: "20성에 에디 에픽 상위 3.4%로 무난해요. 다음 스타포스 이벤트 때 <strong>21성 도전</strong>을 고려해 보세요."
+        },
+        {
+          name: "심연의 히어로 망토", slot: "망토", star: 15, tags: ["upgrade"], badge: "상위 6.8%", tone: "tag-maple",
+          pot: "U", potText: "STR 9% · STR 6% · 올스탯 6%",
+          adi: "N", adiText: "에디셔널 잠재 없음",
+          action: "스타포스 + 에디 부여",
+          advice: "15성에 에디셔널이 비어 있어요. <strong>17성 + 에디 에픽(공 10)</strong>만 달아도 가성비가 좋아요."
+        },
+        {
+          name: "별빛 심장", slot: "기계심장 · 교불", star: 0, tags: ["upgrade", "event"], badge: "상위 8.4%", tone: "tag-sky",
+          pot: "U", potText: "STR 9% · 올스탯 3% · 잡옵",
+          adi: "R", adiText: "STR 10 · 잡옵 · 공 3",
+          action: "잠재 등급업 추천",
+          advice: "오래 쓰는 교불 하트예요. 천천히 <strong>윗잠 레전 STR 21% 이상</strong>을 목표로 올려 보세요.",
+          valueNote: "이벤트·교불 가치: 약 5억 메소 상당"
+        },
+        {
+          name: "달빛 수호자 반지", slot: "반지 · 이벤트/교불", star: 0, tags: ["event", "swap"], badge: "상위 11.8%", tone: "tag-maple",
+          pot: "L", potText: "STR 12% · 잡옵 2줄",
+          adi: "E", adiText: "STR 4% · 공 10",
+          action: "윗잠 리롤 추천",
+          advice: "레전드리인데 윗잠 유효줄이 아쉬워요. 이벤트 큐브로 <strong>STR 21% 이상</strong>으로 돌리는 게 가성비가 좋아요.",
+          valueNote: "이벤트 지급 장비 · 잠재 기댓값 약 12억 메소 상당"
+        },
+        {
+          name: "새벽의 귀고리", slot: "귀고리", star: 17, tags: ["swap"], badge: "상위 5.2%", tone: "tag-sky",
+          pot: "U", potText: "STR 9% · STR 6% · MP 6%",
+          adi: "E", adiText: "STR 4% · 공 10",
+          action: "장기 교체 고려",
+          advice: "지금은 충분히 쓸 만해요. 장기적으로 상위 부위를 구하면 <strong>교체 후보</strong>로 올려 두세요."
+        },
+        {
+          name: "파란 버섯의 펜던트", slot: "펜던트", star: 17, tags: ["upgrade"], badge: "상위 4.5%", tone: "tag-mint",
+          pot: "U", potText: "STR 9% · STR 6% · 크확 6%",
+          adi: "N", adiText: "에디셔널 잠재 없음",
+          action: "에디 부여 추천",
+          advice: "윗잠은 깔끔한 편이에요. <strong>에디셔널을 에픽(공 10)으로</strong> 열어 주면 바로 체감돼요."
+        },
+        {
+          name: "단풍나무 벨트", slot: "벨트", star: 17, tags: ["upgrade", "swap"], badge: "상위 7.4%", tone: "tag-sky",
+          pot: "U", potText: "STR 9% · STR 6% · DEX 6%",
+          adi: "E", adiText: "STR 14 · HP 100 · 공 10",
+          action: "유지 후 교체 대비",
+          advice: "윗잠·에디 밸런스가 괜찮아요. 18성 이상 과투자는 아끼고 <strong>상위 벨트</strong>를 노려 보세요."
+        },
+        {
+          name: "얼음 결정의 반지", slot: "반지 · 이벤트/교불", star: 0, tags: ["event"], badge: "상위 3.9%", tone: "tag-gold",
+          pot: "L", potText: "STR 12% · STR 9% · INT 9%",
+          adi: "R", adiText: "공 10 · STR 6 · 잡옵",
+          action: "유지",
+          advice: "레전드리 2줄에 레어 공 10이라 지금 실전에서 쏠쏠해요. 당분간 그대로 써도 좋아요.",
+          valueNote: "이벤트·교불 가치: 약 17억 메소 상당"
+        }
+      ],
+      history: [
+        { date: d0, lv: "Lv.275", exp: 42.15, bossCp: 5820, scouter: 36410, hexa: 27890, dps: 1640 },
+        { date: d1, lv: "Lv.275", exp: 33.73, bossCp: 5180, scouter: 34590, hexa: 26350, dps: 1450 },
+        { date: d2, lv: "Lv.275", exp: 21.05, bossCp: 4950, scouter: 33800, hexa: 25700, dps: 1380 }
+      ]
+    };
+  }
+
+  function buildEmptyData() {
+    return {
+      character: normCharacter({}),
+      stats: [],
+      highlights: [],
+      bosses: { active: [], graduated: [], next: [] },
+      equips: [],
+      history: []
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Storage
+   * ------------------------------------------------------------------ */
+  var DATA = null;
+  var source = "sample";
+
+  function readStorage() {
+    var raw = {};
+    var any = false;
+    Object.keys(KEYS).forEach(function (name) {
+      var v = null;
+      try { v = localStorage.getItem(KEYS[name]); } catch (e) { v = null; }
+      if (v !== null) any = true;
+      raw[name] = v;
+    });
+    if (!any) return null;
+    var parsed = {};
+    Object.keys(KEYS).forEach(function (name) {
+      var v = raw[name];
+      if (v === null) { parsed[name] = undefined; return; }
+      try { parsed[name] = JSON.parse(v); } catch (e) { parsed[name] = undefined; }
+    });
+    try { return normalizeInput(parsed, false); } catch (e) { return null; }
+  }
+
+  function persist() {
+    try {
+      Object.keys(KEYS).forEach(function (name) {
+        localStorage.setItem(KEYS[name], JSON.stringify(DATA[name]));
+      });
+      localStorage.setItem(SOURCE_KEY, source);
+    } catch (e) {
+      toast("이 기기의 저장 공간에 기록하지 못했어요");
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  State
+   * ------------------------------------------------------------------ */
+  var state = { view: "overview", metric: "bossCp", weekMon: null, bossTier: "all", equipFilter: "all" };
+  var historyMap = new Map();
+  var weekBounds = { min: null, max: null };
+  var equipDrawerIdx = -1;
+  var dayNames = ["월", "화", "수", "목", "금", "토", "일"];
+  var metricMeta = {
+    bossCp: { label: "전투력 (만)", color: "#ff8a3d", color2: "#ffc857", fmt: function (v) { return v.toLocaleString() + "만"; }, fmtShort: function (v) { return v.toLocaleString(); }, fmtDiff: function (d) { return (d >= 0 ? "+" : "") + d.toLocaleString() + "만"; } },
+    exp: { label: "경험치 (%)", color: "#3b82f6", color2: "#93c5fd", fmt: function (v) { return v.toFixed(1) + "%"; }, fmtShort: function (v) { return v.toFixed(1) + "%"; }, fmtDiff: function (d) { return (d >= 0 ? "+" : "") + d.toFixed(2) + "%p"; } }
+  };
+
+  function computeHistoryIndex() {
+    historyMap = new Map();
+    DATA.history.forEach(function (r) { historyMap.set(r.date, r); });
+    var dates = DATA.history.map(function (r) { return parseYMD(r.date); }).filter(Boolean)
+      .sort(function (a, b) { return a.getTime() - b.getTime(); });
+    var updated = parseYMD(DATA.character.updatedDate) || new Date();
+    var first = dates.length ? new Date(Math.min(dates[0].getTime(), updated.getTime())) : updated;
+    var last = dates.length ? new Date(Math.max(dates[dates.length - 1].getTime(), updated.getTime())) : updated;
+    weekBounds.min = getMonday(first);
+    weekBounds.max = getMonday(last);
+    if (!state.weekMon ||
+        state.weekMon.getTime() < weekBounds.min.getTime() ||
+        state.weekMon.getTime() > weekBounds.max.getTime()) {
+      state.weekMon = new Date(weekBounds.max.getTime());
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Badges: 생성일 · D+N일 / 해방 여부
+   * ------------------------------------------------------------------ */
+  function creationInfo() {
+    var c = DATA && DATA.character ? DATA.character : null;
+    if (!c) return { createdAt: null, days: null };
+    var gh = growthHistory;
+    var createdAt = c.createdAt || (gh && gh.createdAt) || null;
+    var days = null;
+    if (createdAt) days = Math.max(0, diffDaysYMD(todayYMD(), createdAt));
+    else if (c.daysSinceCreate !== null && c.daysSinceCreate !== undefined) days = c.daysSinceCreate;
+    else if (gh && gh.daysSinceCreate !== null && gh.daysSinceCreate !== undefined) days = gh.daysSinceCreate;
+    return { createdAt: createdAt, days: days };
+  }
+
+  function createdBadgeHtml() {
+    var ci = creationInfo();
+    if (!ci.createdAt) return '<span class="created-badge unknown">생성일 정보 없음</span>';
+    return '<span class="created-badge">생성 ' + esc(ci.createdAt) + ' · D+' + (ci.days === null ? 0 : ci.days) + '일</span>';
+  }
+
+  function libInfo(v) {
+    if (v === true) return { cls: "done", label: "해방 완료", icon: "✦", sub: "해방 퀘스트 완료" };
+    if (v === false) return { cls: "not", label: "미해방", icon: "○", sub: "아직 해방하지 않았어요" };
+    return { cls: "pending", label: "해방 정보 대기", icon: "⋯", sub: "조회 서버가 해방 여부를 아직 제공하지 않아요" };
+  }
+
+  function libPillHtml(v, extra) {
+    var li = libInfo(v);
+    return '<span class="lib-pill ' + li.cls + (extra ? " " + extra : "") + '">' + li.icon + " " + li.label + "</span>";
+  }
+
+  function renderPortrait(box, imageUrl) {
+    if (!box) return;
+    box.innerHTML = "";
+    box.classList.remove("has-photo", "has-fallback");
+    var src = (typeof imageUrl === "string" && /^https?:\/\//i.test(imageUrl)) ? imageUrl : "";
+    if (src) box.classList.add("has-photo");
+    var img = document.createElement("img");
+    img.alt = "캐릭터 외형";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    var triedFallback = false;
+    img.addEventListener("error", function () {
+      if (!triedFallback && src) {
+        triedFallback = true;
+        box.classList.remove("has-photo");
+        img.src = MUSHROOM_IMG;
+        return;
+      }
+      box.classList.remove("has-photo");
+      box.classList.add("has-fallback");
+      box.innerHTML = '<div class="portrait-fallback">' + LEAF_SVG + "</div>";
+    });
+    img.src = src || MUSHROOM_IMG;
+    box.appendChild(img);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Rendering — sidebar + hero + stats
+   * ------------------------------------------------------------------ */
+  function renderSidebar() {
+    var c = DATA.character;
+    el("sideName").textContent = c.name;
+    el("sideMeta").textContent = c.server + " · " + c.job;
+    el("sideLv").textContent = c.level > 0 ? "Lv." + c.level : "Lv.-";
+    el("sideSampleChip").hidden = source !== "sample";
+    renderPortrait(el("sideAvatar"), c.characterImage);
+    el("sideBadges").innerHTML = createdBadgeHtml() + libPillHtml(c.liberationClear);
+  }
+
+  function renderHero() {
+    var c = DATA.character;
+    el("charName").textContent = c.name;
+    el("charLv").textContent = c.level > 0 ? "Lv." + c.level : "Lv.-";
+    el("charMeta").textContent = c.server + " · " + c.job + (c.guild && c.guild !== "-" ? " · 길드 " + c.guild : "");
+    el("updatedAt").textContent = c.updatedDate.replace(/-/g, ".") + " " + c.updatedTime + " 기준";
+    el("expPct").textContent = c.expPct.toFixed(3) + "%";
+    el("expDelta").textContent = (c.expDeltaPctp >= 0 ? "▲ +" : "▼ ") + c.expDeltaPctp.toFixed(3) + "%p";
+    el("expDelta").classList.toggle("neg", c.expDeltaPctp < 0);
+    el("expToday").textContent = "오늘 획득 " + c.expTodayGain;
+    el("lvEta").textContent = c.levelUpEta;
+    var fill = el("expFill");
+    fill.style.width = "0%";
+    window.setTimeout(function () {
+      fill.style.width = clamp(c.expPct, 0, 100) + "%";
+    }, 80);
+    renderPortrait(el("heroPortrait"), c.characterImage);
+    el("charBadges").innerHTML = createdBadgeHtml() + libPillHtml(c.liberationClear);
+    el("sampleChip").hidden = source !== "sample";
+
+    var quick = el("heroQuick");
+    if (quick) {
+      var gh = growthHistory;
+      var hasPts = !!(gh && gh.points && gh.points.length);
+      if (hasPts) {
+        var s = computeGrowthSummary(gh);
+        var bits = [];
+        if (s.startLevel !== null && s.currentLevel !== null) bits.push('<span class="hero-fact"><b>레벨</b>Lv.' + s.startLevel + " → Lv." + s.currentLevel + "</span>");
+        if (s.startCombatPower !== null && s.currentCombatPower !== null) bits.push('<span class="hero-fact"><b>전투력</b>' + esc(fmtMan(s.startCombatPower)) + " → " + esc(fmtMan(s.currentCombatPower)) + "</span>");
+        bits.push('<span class="hero-fact"><b>타임라인</b>' + gh.points.length + "개 시점</span>");
+        quick.innerHTML = bits.join("");
+      } else {
+        quick.innerHTML = "";
+      }
+    }
+    renderSidebar();
+  }
+
+  /* Only the combat-power stat is shown (MapleStory players don't care about the rest). */
+  function findCombatPowerStat() {
+    var list = DATA.stats || [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (s.key === "bossCp" || s.key === "combatPower" || /전투력/.test(s.label)) return s;
+    }
+    return null;
+  }
+
+  function renderStats() {
+    var grid = el("statGrid");
+    if (!grid) return;
+    var cp = findCombatPowerStat();
+    var ci = creationInfo();
+    var li = libInfo(DATA.character.liberationClear);
+    var gh = growthHistory;
+    var hasPts = !!(gh && gh.points && gh.points.length);
+    var s = hasPts ? computeGrowthSummary(gh) : null;
+
+    var cpValue = cp && cp.value && cp.value !== "-" ? cp.value : "-";
+    var cpDelta = cp && cp.delta ? cp.delta : "";
+    var cpSub = cp && cp.sub ? cp.sub : (cp ? "" : "전투력 정보 없음");
+    if (cp && cp.key === "combatPower") cpSub = cp.sub === "NEXON Open API" ? "실시간 조회 값" : cp.sub;
+
+    var daysVal = ci.createdAt ? "D+" + (ci.days === null ? 0 : ci.days) + "일" : "-";
+    var daysSub = ci.createdAt ? "생성 " + fmtDot(ci.createdAt) : "생성일 정보 없음";
+
+    var lvGain = s && s.levelGain !== null && s.levelGain !== undefined ? ((s.levelGain >= 0 ? "+" : "") + s.levelGain + " Lv") : "-";
+    var lvSub = (s && s.startLevel !== null && s.currentLevel !== null) ? "Lv." + s.startLevel + " → Lv." + s.currentLevel : "타임라인 데이터 대기";
+
+    grid.innerHTML =
+      '<div class="stat-card primary">' +
+        '<div class="stat-label">전투력</div>' +
+        '<div class="stat-num pixel">' + esc(cpValue) + "</div>" +
+        (cpDelta ? '<div class="stat-delta">' + esc(cpDelta) + "</div>" : "") +
+        (cpSub ? '<div class="stat-sub">' + esc(cpSub) + "</div>" : "") +
+      "</div>" +
+      '<div class="stat-card">' +
+        '<div class="stat-label">생성 경과</div>' +
+        '<div class="stat-num pixel">' + esc(daysVal) + "</div>" +
+        '<div class="stat-sub">' + esc(daysSub) + "</div>" +
+      "</div>" +
+      '<div class="stat-card">' +
+        '<div class="stat-label">해방 여부</div>' +
+        '<div class="stat-num pixel lib-' + li.cls + '">' + esc(li.label) + "</div>" +
+        '<div class="stat-sub">' + esc(li.sub) + "</div>" +
+      "</div>" +
+      '<div class="stat-card">' +
+        '<div class="stat-label">누적 레벨</div>' +
+        '<div class="stat-num pixel">' + esc(lvGain) + "</div>" +
+        '<div class="stat-sub">' + esc(lvSub) + "</div>" +
+      "</div>";
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Full growth timeline chart (reusable SVG for overview + timeline)
+   * ------------------------------------------------------------------ */
+  function syncGrowthPills(cpAvailable) {
+    document.querySelectorAll("[data-gmetric]").forEach(function (b) {
+      var m = b.getAttribute("data-gmetric");
+      b.classList.toggle("active", m === growthState.metric);
+      if (m === "combatPower") b.disabled = !cpAvailable;
+    });
+  }
+
+  function renderTimelineChart(wrapId, opts) {
+    var wrap = el(wrapId);
+    if (!wrap) return;
+    opts = opts || {};
+    var W = opts.W || 640, H = opts.H || 280;
+    var pL = opts.pL || 52, pR = opts.pR || 20, pT = opts.pT || 22, pB = opts.pB || 40;
+    var fs = opts.fs || 12;
+    var compact = !!opts.compact;
+
+    var gh = growthHistory;
+    var hasPts = !!(gh && gh.points && gh.points.length);
+    if (!hasPts) {
+      var msg;
+      if (growthStatus === "loading") msg = '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>';
+      else if (growthStatus === "unsupported") msg = '<div class="empty-note">전체 성장 타임라인은 서버 코드 업데이트 후 바로 볼 수 있어요.</div>';
+      else if (growthStatus === "error") msg = '<div class="empty-note">성장 기록을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 캐릭터를 다시 불러와 주세요.</div>';
+      else msg = '<div class="empty-note">전체 성장 타임라인은 캐릭터를 불러오면 여기에 표시돼요.</div>';
+      wrap.innerHTML = msg;
+      delete chartMeta[wrapId];
+      return;
+    }
+
+    var pts = gh.points;
+    var n = pts.length;
+    var isCp = growthState.metric === "combatPower";
+    var vals = pts.map(function (p) { return isCp ? p.combatPower : p.level; });
+    var valid = vals.filter(function (v) { return v !== null && v !== undefined && isFinite(v) && v > 0; });
+    if (!valid.length) {
+      wrap.innerHTML = '<div class="empty-note">' + (isCp ? "전투력 기록이 없어요." : "레벨 기록이 없어요.") + "</div>";
+      delete chartMeta[wrapId];
+      return;
+    }
+
+    var color = isCp ? "#4be3a1" : "#ff8a3d";
+    var color2 = isCp ? "#b8ffe0" : "#ffd166";
+    var plotW = W - pL - pR;
+    var plotH = H - pT - pB;
+    var t0 = dateUTC(pts[0].date);
+    var t1 = dateUTC(pts[n - 1].date);
+    function xOf(p) {
+      if (t1 <= t0) return pL + plotW / 2;
+      return pL + ((dateUTC(p.date) - t0) / (t1 - t0)) * plotW;
+    }
+    var minV = Math.min.apply(null, valid);
+    var maxV = Math.max.apply(null, valid);
+    var spanV = maxV - minV;
+    var padV = spanV > 0 ? spanV * 0.18 : (isCp ? Math.max(maxV * 0.05, 1) : 1);
+    var lo = Math.max(isCp ? 0 : 1, minV - padV);
+    var hi = maxV + padV;
+    if (!isCp) {
+      lo = Math.floor(lo);
+      hi = Math.ceil(hi);
+      if (hi <= lo) hi = lo + 1;
+    }
+    function yOf(v) { return pT + (1 - (v - lo) / (hi - lo)) * plotH; }
+    function fmtTick(v) { return isCp ? fmtMan(v) : ("Lv." + Math.round(v)); }
+
+    var tickCount = compact ? 3 : 4;
+    var ticks = [];
+    for (var ti = 0; ti < tickCount; ti++) ticks.push(hi - (hi - lo) * ti / (tickCount - 1));
+    var grid = ticks.map(function (tv, i) {
+      var y = yOf(tv);
+      return '<line x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y.toFixed(1) + '" stroke="#2c3050" stroke-dasharray="' + (i === tickCount - 1 ? "0" : "4 4") + '" stroke-width="1"/>' +
+        '<text x="' + (pL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" fill="#858cb0" font-size="' + fs + '">' + esc(fmtTick(tv)) + "</text>";
+    }).join("");
+
+    var coords = pts.map(function (p, i) {
+      var v = vals[i];
+      if (v === null || v === undefined || !isFinite(v) || v <= 0) return null;
+      return { i: i, p: p, v: v, x: xOf(p), y: yOf(v) };
+    });
+    var linePts = coords.filter(Boolean);
+    var baseY = pT + plotH;
+
+    var areaPath = "", linePath = "";
+    if (linePts.length >= 2) {
+      linePath = "M" + linePts.map(function (c) { return c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" L");
+      areaPath = linePath + " L" + linePts[linePts.length - 1].x.toFixed(1) + "," + baseY.toFixed(1) + " L" + linePts[0].x.toFixed(1) + "," + baseY.toFixed(1) + " Z";
+    } else if (linePts.length === 1) {
+      var c0 = linePts[0];
+      var xa = Math.max(pL, c0.x - 40), xb = Math.min(W - pR, c0.x + 40);
+      areaPath = "M" + xa.toFixed(1) + "," + baseY.toFixed(1) + " L" + c0.x.toFixed(1) + "," + c0.y.toFixed(1) + " L" + xb.toFixed(1) + "," + baseY.toFixed(1) + " Z";
+      linePath = "M" + xa.toFixed(1) + "," + c0.y.toFixed(1) + " L" + xb.toFixed(1) + "," + c0.y.toFixed(1);
+    }
+
+    var gradId = wrapId + "Grad";
+    var dotR = compact ? 4 : 5;
+    var dotsSvg = coords.map(function (c) {
+      if (!c) return "";
+      var cur = c.p.isCurrent;
+      return (cur ? '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + (dotR + 5) + '" fill="' + color + '" opacity="0.18" pointer-events="none"/>' : "") +
+        '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + (cur ? dotR + 1.5 : dotR) + '" fill="' + (cur ? "#fff" : color) + '" stroke="' + (cur ? color : "#141521") + '" stroke-width="' + (cur ? 2.5 : 1.5) + '" pointer-events="none"/>';
+    }).join("");
+
+    var hitsSvg = pts.map(function (p, i) {
+      var c = coords[i];
+      var x = c ? c.x : xOf(p);
+      var y = c ? c.y : baseY - 6;
+      return '<circle class="growth-hit" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="17" fill="transparent" data-gwrap="' + wrapId + '" data-gidx="' + i + '" tabindex="0" role="button" aria-label="' + esc(fmtDot(p.date) + " Lv." + p.level + " · 경험치 " + p.expPct.toFixed(2) + "%") + '"/>';
+    }).join("");
+
+    function xLabel(idx, anchor) {
+      var p = pts[idx];
+      var x = xOf(p);
+      return '<text x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="' + anchor + '" fill="' + (p.isCurrent ? "#ffc857" : "#8b92b5") + '" font-size="' + (fs - 1) + '" font-weight="600">' + esc(fmtDot(p.date)) + (p.isCurrent ? " 오늘" : "") + "</text>";
+    }
+    var xLabels = "";
+    if (n === 1) {
+      xLabels = xLabel(0, "middle");
+    } else if (compact) {
+      var midIdx = Math.floor((n - 1) / 2);
+      xLabels = xLabel(0, "start");
+      if (midIdx !== 0 && midIdx !== n - 1) xLabels += xLabel(midIdx, "middle");
+      xLabels += xLabel(n - 1, "end");
+    } else {
+      var labelIdxs = [];
+      [0, 0.34, 0.67, 1].forEach(function (f) {
+        var targetX = pL + f * plotW;
+        var bestI = 0, bestD = Infinity;
+        coords.forEach(function (c) {
+          if (!c) return;
+          var d = Math.abs(c.x - targetX);
+          if (d < bestD) { bestD = d; bestI = c.i; }
+        });
+        if (labelIdxs.indexOf(bestI) < 0) labelIdxs.push(bestI);
+      });
+      labelIdxs.sort(function (a, b) { return a - b; });
+      var kept = [];
+      var endX = xOf(pts[n - 1]);
+      labelIdxs.forEach(function (idx) {
+        if (idx === n - 1) return;
+        var x = xOf(pts[idx]);
+        if (kept.length && x - xOf(pts[kept[kept.length - 1]]) < 130) return;
+        if (endX - x < 130) return;
+        kept.push(idx);
+      });
+      kept.push(n - 1);
+      kept.forEach(function (idx) {
+        if (idx === 0) xLabels += xLabel(idx, "start");
+        else if (idx === n - 1) xLabels += xLabel(idx, "end");
+        else xLabels += xLabel(idx, "middle");
+      });
+    }
+    var tickIdx = compact
+      ? [0, Math.floor((n - 1) / 2), n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; })
+      : [0, Math.round((n - 1) / 3), Math.round((n - 1) * 2 / 3), n - 1].filter(function (v, i, a) { return a.indexOf(v) === i; });
+    var xTicks = tickIdx.map(function (idx) {
+      var x = xOf(pts[idx]);
+      return '<line x1="' + x.toFixed(1) + '" y1="' + baseY + '" x2="' + x.toFixed(1) + '" y2="' + (baseY + 4) + '" stroke="#3d4268" stroke-width="1"/>';
+    }).join("");
+
+    chartMeta[wrapId] = { coords: coords, W: W, H: H, pts: pts, pinned: -1 };
+
+    wrap.innerHTML =
+      '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="생성부터 지금까지 ' + (isCp ? "전투력" : "레벨") + ' 성장 그래프">' +
+      '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + color2 + '" stop-opacity="0.42"/>' +
+      '<stop offset="100%" stop-color="' + color + '" stop-opacity="0.02"/>' +
+      "</linearGradient></defs>" +
+      grid + xTicks +
+      (areaPath ? '<path d="' + areaPath + '" fill="url(#' + gradId + ')"/>' : "") +
+      (linePath ? '<path d="' + linePath + '" fill="none" stroke="' + color + '" stroke-width="' + (compact ? 2.4 : 3) + '" stroke-linejoin="round" stroke-linecap="round"/>' : "") +
+      dotsSvg + hitsSvg + xLabels +
+      "</svg>" +
+      '<div class="growth-tooltip" hidden></div>';
+
+    showGrowthTooltip(wrapId, n - 1);
+  }
+
+  function showGrowthTooltip(wrapId, idx) {
+    var wrap = el(wrapId);
+    var meta = chartMeta[wrapId];
+    if (!wrap || !meta) return;
+    var tip = wrap.querySelector(".growth-tooltip");
+    if (!tip) return;
+    var p = meta.pts[idx];
+    if (!p) { tip.hidden = true; return; }
+    var c = meta.coords[idx];
+    var x = c ? c.x : (idx === 0 ? 48 : meta.W - 16);
+    var y = c ? c.y : meta.H / 2;
+    tip.innerHTML =
+      '<div class="tt-date">' + esc(fmtDot(p.date)) + (p.isCurrent ? " · 오늘" : "") + "</div>" +
+      '<div class="tt-row">레벨 <strong>Lv.' + esc(p.level) + "</strong> · 경험치 <strong>" + esc(p.expPct.toFixed(2)) + "%</strong></div>" +
+      '<div class="tt-row">전투력 <strong>' + esc(fmtCpFull(p.combatPower)) + "</strong></div>";
+    tip.hidden = false;
+    var xPct = (x / meta.W) * 100;
+    var yPct = (y / meta.H) * 100;
+    var tx = "-50%";
+    if (xPct < 20) tx = "-6%";
+    else if (xPct > 80) tx = "-94%";
+    var ty = yPct < 24 ? "14px" : "calc(-100% - 12px)";
+    tip.style.left = xPct.toFixed(2) + "%";
+    tip.style.top = yPct.toFixed(2) + "%";
+    tip.style.transform = "translate(" + tx + ", " + ty + ")";
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Overview timeline + weekly chart
+   * ------------------------------------------------------------------ */
+  function renderOverviewTimeline() {
+    var gh = growthHistory;
+    var hasPts = !!(gh && gh.points && gh.points.length);
+    var cpAvailable = hasPts && gh.points.some(function (p) { return p.combatPower !== null && p.combatPower > 0; });
+    if (growthState.metric === "combatPower" && !cpAvailable) growthState.metric = "level";
+    syncGrowthPills(cpAvailable);
+
+    var sub = el("ovTimelineSub");
+    if (sub) {
+      if (!hasPts) sub.textContent = growthStatus === "loading" ? "성장 기록 불러오는 중…" : (growthStatus === "unsupported" ? "조회 서버가 타임라인을 아직 제공하지 않아요" : "생성일부터 오늘까지의 성장 타임라인");
+      else if (gh.isFullHistory) sub.textContent = "생성 " + fmtDot(gh.createdAt || "-") + " ~ 오늘 · " + gh.points.length + "개 시점";
+      else sub.textContent = (gh.historyStartDate || GROWTH_FLOOR_DATE) + " ~ 오늘 · " + gh.points.length + "개 시점 (API 제공 범위)";
+    }
+    renderTimelineChart("ovTimelineChart", { W: 680, H: 290, pL: 50, pR: 18, pT: 20, pB: 40, fs: 12, compact: true });
+
+    var mini = el("ovTimelineMini");
+    if (mini) {
+      if (!hasPts) { mini.innerHTML = ""; }
+      else {
+        var s = computeGrowthSummary(gh);
+        var parts = [];
+        if (s.daysSinceCreate !== null && s.daysSinceCreate !== undefined) parts.push('<span class="mini-chip"><em>함께한 기간</em> D+' + s.daysSinceCreate + "일</span>");
+        if (s.levelGain !== null) parts.push('<span class="mini-chip"><em>누적 레벨</em> ' + (s.levelGain >= 0 ? "+" : "") + s.levelGain + " Lv</span>");
+        if (s.combatPowerRatio !== null && s.combatPowerRatio !== undefined) parts.push('<span class="mini-chip"><em>전투력 성장</em> ×' + Number(s.combatPowerRatio).toFixed(2) + "배</span>");
+        mini.innerHTML = parts.join("");
+      }
+    }
+  }
+
+  function renderChart(metric) {
+    if (metric) state.metric = metric;
+    var m = state.metric;
+    var meta = metricMeta[m] || metricMeta.bossCp;
+    document.querySelectorAll("#chartPills .pill").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-metric") === m);
+    });
+    var mon = state.weekMon || weekBounds.max;
+    if (!mon) return;
+    var sun = addDays(mon, 6);
+    var isLatest = fmtYMD(mon) === fmtYMD(weekBounds.max);
+    el("weekLabel").textContent =
+      (mon.getMonth() + 1) + "." + pad2(mon.getDate()) + "(월) ~ " +
+      (sun.getMonth() + 1) + "." + pad2(sun.getDate()) + "(일)" + (isLatest ? " · 이번 주" : "");
+    el("prevWeekBtn").disabled = mon.getTime() <= weekBounds.min.getTime();
+    el("nextWeekBtn").disabled = mon.getTime() >= weekBounds.max.getTime();
+    el("chartNote").textContent = meta.label;
+
+    var wrap = el("chartWrap");
+    if (!DATA.history.length) {
+      wrap.innerHTML = '<div class="empty-note">주간 성장 기록이 아직 없어요.</div>';
+      el("weekSummary").innerHTML = "";
+      return;
+    }
+
+    var days = [];
+    for (var i = 0; i < 7; i++) {
+      var dt = addDays(mon, i);
+      var key = fmtYMD(dt);
+      days.push({ idx: i, dt: dt, key: key, dayName: dayNames[i], row: historyMap.get(key) || null });
+    }
+
+    var recorded = days.filter(function (d) { return d.row; });
+    var vals = recorded.map(function (d) { return d.row[m]; });
+    var maxVal = vals.length ? Math.max.apply(null, vals) : 100;
+    var minVal = vals.length ? Math.min.apply(null, vals) : 0;
+    var baseLo = m === "exp" ? 0 : Math.max(0, minVal * 0.72);
+    var ceilHi = m === "exp" ? 100 : (maxVal * 1.12 || 100);
+
+    var W = 640, H = 300, pL = 26, pR = 26, pT = 44, pB = 56;
+    var plotW = W - pL - pR;
+    var plotH = H - pT - pB;
+    var slotW = plotW / 7;
+    var barW = slotW * 0.56;
+
+    function yAt(v) { return pT + (1 - (v - baseLo) / (ceilHi - baseLo || 1)) * plotH; }
+    var todayKey = DATA.character.updatedDate;
+    var todayDt = parseYMD(todayKey) || new Date();
+
+    var gridLines = [0, 0.5, 1].map(function (t) {
+      var y = pT + t * plotH;
+      return '<line x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y.toFixed(1) + '" stroke="#2c3050" stroke-dasharray="' + (t === 1 ? "0" : "4 4") + '"/>';
+    }).join("");
+
+    var bars = days.map(function (d) {
+      var cx = pL + slotW * d.idx + slotW / 2;
+      var x = cx - barW / 2;
+      var isToday = d.key === todayKey;
+      var isFuture = d.dt.getTime() > todayDt.getTime();
+
+      if (!d.row) {
+        return '<rect x="' + x.toFixed(1) + '" y="' + (H - pB - 24).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="24" rx="8" fill="rgba(255,255,255,0.025)" stroke="#393e61" stroke-width="1.4" stroke-dasharray="4 3"/>' +
+          '<text x="' + cx.toFixed(1) + '" y="' + (H - pB - 31).toFixed(1) + '" text-anchor="middle" fill="#687096" font-size="12.5">' + (isFuture ? "예정" : "-") + "</text>" +
+          '<text x="' + cx.toFixed(1) + '" y="' + (H - 30) + '" text-anchor="middle" fill="#8b92b5" font-size="14" font-weight="600">' + d.dayName + "</text>" +
+          '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" fill="#6d7496" font-size="12">' + fmtMD(d.dt) + "</text>";
+      }
+
+      var val = Number(d.row[m]) || 0;
+      var y = Math.min(H - pB - 16, yAt(val));
+      var h = Math.max(16, (H - pB) - y);
+      return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="10" fill="url(#barGrad)"' + (isToday ? ' stroke="#fff" stroke-width="1.8"' : "") + "/>" +
+        '<text x="' + cx.toFixed(1) + '" y="' + (y - 9).toFixed(1) + '" text-anchor="middle" fill="' + (isToday ? "#ffe28a" : "#fff") + '" font-size="14" font-weight="700">' + esc(meta.fmtShort(val)) + "</text>" +
+        '<text x="' + cx.toFixed(1) + '" y="' + (H - 30) + '" text-anchor="middle" fill="' + (isToday ? "#ff8a3d" : "#fff") + '" font-size="14" font-weight="700">' + d.dayName + "</text>" +
+        '<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" fill="' + (isToday ? "#ffc857" : "#a6acc9") + '" font-size="12">' + fmtMD(d.dt) + "</text>";
+    }).join("");
+
+    wrap.innerHTML =
+      '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" style="display:block;height:auto;" role="img" aria-label="주간 ' + esc(meta.label) + ' 막대 그래프">' +
+      '<defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + meta.color2 + '"/>' +
+      '<stop offset="100%" stop-color="' + meta.color + '"/>' +
+      "</linearGradient></defs>" +
+      gridLines + bars + "</svg>";
+
+    var weekGainText = "-";
+    if (recorded.length >= 2) {
+      var firstRow = recorded[0].row[m];
+      var lastRow = recorded[recorded.length - 1].row[m];
+      weekGainText = meta.fmtDiff(Number((lastRow - firstRow).toFixed(3)));
+    } else if (recorded.length === 1) {
+      weekGainText = "첫 기록일";
+    }
+    var bestText = recorded.length ? meta.fmt(Math.max.apply(null, vals)) : "-";
+
+    el("weekSummary").innerHTML =
+      '<div class="ws-box"><div class="ws-label">주간 변화</div><div class="ws-val gain">' + esc(weekGainText) + "</div></div>" +
+      '<div class="ws-box"><div class="ws-label">주간 최고</div><div class="ws-val">' + esc(bestText) + "</div></div>" +
+      '<div class="ws-box"><div class="ws-label">기록 일수</div><div class="ws-val">' + recorded.length + " / 7일</div></div>";
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Overview — boss preview + equipment highlights
+   * ------------------------------------------------------------------ */
+  function allBosses() {
+    return [].concat(DATA.bosses.active || [], DATA.bosses.graduated || [], DATA.bosses.next || []);
+  }
+
+  function renderBossPreview() {
+    var grid = el("bossPreviewGrid");
+    if (!grid) return;
+    var bosses = allBosses().slice().sort(function (a, b) { return b.pct - a.pct; }).slice(0, 3);
+    if (!bosses.length) {
+      grid.innerHTML = '<div class="empty-note" style="grid-column:1/-1;">보스 배율 기록이 아직 없어요.</div>';
+      return;
+    }
+    grid.innerHTML = bosses.map(function (b) {
+      var img = bossImgUrl(b.img);
+      var width = clamp((b.pct / 400) * 100, 0, 100).toFixed(1);
+      return '<button class="boss-prev-card" type="button" data-goto-view="bosses" aria-label="' + esc(b.name + " " + b.pct.toFixed(1) + "% 자세히 보기") + '">' +
+        '<span class="boss-prev-img">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : "") + "</span>" +
+        '<span class="boss-prev-body">' +
+          '<span class="boss-prev-top"><span class="boss-prev-name">' + esc(b.name) + "</span>" +
+          (b.badge ? '<span class="tag ' + esc(b.tone) + '">' + esc(b.badge) + "</span>" : "") + "</span>" +
+          '<span class="boss-prev-pct pixel" style="display:block;">' + b.pct.toFixed(1) + "%</span>" +
+          '<span class="boss-prev-meta" style="display:block;">' + esc(b.status) + "</span>" +
+          '<span class="boss-prev-bar" style="display:block;"><span class="boss-prev-fill" style="display:block;width:' + width + '%;background:linear-gradient(90deg,#ff7a3d,#ffc857);"></span></span>' +
+        "</span></button>";
+    }).join("");
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Signature / rarest equip scoring (strictly ONE item)
+   * ------------------------------------------------------------------ */
+  var RARE_KEYWORDS_S = ["제네시스", "데스티니", "미트라", "창세", "루즈 컨트롤드", "마력이 깃든 안대", "거대한 공포", "고통의 근원", "커맨더 포스", "몽환의 벨트", "저주받은", "마도서", "컴플리트 언더컨트롤", "익셉셔널", "에테르넬"];
+  var RARE_KEYWORDS_A = ["아케인셰이드", "여명의", "리스트레인트", "컨티뉴어스", "웨폰퍼프", "리밋", "칠흑", "도전자"];
+
+  function scoreEquip(e) {
+    if (!e) return 0;
+    var score = 0;
+    var name = String(e.name || "");
+    RARE_KEYWORDS_S.forEach(function (k) { if (name.indexOf(k) >= 0) score += 60; });
+    RARE_KEYWORDS_A.forEach(function (k) { if (name.indexOf(k) >= 0) score += 30; });
+    var potScore = { L: 18, U: 10, E: 4, R: 0, N: 0 };
+    var adiScore = { L: 20, U: 12, E: 5, R: 0, N: 0 };
+    score += potScore[e.pot] || 0;
+    score += adiScore[e.adi] || 0;
+    var potText = String(e.potText || "") + " " + String(e.adiText || "");
+    if (/보공/.test(potText)) score += 6;
+    if (/공격력\s*%|공\s*\d+(?:\.\d+)?\s*%/.test(potText)) score += 4;
+    if (/마력\s*%|마력\s*\d+(?:\.\d+)?\s*%/.test(potText)) score += 4;
+    if (/크리티컬\s*데미지|크뎀/.test(potText)) score += 4;
+    if (/쿨타임\s*감소|쿨감/.test(potText)) score += 4;
+    if (/방무/.test(potText)) score += 3;
+    var star = Number(e.star) || 0;
+    score += star * 1.5;
+    if (star >= 22) score += 15;
+    else if (star >= 18) score += 8;
+    var text = [e.valueNote, e.badge, e.advice].join(" ");
+    var m = text.match(/(\d+(?:\.\d+)?)\s*억/);
+    if (m) score += Math.min(40, parseFloat(m[1]) * 0.8);
+    return score;
+  }
+
+  function pickRarestEquip(equips) {
+    if (!Array.isArray(equips) || !equips.length) return -1;
+    var best = -1, bestScore = -Infinity;
+    equips.forEach(function (e, i) {
+      var s = scoreEquip(e);
+      if (s > bestScore) { bestScore = s; best = i; }
+    });
+    return best;
+  }
+
+  function eqSummaryHtml() {
+    var c = DATA.character;
+    return '<div class="eq-sum-box"><div class="eq-sum-label">' + esc(c.bossRankLabel) + '</div><div class="eq-sum-val pixel mint">' + esc(c.bossRankVal) + "</div></div>" +
+      '<div class="eq-sum-box"><div class="eq-sum-label">' + esc(c.setValueLabel) + '</div><div class="eq-sum-val pixel gold">' + esc(c.setValueVal) + "</div></div>";
+  }
+
+  function renderEquipHighlights() {
+    var boxes = el("eqSummaryOv");
+    if (boxes) boxes.innerHTML = eqSummaryHtml();
+    var box = el("equipHighlightList");
+    if (!box) return;
+    if (!DATA.equips.length) {
+      box.innerHTML = '<div class="empty-note">장착 장비 분석 데이터가 아직 없어요.</div>';
+      return;
+    }
+    var sigIdx = pickRarestEquip(DATA.equips);
+    var html = "";
+    if (sigIdx >= 0) {
+      var e = DATA.equips[sigIdx];
+      html += '<button type="button" class="sig-equip" data-open-equip="' + sigIdx + '" aria-label="대표 희귀 장비 ' + esc(e.name) + ' 자세히 보기">' +
+        '<span class="sig-emblem" aria-hidden="true">👑</span>' +
+        '<span class="sig-body">' +
+          '<span class="sig-kicker"><span class="sig-badge">👑 대표 희귀</span><span class="sig-kicker-sub">가장 희귀한 장비 1개</span></span>' +
+          '<span class="sig-name pixel" style="display:block;">' + esc(e.name) + (e.star > 0 ? ' <span class="eq-star">★' + e.star + "</span>" : "") + "</span>" +
+          '<span class="sig-meta" style="display:block;">' + esc(e.slot) + " · <strong>" + esc(e.action) + "</strong></span>" +
+          '<span class="sig-pot" style="display:block;"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</span>" +
+          '<span class="sig-foot">' + (e.badge && e.badge !== "-" ? '<span class="tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span>" : "") + (e.valueNote ? '<span class="sig-value">' + esc(e.valueNote) + "</span>" : "") + "</span>" +
+        "</span></button>";
+    }
+    var others = [];
+    DATA.equips.forEach(function (e, i) { if (i !== sigIdx) others.push({ e: e, i: i }); });
+    others = others.slice(0, 3);
+    if (others.length) {
+      html += '<div class="eq-hl-list">' + others.map(function (o) {
+        var e = o.e;
+        return '<button type="button" class="eq-hl-row" data-open-equip="' + o.i + '">' +
+          '<span class="eq-hl-slot">' + esc(e.slot) + "</span>" +
+          '<span class="eq-hl-name">' + esc(e.name) + (e.star > 0 ? ' <span class="eq-star">★' + e.star + "</span>" : "") + "</span>" +
+          '<span class="eq-hl-act">' + esc(e.action) + "</span>" +
+          "</button>";
+      }).join("") + "</div>";
+    }
+    box.innerHTML = html;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Timeline view
+   * ------------------------------------------------------------------ */
+  function recentPill(label, r) {
+    if (!r) {
+      return '<div class="speed-pill"><div class="sp-label">' + esc(label) + '</div><div class="sp-val">-</div><div class="sp-sub">기록 부족</div></div>';
+    }
+    var lv = r.levelGain;
+    var main = (lv === null || lv === undefined) ? "-" : ((lv >= 0 ? "+" : "") + lv + " Lv");
+    var subText;
+    if (r.combatPowerGain !== null && r.combatPowerGain !== undefined) {
+      subText = "전투력 " + (r.combatPowerGain >= 0 ? "+" : "") + fmtMan(r.combatPowerGain);
+    } else {
+      subText = "경험치 " + (r.expDeltaPct >= 0 ? "+" : "") + Number(r.expDeltaPct).toFixed(2) + "%p";
+    }
+    return '<div class="speed-pill" title="' + esc(fmtDot(r.fromDate) + " 기준 · " + r.daysAgo + "일 전") + '">' +
+      '<div class="sp-label">' + esc(label) + "</div>" +
+      '<div class="sp-val">' + esc(main) + "</div>" +
+      '<div class="sp-sub">' + esc(subText) + "</div></div>";
+  }
+
+  function rangeNotesHtml(gh, hasPts) {
+    var rows = [];
+    function row(ico, text) { return '<div class="tl-note-row"><span class="tl-note-ico" aria-hidden="true">' + ico + "</span><span>" + text + "</span></div>"; }
+    if (!hasPts) {
+      if (growthStatus === "loading") rows.push(row("⏳", "성장 기록 불러오는 중…"));
+      else if (growthStatus === "unsupported") rows.push(row("ℹ️", "지금 연결된 조회 서버는 전체 성장 타임라인 API를 아직 제공하지 않아요(v1). 서버가 업데이트되면 자동으로 표시돼요."));
+      else if (growthStatus === "error") rows.push(row("⚠️", "성장 기록을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요."));
+      else rows.push(row("🌱", "전체 성장 타임라인은 캐릭터를 불러오면 여기에 표시돼요."));
+      return rows.join("");
+    }
+    var n = gh.points.length;
+    if (gh.isFullHistory) {
+      rows.push(row("📅", "표시 범위: <strong>생성일(" + esc(gh.createdAt || "-") + ") ~ 오늘 전 구간</strong> · " + n + "개 시점"));
+    } else {
+      rows.push(row("📅", "표시 범위: <strong>" + esc(gh.historyStartDate || GROWTH_FLOOR_DATE) + " ~ 오늘</strong> (" + n + "개 시점) — NEXON Open API가 2023-12-21 이후 기록만 제공해 생성일(" + esc(gh.createdAt || "-") + ") 전 구간은 표시되지 않아요."));
+    }
+    rows.push(row("🧭", "과거 표본 시점과 오늘 현재 기록을 이은 그래프예요. 점에 마우스를 올리거나 눌러 보면 그날 기록이 보여요."));
+    if (gh.source === "sample") rows.push(row("🧪", "샘플 데이터로 만든 예시 타임라인이에요."));
+    if (growthStatus === "unsupported") rows.push(row("ℹ️", "지금 연결된 조회 서버는 전체 성장 타임라인 API를 아직 제공하지 않아요(v1). 저장된 기록이 없으면 서버 업데이트 후 표시돼요."));
+    if (growthStatus === "error") rows.push(row("⚠️", "최신 성장 기록을 다시 불러오지 못해 저장된 기록을 보여 주고 있어요."));
+    return rows.join("");
+  }
+
+  function renderGrowthView() {
+    var gh = growthHistory;
+    var hasPts = !!(gh && gh.points && gh.points.length);
+    var cpAvailable = hasPts && gh.points.some(function (p) { return p.combatPower !== null && p.combatPower > 0; });
+    if (growthState.metric === "combatPower" && !cpAvailable) growthState.metric = "level";
+    syncGrowthPills(cpAvailable);
+
+    var sub = el("growthSub");
+    var note = el("growthNote");
+    if (sub) {
+      if (!hasPts) sub.textContent = "생성일부터 오늘까지의 전체 성장 타임라인";
+      else if (gh.isFullHistory) sub.textContent = "생성일(" + (gh.createdAt || "-") + ")부터 오늘까지 전 구간";
+      else sub.textContent = "생성 " + (gh.createdAt || "-") + " · API 제공 범위(2023-12-21 이후)만 표시";
+    }
+    if (note) note.textContent = hasPts ? gh.points.length + "개 시점" : "";
+
+    renderTimelineChart("tlChart", { W: 1080, H: 400, pL: 66, pR: 28, pT: 26, pB: 48, fs: 13, compact: false });
+
+    var metricsEl = el("growthMetrics");
+    var speedEl = el("growthSpeed");
+    var notesEl = el("growthNotes");
+
+    if (!hasPts) {
+      if (metricsEl) {
+        metricsEl.innerHTML =
+          '<div class="tl-metric"><div class="tl-metric-label">함께한 기간</div><div class="tl-metric-val pixel accent-orange">-</div><div class="tl-metric-sub">-</div></div>' +
+          '<div class="tl-metric"><div class="tl-metric-label">누적 레벨</div><div class="tl-metric-val pixel accent-mint">-</div><div class="tl-metric-sub">-</div></div>' +
+          '<div class="tl-metric"><div class="tl-metric-label">전투력 성장</div><div class="tl-metric-val pixel">-</div><div class="tl-metric-sub">-</div></div>';
+      }
+      if (speedEl) {
+        speedEl.innerHTML =
+          '<div class="speed-pill"><div class="sp-label">전체 평균</div><div class="sp-val">-</div><div class="sp-sub">기록 대기</div></div>' +
+          recentPill("최근 30일", null) +
+          recentPill("최근 7일", null);
+      }
+    } else {
+      var s = computeGrowthSummary(gh);
+      gh.summary = s;
+      var days = s.daysSinceCreate;
+      var daysMain = (days === null || days === undefined) ? "-" : "D+" + days + "일";
+      var daysSub = gh.createdAt ? "생성 " + fmtDot(gh.createdAt) : "";
+      var lvGain = s.levelGain;
+      var lvMain = (lvGain === null || lvGain === undefined) ? "-" : ((lvGain >= 0 ? "+" : "") + lvGain + " Lv");
+      var lvSub = (s.startLevel !== null && s.startLevel !== undefined && s.currentLevel !== null && s.currentLevel !== undefined)
+        ? "Lv." + s.startLevel + " → Lv." + s.currentLevel : "";
+      var cpMain = "-", cpSub = "전투력 기록 없음";
+      if (s.combatPowerRatio !== null && s.combatPowerRatio !== undefined) {
+        cpMain = "×" + Number(s.combatPowerRatio).toFixed(2) + "배";
+        cpSub = (s.combatPowerGain !== null && s.combatPowerGain !== undefined) ? "+" + fmtMan(s.combatPowerGain) : "";
+      } else if (s.combatPowerGain !== null && s.combatPowerGain !== undefined) {
+        cpMain = (s.combatPowerGain >= 0 ? "+" : "") + fmtMan(s.combatPowerGain);
+        cpSub = "전투력 성장";
+      }
+      var avgVal = "-", avgSub = "";
+      if (s.avgLevelsPerDay !== null && s.avgLevelsPerDay !== undefined) {
+        var av = s.avgLevelsPerDay;
+        avgVal = (Math.abs(av) >= 0.1 ? av.toFixed(2) : av.toFixed(3)) + " Lv/일";
+        avgSub = "주 " + (av * 7).toFixed(2) + " Lv";
+      } else if (s.historySpanDays === 0) {
+        avgVal = "오늘 시작";
+      }
+      if (metricsEl) {
+        metricsEl.innerHTML =
+          '<div class="tl-metric"><div class="tl-metric-label">함께한 기간</div>' +
+            '<div class="tl-metric-val pixel accent-orange">' + esc(daysMain) + "</div>" +
+            '<div class="tl-metric-sub">' + esc(daysSub) + "</div></div>" +
+          '<div class="tl-metric"><div class="tl-metric-label">누적 레벨</div>' +
+            '<div class="tl-metric-val pixel accent-mint">' + esc(lvMain) + "</div>" +
+            '<div class="tl-metric-sub">' + esc(lvSub) + "</div></div>" +
+          '<div class="tl-metric"><div class="tl-metric-label">전투력 성장</div>' +
+            '<div class="tl-metric-val pixel">' + esc(cpMain) + "</div>" +
+            '<div class="tl-metric-sub">' + esc(cpSub) + "</div></div>";
+      }
+      if (speedEl) {
+        speedEl.innerHTML =
+          '<div class="speed-pill"><div class="sp-label">전체 평균</div><div class="sp-val">' + esc(avgVal) + '</div><div class="sp-sub">' + esc(avgSub) + "</div></div>" +
+          recentPill("최근 30일", s.recent30d) +
+          recentPill("최근 7일", s.recent7d);
+      }
+    }
+    if (notesEl) notesEl.innerHTML = rangeNotesHtml(gh, hasPts);
+
+    /* Full chronological record table */
+    var tableWrap = el("growthTableWrap");
+    var tableCount = el("growthTableCount");
+    if (tableWrap) {
+      if (!hasPts) {
+        tableWrap.innerHTML = '<div class="empty-note">표시할 성장 기록이 없어요.</div>';
+        if (tableCount) tableCount.textContent = "0개 시점";
+      } else {
+        var ptsDesc = gh.points.slice().reverse();
+        if (tableCount) tableCount.textContent = ptsDesc.length + "개 시점";
+        tableWrap.innerHTML = '<div class="table-scroll"><table class="data-table"><thead><tr><th>날짜</th><th>레벨</th><th>경험치</th><th>전투력</th><th>비고</th></tr></thead><tbody>' +
+          ptsDesc.map(function (p) {
+            return "<tr" + (p.isCurrent ? ' class="is-today"' : "") + ">" +
+              '<td class="pixel">' + esc(fmtDot(p.date)) + "</td>" +
+              "<td><strong>Lv." + esc(p.level) + "</strong></td>" +
+              "<td>" + esc(p.expPct.toFixed(2)) + "%</td>" +
+              "<td>" + esc(p.combatPower ? fmtCpFull(p.combatPower) : "-") + "</td>" +
+              "<td>" + (p.isCurrent ? '<span class="tag tag-maple">오늘</span>' : '<span class="muted">기록</span>') + "</td>" +
+              "</tr>";
+          }).join("") + "</tbody></table></div>";
+      }
+    }
+
+    /* Daily growth log (DATA.history) — level/exp/combat power only */
+    var logWrap = el("dailyLogWrap");
+    var logCount = el("dailyLogCount");
+    if (logWrap) {
+      if (logCount) logCount.textContent = DATA.history.length + "일 기록";
+      if (!DATA.history.length) {
+        logWrap.innerHTML = '<div class="empty-note">성장 기록이 아직 없어요. 캐릭터 정보를 입력하거나 JSON 백업을 가져와 보세요.</div>';
+      } else {
+        logWrap.innerHTML = '<div class="table-scroll"><table class="data-table"><thead><tr><th>날짜</th><th>레벨 · 경험치</th><th>전투력</th><th>어제 대비</th></tr></thead><tbody>' +
+          DATA.history.map(function (h, idx) {
+            var prev = DATA.history[idx + 1];
+            var cpDiff = prev
+              ? ((h.bossCp - prev.bossCp >= 0 ? "+" : "") + (h.bossCp - prev.bossCp).toLocaleString() + "만")
+              : "기준일";
+            return "<tr" + (idx === 0 ? ' class="is-today"' : "") + ">" +
+              '<td class="pixel">' + esc(h.date) + "</td>" +
+              '<td><span class="tag ' + (idx === 0 ? "tag-maple" : "tag-sky") + '">' + esc(h.lv) + " " + h.exp.toFixed(3) + "%</span></td>" +
+              "<td>" + h.bossCp.toLocaleString() + "만</td>" +
+              "<td>" + esc(cpDiff) + "</td>" +
+              "</tr>";
+          }).join("") + "</tbody></table></div>";
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Bosses view — battle scenes + cards + tier filter
+   * ------------------------------------------------------------------ */
+  function renderBattleScene(boss) {
+    var pct = boss.pct;
+    var imgHref = esc(bossImgUrl(boss.img || ""));
+    var bossName = esc(boss.name);
+    var heroName = DATA.character.name && DATA.character.name !== "캐릭터 미설정" ? DATA.character.name : "주황버섯";
+    var ground = '<line x1="16" y1="62" x2="284" y2="62" stroke="#454a73" stroke-width="2" stroke-linecap="round"/>';
+    function bossClip(id, cx, cy, r) {
+      return '<defs><clipPath id="' + id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></clipPath></defs>';
+    }
+
+    // Tier 1: 95~140% (Evenly matched clash)
+    if (pct >= 95 && pct <= 140) {
+      var cid = "c_" + Math.random().toString(36).slice(2, 8);
+      return {
+        tierClass: "tier-even",
+        label: "박빙의 승부! 치열하게 격돌 중",
+        badge: "95~140%",
+        svg:
+          '<svg class="battle-svg" viewBox="0 0 300 72" aria-label="' + bossName + '와 비등하게 싸우는 모습">' +
+          bossClip(cid, 224, 34, 24) +
+          ground +
+          '<g transform="translate(80,0)">' +
+          '<ellipse cx="0" cy="62" rx="20" ry="3.8" fill="rgba(0,0,0,0.4)"/>' +
+          '<g transform="scale(-1,1)">' +
+          '<image href="' + MUSHROOM_IMG + '" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
+          "</g></g>" +
+          '<g class="anim-clash" transform="translate(152,33)">' +
+          '<polygon points="0,-16 4,-5 15,-8 6,0 14,9 3,5 0,16 -4,5 -15,8 -6,0 -14,-9 -3,-5" fill="#ffc857"/>' +
+          '<circle cx="0" cy="0" r="5" fill="#fff"/>' +
+          "</g>" +
+          "<g>" +
+          '<ellipse cx="224" cy="62" rx="22" ry="4" fill="rgba(0,0,0,0.45)"/>' +
+          '<image href="' + imgHref + '" x="196" y="6" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>' +
+          '<path d="M196,28 L178,24 L188,34 L177,40 L195,41 Z" fill="#d6bcfa" opacity="0.88"/>' +
+          "</g></svg>"
+      };
+    }
+
+    // Tier 2: 141~200% (Hero slightly winning + boss sweating)
+    if (pct >= 141 && pct <= 200) {
+      return {
+        tierClass: "tier-edge",
+        label: heroName + " 우세! 보스 땀 삐질",
+        badge: "141~200%",
+        svg:
+          '<svg class="battle-svg" viewBox="0 0 300 72" aria-label="' + bossName + '에게 조금 우세하며 보스가 땀을 흘리는 모습">' +
+          ground +
+          '<g transform="translate(88,0)">' +
+          '<ellipse cx="0" cy="62" rx="20" ry="3.8" fill="rgba(0,0,0,0.4)"/>' +
+          '<g transform="scale(-1,1)">' +
+          '<image href="' + MUSHROOM_IMG + '" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
+          "</g></g>" +
+          '<g class="anim-arrow">' +
+          '<line x1="126" y1="33" x2="156" y2="33" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<polygon points="156,28 164,33 156,38" fill="#ffc857"/>' +
+          '<line x1="118" y1="33" x2="124" y2="33" stroke="#ff8a3d" stroke-width="2" stroke-dasharray="3 3"/>' +
+          "</g>" +
+          '<g transform="translate(2,2) rotate(5,226,58)">' +
+          '<ellipse cx="226" cy="60" rx="22" ry="4" fill="rgba(0,0,0,0.45)"/>' +
+          '<image href="' + imgHref + '" x="198" y="4" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>' +
+          '<path class="anim-sweat" d="M250,14 Q256,22 250,27 Q244,22 250,14 Z" fill="#6cb8ff"/>' +
+          '<path class="anim-sweat" style="animation-delay:0.55s" d="M198,17 Q202,23 198,27 Q194,23 198,17 Z" fill="#6cb8ff"/>' +
+          "</g></svg>"
+      };
+    }
+
+    // Tier 3: >200% (Hero easily winning / boss knocked down + crown + white flag)
+    if (pct > 200) {
+      return {
+        tierClass: "tier-win",
+        label: "압도적 완승! 가볍게 제압",
+        badge: "200%+",
+        svg:
+          '<svg class="battle-svg" viewBox="0 0 300 72" aria-label="' + bossName + '에게 가볍게 승리한 모습">' +
+          ground +
+          '<g class="anim-crown" fill="#ffc857">' +
+          '<path d="M56,14 L58,19 L63,20 L58,22 L56,27 L54,22 L49,20 L54,19 Z"/>' +
+          '<path d="M132,12 L133.5,16 L138,17 L133.5,18.5 L132,23 L130.5,18.5 L126,17 L130.5,16 Z" fill="#4be3a1"/>' +
+          "</g>" +
+          '<g transform="translate(94,0)">' +
+          '<ellipse cx="0" cy="62" rx="20" ry="3.8" fill="rgba(0,0,0,0.4)"/>' +
+          '<path class="anim-crown" d="M-9,15 L-5,7 L0,12 L5,7 L9,15 Z" fill="#ffc857" stroke="#f59e0b" stroke-width="1"/>' +
+          '<g transform="scale(-1,1)">' +
+          '<image href="' + MUSHROOM_IMG + '" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
+          "</g></g>" +
+          "<g>" +
+          '<ellipse cx="222" cy="62" rx="28" ry="4" fill="rgba(0,0,0,0.4)"/>' +
+          '<g class="anim-flag" transform="translate(216,30)">' +
+          '<line x1="0" y1="8" x2="0" y2="-18" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>' +
+          '<polygon points="0,-18 18,-13 0,-7" fill="#ffffff"/>' +
+          "</g>" +
+          '<g transform="translate(222,42) rotate(-72)" opacity="0.88">' +
+          '<image href="' + imgHref + '" x="-26" y="-26" width="52" height="52" preserveAspectRatio="xMidYMid meet"/>' +
+          "</g>" +
+          '<text x="242" y="26" fill="#ffc857" font-size="11" font-weight="700">✦</text>' +
+          '<text x="190" y="34" fill="#ffc857" font-size="9" font-weight="700">✦</text>' +
+          "</g></svg>"
+      };
+    }
+
+    return { tierClass: "", label: "도전 준비 중", badge: "<95%", svg: "" };
+  }
+
+  function bossTierKey(pct) {
+    if (pct > 200) return "win";
+    if (pct >= 141) return "edge";
+    if (pct >= 95) return "even";
+    return "low";
+  }
+
+  var BOSS_TIER_LABEL = { win: "완승 구간", edge: "우세 구간", even: "박빙 구간", low: "도전 준비" };
+
+  function bossCardHtml(b, barColor) {
+    var diff = (b.pct - b.prev).toFixed(1);
+    var sign = b.pct >= b.prev ? "+" : "";
+    var width = clamp((b.pct / 400) * 100, 0, 100).toFixed(1);
+    var scene = renderBattleScene(b);
+    var arena = scene.svg
+      ? '<div class="battle-arena ' + scene.tierClass + '">' + scene.svg +
+        '<div class="battle-caption"><strong>' + esc(scene.label) + "</strong><span>" + esc(scene.badge) + "</span></div></div>"
+      : '<div class="battle-arena tier-none">' + esc(scene.label) + " · " + esc(scene.badge) + "</div>";
+    return '<article class="boss-card">' +
+      '<div class="boss-top">' +
+        '<div class="boss-name-wrap"><span class="boss-name">' + esc(b.name) + "</span>" +
+        (b.badge ? '<span class="tag ' + esc(b.tone) + '">' + esc(b.badge) + "</span>" : "") + "</div>" +
+        '<span class="boss-pct pixel">' + b.pct.toFixed(1) + "%</span>" +
+      "</div>" +
+      arena +
+      '<div class="boss-bar">' +
+        '<div class="boss-fill" style="width:' + width + "%;background:" + barColor + '"></div>' +
+        '<span class="mark-150"></span><span class="mark-350"></span>' +
+      "</div>" +
+      '<div class="boss-status-line"><strong>' + esc(b.status) + '</strong><span class="tag ' + esc(b.tone) + '">' + esc(BOSS_TIER_LABEL[bossTierKey(b.pct)]) + "</span></div>" +
+      '<div class="boss-diff">어제 ' + b.prev.toFixed(1) + "% → 오늘 " + b.pct.toFixed(1) + "% (" + sign + diff + "%p)</div>" +
+      '<div class="boss-note">' + esc(b.note) + "</div>" +
+      "</article>";
+  }
+
+  function renderBossesView() {
+    document.querySelectorAll("#bossTierFilters .pill").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-btier") === state.bossTier);
+    });
+    var grid = el("bossGrid");
+    if (!grid) return;
+    var total = DATA.bosses.active.length + DATA.bosses.graduated.length + DATA.bosses.next.length;
+    if (!total) {
+      grid.innerHTML = '<div class="empty-card"><strong>보스 배율 기록이 아직 없어요</strong><span>캐릭터·스펙 설정에서 JSON을 가져오거나 샘플 데이터를 불러와 보세요.</span></div>';
+      return;
+    }
+    var groups = [
+      { key: "active", label: "150% ~ 350% 주력 공략 구간", bar: "linear-gradient(90deg, #ff7a3d, #ffc857)" },
+      { key: "graduated", label: "350% 이상 졸업 보스", bar: "linear-gradient(90deg, #4be3a1, #6cb8ff)" },
+      { key: "next", label: "95% ~ 140% 박빙 도전 구간", bar: "linear-gradient(90deg, #8b95c9, #6cb8ff)" }
+    ];
+    var html = "";
+    groups.forEach(function (g) {
+      var items = (DATA.bosses[g.key] || []).filter(function (b) {
+        return state.bossTier === "all" || bossTierKey(b.pct) === state.bossTier;
+      });
+      if (!items.length) return;
+      html += '<div class="boss-group">' +
+        '<div class="boss-group-head"><span class="boss-group-label">' + esc(g.label) + '</span><span class="boss-group-count">' + items.length + "종</span></div>" +
+        '<div class="boss-grid">' + items.map(function (b) { return bossCardHtml(b, g.bar); }).join("") + "</div>" +
+        "</div>";
+    });
+    if (!html) html = '<div class="empty-card"><strong>이 구간에 해당하는 보스가 없어요</strong><span>다른 배율 구간 필터를 눌러 보세요.</span></div>';
+    grid.innerHTML = html;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Equips view — wide table + detail drawer (one golden signature row)
+   * ------------------------------------------------------------------ */
+  function renderEquipsView() {
+    var boxes = el("eqSummaryView");
+    if (boxes) boxes.innerHTML = eqSummaryHtml();
+    document.querySelectorAll("#eqFilters .pill").forEach(function (p) {
+      p.classList.toggle("active", (p.getAttribute("data-filter") || "all") === state.equipFilter);
+    });
+    var tbody = el("equipTbody");
+    if (!tbody) return;
+    var sigIdx = pickRarestEquip(DATA.equips);
+    var items = [];
+    DATA.equips.forEach(function (e, i) {
+      if (state.equipFilter === "all" || e.tags.indexOf(state.equipFilter) >= 0) items.push({ e: e, i: i });
+    });
+    var countEl = el("equipCount");
+    if (countEl) countEl.textContent = items.length + " / " + DATA.equips.length + "개 장비";
+    if (!DATA.equips.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">장착 장비 분석 데이터가 아직 없어요.</td></tr>';
+      return;
+    }
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">이 조건에 해당하는 장비가 없어요.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = items.map(function (o) {
+      var e = o.e;
+      var sig = o.i === sigIdx;
+      var starHtml = e.star > 0 ? '<span class="eq-star">★' + e.star + "</span>" : '<span class="eq-star none">—</span>';
+      var cats = e.tags.map(function (t) {
+        return '<span class="eq-cat eq-cat-' + t + '">' + esc(EQUIP_TAG_LABEL[t]) + "</span>";
+      }).join(" ");
+      var badge = (e.badge && e.badge !== "-") ? '<span class="tag ' + esc(e.tone) + ' eq-pct">' + esc(e.badge) + "</span>" : "";
+      return '<tr class="eq-row' + (sig ? " is-signature" : "") + '" tabindex="0" data-eq-idx="' + o.i + '" aria-label="' + esc(e.name) + ' 상세 보기">' +
+        '<td class="col-slot">' + esc(e.slot || "-") + "</td>" +
+        '<td class="col-name"><div class="eq-name-wrap"><span class="eq-name">' + esc(e.name) + "</span>" + (sig ? '<span class="sig-badge">👑 대표 희귀</span>' : "") + badge + "</div></td>" +
+        '<td class="col-star">' + starHtml + "</td>" +
+        '<td class="col-pot"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</td>" +
+        '<td class="col-adi"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + "]</span> " + esc(e.adiText) + "</td>" +
+        '<td class="col-tags">' + (cats || '<span class="eq-cat">-</span>') + "</td>" +
+        '<td class="col-act">' + esc(e.action) + "</td>" +
+        "</tr>";
+    }).join("");
+  }
+
+  function fillEquipDrawer(idx) {
+    var e = DATA.equips[idx];
+    if (!e) return;
+    var sigIdx = pickRarestEquip(DATA.equips);
+    var sig = idx === sigIdx;
+    var drawer = el("eqDrawer");
+    var body = el("eqDrawerBody");
+    if (!body) return;
+    drawer.classList.toggle("is-signature", sig);
+    var tags = e.tags.map(function (t) {
+      return '<span class="eq-cat eq-cat-' + t + '">' + esc(EQUIP_TAG_LABEL[t]) + "</span>";
+    }).join(" ");
+    body.innerHTML =
+      '<div class="drawer-top">' +
+        '<span class="drawer-slot">' + esc(e.slot || "장비") + "</span>" +
+        (sig ? '<span class="sig-badge">👑 대표 희귀</span>' : "") +
+        (e.badge && e.badge !== "-" ? '<span class="tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span>" : "") +
+      "</div>" +
+      '<h2 class="drawer-title pixel" id="eqDrawerTitle">' + esc(e.name) + "</h2>" +
+      '<div class="drawer-stars">' +
+        (e.star > 0 ? '<span class="eq-star big">★ ' + e.star + "성</span>" : '<span class="eq-star none big">스타포스 없음</span>') +
+        '<span class="drawer-action">추천: <strong>' + esc(e.action) + "</strong></span>" +
+      "</div>" +
+      (sig ? '<div class="drawer-gold-note">이 캐릭터의 장착 장비 중 <strong>가장 희귀한 1개</strong>로 뽑힌 대표 장비예요.</div>' : "") +
+      '<div class="drawer-block"><div class="drawer-label">윗잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</div></div>" +
+      '<div class="drawer-block"><div class="drawer-label">에디셔널 잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + "]</span> " + esc(e.adiText) + "</div></div>" +
+      '<div class="drawer-block"><div class="drawer-label">강화 · 교체 가이드</div><div class="drawer-advice">' + (safeRichText(e.advice) || "등록된 가이드가 아직 없어요.") + "</div></div>" +
+      (e.valueNote ? '<div class="drawer-value">' + esc(e.valueNote) + "</div>" : "") +
+      (tags ? '<div class="drawer-tags">' + tags + "</div>" : "") +
+      '<div class="drawer-foot">※ 상위 %는 잠재 기댓값(현재 옵션 이상 뜰 독립시행 누계 확률) 기준이에요.</div>';
+  }
+
+  function openEquipDrawer(idx) {
+    if (!DATA.equips[idx]) return;
+    equipDrawerIdx = idx;
+    fillEquipDrawer(idx);
+    var bd = el("eqDrawerBackdrop");
+    bd.hidden = false;
+    document.body.classList.add("drawer-open");
+    window.requestAnimationFrame(function () { bd.classList.add("open"); });
+    var closeBtn = el("eqDrawerClose");
+    if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+
+  function closeEquipDrawer() {
+    var bd = el("eqDrawerBackdrop");
+    if (!bd || bd.hidden) return;
+    bd.classList.remove("open");
+    document.body.classList.remove("drawer-open");
+    equipDrawerIdx = -1;
+    window.setTimeout(function () {
+      if (!bd.classList.contains("open")) bd.hidden = true;
+    }, 200);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Views
+   * ------------------------------------------------------------------ */
+  var VIEWS = ["overview", "timeline", "bosses", "equips"];
+
+  function setView(view) {
+    if (VIEWS.indexOf(view) < 0) view = "overview";
+    state.view = view;
+    document.querySelectorAll(".nav-item").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-view") === view);
+    });
+    VIEWS.forEach(function (v) {
+      var panel = el("view-" + v);
+      if (panel) panel.hidden = (v !== view);
+    });
+    if (view === "overview") { renderOverviewTimeline(); renderChart(); }
+    else if (view === "timeline") { renderGrowthView(); }
+    else if (view === "bosses") { renderBossesView(); }
+    else if (view === "equips") { renderEquipsView(); }
+  }
+
+  function renderAll() {
+    computeHistoryIndex();
+    renderHero();
+    renderStats();
+    renderOverviewTimeline();
+    renderChart();
+    renderBossPreview();
+    renderEquipHighlights();
+    renderBossesView();
+    renderEquipsView();
+    renderGrowthView();
+    if (equipDrawerIdx >= 0) {
+      var bd = el("eqDrawerBackdrop");
+      if (bd && !bd.hidden) {
+        if (DATA.equips[equipDrawerIdx]) fillEquipDrawer(equipDrawerIdx);
+        else closeEquipDrawer();
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Modals, toast
+   * ------------------------------------------------------------------ */
+  var toastTimer = null;
+
+  function toast(msg) {
+    var t = el("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    t.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      t.classList.remove("show");
+      window.setTimeout(function () { t.hidden = true; }, 220);
+    }, 2400);
+  }
+
+  function openModal(modal) {
+    if (!modal) return;
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+    window.setTimeout(function () {
+      var focusable = modal.querySelector("button, a, input, textarea");
+      if (focusable) { try { focusable.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }, 40);
+  }
+
+  function closeModal(modal) {
+    if (!modal) return;
+    modal.hidden = true;
+    if (!document.querySelector(".modal-backdrop:not([hidden])")) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  function setImportStatus(msg, isError) {
+    var box = el("importStatus");
+    if (!box) return;
+    box.textContent = msg || "";
+    box.classList.toggle("error", !!isError);
+    box.classList.toggle("ok", !isError && !!msg);
+  }
+
+  function fillSettingsForm() {
+    var c = DATA.character;
+    el("fName").value = c.name === "캐릭터 미설정" ? "" : c.name;
+    el("fServer").value = c.server === "서버 미설정" ? "" : c.server;
+    el("fJob").value = c.job === "직업 미설정" ? "" : c.job;
+    el("fGuild").value = c.guild === "-" ? "" : c.guild;
+    el("fLevel").value = c.level > 0 ? String(c.level) : "";
+    el("fExpPct").value = String(c.expPct);
+    el("fExpDelta").value = String(c.expDeltaPctp);
+    el("fUpdatedDate").value = c.updatedDate;
+    el("fTodayGain").value = c.expTodayGain === "-" ? "" : c.expTodayGain;
+    el("fLevelEta").value = c.levelUpEta;
+  }
+
+  function openSettings(focusBackup) {
+    fillSettingsForm();
+    refreshApiUi();
+    setImportStatus("", false);
+    openModal(el("settingsModal"));
+    if (focusBackup) {
+      window.setTimeout(function () {
+        var sec = el("backupSection");
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });
+      }, 60);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Optional live lookup (default public proxy server, custom override allowed)
+   * ------------------------------------------------------------------ */
+  var liveLookupBusy = false;
+  var searchBusy = false;
+  var refreshBusy = false;
+  var hasStoredCharacter = false;
+
+  function getSavedApiServer() {
+    var v = "";
+    try { v = String(localStorage.getItem(API_SERVER_KEY) || "").trim(); } catch (e) { v = ""; }
+    return v && v !== DEFAULT_API_BASE_URL ? v : "";
+  }
+
+  function getApiServer() {
+    return getSavedApiServer() || DEFAULT_API_BASE_URL;
+  }
+
+  function setApiServer(v) {
+    try {
+      var saved = String(v || "").trim();
+      if (saved && saved !== DEFAULT_API_BASE_URL) localStorage.setItem(API_SERVER_KEY, saved);
+      else localStorage.removeItem(API_SERVER_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  function cleanServerUrl(raw) {
+    var s = String(raw === null || raw === undefined ? "" : raw).trim();
+    if (!s) return "";
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s)) s = "https://" + s;
+    var u;
+    try { u = new URL(s); } catch (e) { return null; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    var path = u.pathname.replace(/\/+$/, "");
+    if (/\/api\/character$/i.test(path)) path = path.slice(0, -"/api/character".length);
+    return (u.origin + path).replace(/\/+$/, "");
+  }
+
+  function setApiStatus(msg, kind) {
+    var box = el("apiStatus");
+    if (!box) return;
+    box.textContent = msg || "";
+    box.classList.toggle("error", kind === "error");
+    box.classList.toggle("ok", kind === "ok");
+  }
+
+  function refreshApiUi() {
+    var input = el("fApiServer");
+    var saved = getSavedApiServer();
+    if (input) input.value = saved || DEFAULT_API_BASE_URL;
+    if (saved) {
+      setApiStatus("조회 서버: " + saved + " — 닉네임을 확인한 뒤 '닉네임으로 불러오기'를 누르면 실시간으로 불러와요.", "ok");
+    } else {
+      setApiStatus(API_DEFAULT_NOTE, "ok");
+    }
+  }
+
+  function saveApiServerFromForm() {
+    var input = el("fApiServer");
+    var server = cleanServerUrl(input.value);
+    if (server === null) {
+      setApiStatus("조회 서버 주소 형식이 올바르지 않아요. 예: https://내-프록시.workers.dev", "error");
+      input.focus();
+      return;
+    }
+    if (!server) server = DEFAULT_API_BASE_URL;
+    setApiServer(server);
+    input.value = server;
+    if (server === DEFAULT_API_BASE_URL) {
+      setApiStatus(API_DEFAULT_NOTE, "ok");
+      toast("기본 조회 서버를 사용해요");
+    } else {
+      setApiStatus("조회 서버 주소를 저장했어요: " + server, "ok");
+      toast("조회 서버 주소를 저장했어요");
+    }
+  }
+
+  function resetApiServerToDefault() {
+    setApiServer("");
+    var input = el("fApiServer");
+    if (input) input.value = DEFAULT_API_BASE_URL;
+    setApiStatus(API_DEFAULT_NOTE, "ok");
+    toast("기본 조회 서버로 되돌렸어요");
+  }
+
+  function applyLivePayload(payload) {
+    var src = payload;
+    if (src && typeof src === "object" && !src.character && src.data && typeof src.data === "object") src = src.data;
+    if (!src || typeof src !== "object" || !src.character || typeof src.character !== "object") {
+      throw new Error("조회 서버 응답에 캐릭터 정보가 없어요. 서버 주소가 메생이 API 프록시인지 확인해 주세요.");
+    }
+    var srcName = typeof src.character.name === "string" ? src.character.name.trim() : "";
+    // Keep the user's own highlights/bosses/growth history only when refreshing the same saved character.
+    var sameCharacter = source === "user" && !!srcName && srcName === DATA.character.name;
+    var next = normalizeInput({
+      character: src.character,
+      stats: src.stats || [],
+      highlights: sameCharacter ? DATA.highlights : [],
+      bosses: sameCharacter ? DATA.bosses : { active: [], graduated: [], next: [] },
+      equips: src.equips || [],
+      history: sameCharacter ? DATA.history : []
+    }, true);
+    var c = next.character;
+    var row = null;
+    next.history.forEach(function (r) { if (r.date === c.updatedDate) row = r; });
+    if (row) {
+      row.lv = c.level > 0 ? "Lv." + c.level : "Lv.-";
+      row.exp = c.expPct;
+    } else {
+      next.history = normHistory(next.history.concat([
+        { date: c.updatedDate, lv: c.level > 0 ? "Lv." + c.level : "Lv.-", exp: c.expPct, bossCp: 0, scouter: 0, hexa: 0, dps: 0 }
+      ]));
+    }
+    DATA = next;
+    source = "user";
+    persist();
+    hasStoredCharacter = hasCharacterData(DATA);
+    if (growthHistory && growthHistory.name !== DATA.character.name) {
+      growthHistory = null;
+      growthStatus = "idle";
+      saveStoredGrowth();
+    }
+    renderAll();
+    fillSettingsForm();
+  }
+
+  /* Background fetch of GET <server>/api/growth-history?name=<nickname>.
+   * Never blocks the dashboard; v1 Workers (404 not_found) are handled calmly as "unsupported". */
+  function startGrowthFetch(server, name) {
+    if (!server || !name) return;
+    growthStatus = "loading";
+    renderOverviewTimeline();
+    renderGrowthView();
+    renderHero();
+    renderStats();
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 30000) : null;
+    function clearTimer() { if (timer) window.clearTimeout(timer); }
+    fetch(server + "/api/growth-history?name=" + encodeURIComponent(name), {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (res.status === 404 && (!data || data.error === "not_found")) {
+          var u = new Error("unsupported");
+          u.kind = "unsupported";
+          throw u;
+        }
+        if (!res.ok || !data || data.ok === false) {
+          var e2 = new Error((data && data.message) || ("HTTP " + res.status));
+          e2.kind = "error";
+          throw e2;
+        }
+        return data;
+      });
+    }).then(function (data) {
+      clearTimer();
+      if (DATA.character.name !== name) return; // 응답 도착 전 다른 캐릭터로 바뀌면 무시
+      var gh = normGrowthHistory(data);
+      if (!gh || !gh.points.length) { throw { kind: "error" }; }
+      gh.name = gh.name || name;
+      gh.source = "live";
+      gh.summary = computeGrowthSummary(gh);
+      growthHistory = gh;
+      growthStatus = "ready";
+      saveStoredGrowth();
+      renderAll();
+    }).catch(function (err) {
+      clearTimer();
+      if (DATA.character.name !== name) return;
+      if (growthHistory && growthHistory.points && growthHistory.points.length) {
+        growthStatus = "ready"; // 이미 보고 있던 타임라인이 있으면 그대로 유지
+        renderAll();
+        return;
+      }
+      growthStatus = (err && err.kind === "unsupported") ? "unsupported" : "error";
+      renderOverviewTimeline();
+      renderGrowthView();
+      renderHero();
+      renderStats();
+    });
+  }
+
+  /* Shared fetch for GET <server>/api/character?name=<nickname>. */
+  function requestLiveCharacter(server, name) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 20000) : null;
+    function clearTimer() { if (timer) window.clearTimeout(timer); }
+    return fetch(server + "/api/character?name=" + encodeURIComponent(name), {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!res.ok) {
+          var detail = data && (data.message || (data.error && (data.error.message || data.error.name)))
+            ? (data.message || data.error.message || data.error.name)
+            : ("HTTP " + res.status);
+          var httpErr = new Error(detail);
+          httpErr.kind = "http";
+          httpErr.status = res.status;
+          httpErr.detail = detail;
+          httpErr.code = data && typeof data.error === "string" ? data.error : "";
+          throw httpErr;
+        }
+        if (!data) {
+          var parseErr = new Error("조회 서버 응답을 읽지 못했어요 (JSON 응답이 아님).");
+          parseErr.kind = "parse";
+          throw parseErr;
+        }
+        if (data.ok === false) {
+          var serverErr = new Error(data.message || (data.error && (data.error.message || data.error.name)) || "알 수 없는 오류");
+          serverErr.kind = "server";
+          serverErr.code = typeof data.error === "string" ? data.error : ((data.error && data.error.name) || "");
+          throw serverErr;
+        }
+        return data;
+      });
+    }).catch(function (err) {
+      if (err && err.kind) throw err;
+      if (err && err.name === "AbortError") {
+        var t = new Error("조회 서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.");
+        t.kind = "timeout";
+        throw t;
+      }
+      if (err && (err.name === "TypeError" || /Failed to fetch|NetworkError|Load failed/i.test(String(err.message || "")))) {
+        var n = new Error("조회 서버에 연결하지 못했어요. 서버 주소와 인터넷 연결을 확인해 주세요.");
+        n.kind = "network";
+        throw n;
+      }
+      var u = new Error(err && err.message ? err.message : "조회에 실패했어요.");
+      u.kind = "unknown";
+      throw u;
+    }).then(function (data) {
+      clearTimer();
+      return data;
+    }, function (err) {
+      clearTimer();
+      throw err;
+    });
+  }
+
+  function liveErrorMessage(err) {
+    if (!err) return "조회에 실패했어요.";
+    if (err.kind === "timeout") return "조회 서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.";
+    if (err.kind === "network") return "조회 서버에 연결하지 못했어요. 서버 주소와 인터넷 연결을 확인해 주세요.";
+    if (err.kind === "http") return "조회 서버가 오류를 반환했어요 (" + err.status + "): " + err.detail;
+    if (err.kind === "server") return "조회 서버: " + err.message;
+    if (err.kind === "parse") return "조회 서버 응답을 읽지 못했어요 (JSON 응답이 아님).";
+    return err.message || "조회에 실패했어요.";
+  }
+
+  function liveLookup() {
+    if (liveLookupBusy) return;
+    var inputServer = el("fApiServer");
+    var server = cleanServerUrl(inputServer.value);
+    if (server === null) {
+      setApiStatus("조회 서버 주소 형식이 올바르지 않아요. 예: https://내-프록시.workers.dev", "error");
+      inputServer.focus();
+      return;
+    }
+    if (!server) server = DEFAULT_API_BASE_URL;
+    setApiServer(server);
+    inputServer.value = server;
+    var name = el("fName").value.trim();
+    if (!name) {
+      setApiStatus("불러올 캐릭터 닉네임을 '캐릭터 닉네임' 칸에 먼저 입력해 주세요.", "error");
+      el("fName").focus();
+      return;
+    }
+    liveLookupBusy = true;
+    var btn = el("liveFetchBtn");
+    if (btn) btn.disabled = true;
+    setApiStatus("'" + name + "' 캐릭터 정보를 불러오는 중…", "");
+    requestLiveCharacter(server, name).then(function (data) {
+      applyLivePayload(data);
+      var c = DATA.character;
+      setApiStatus("불러오기 완료! " + c.name + " · Lv." + c.level + " · " + c.server + " · " + c.job + " (장비 " + DATA.equips.length + "개)", "ok");
+      toast("실시간 조회로 캐릭터 정보를 불러왔어요");
+      startGrowthFetch(server, c.name);
+    }).catch(function (err) {
+      setApiStatus(liveErrorMessage(err), "error");
+    }).then(function () {
+      liveLookupBusy = false;
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  First-run start screen + sidebar quick search
+   * ------------------------------------------------------------------ */
+  function hasCharacterData(data) {
+    return !!(data && data.character && data.character.name && data.character.name !== "캐릭터 미설정");
+  }
+
+  function setStartStatus(msg, kind) {
+    var box = el("startStatus");
+    if (!box) return;
+    box.textContent = msg || "";
+    box.classList.toggle("error", kind === "error");
+    box.classList.toggle("ok", kind === "ok");
+  }
+
+  function setSideSearchStatus(msg, kind) {
+    var box = el("sideSearchStatus");
+    if (!box) return;
+    box.textContent = msg || "";
+    box.classList.toggle("error", kind === "error");
+    box.classList.toggle("ok", kind === "ok");
+  }
+
+  function setSearchBusy(busy) {
+    searchBusy = busy;
+    var startBtn = el("startSubmitBtn");
+    var startLabel = el("startSubmitLabel");
+    var sideBtn = el("sideSearchBtn");
+    if (startBtn) { startBtn.disabled = busy; startBtn.classList.toggle("is-loading", busy); }
+    if (startLabel) startLabel.textContent = busy ? "불러오는 중…" : "불러오기";
+    if (sideBtn) sideBtn.disabled = busy;
+    var sampleBtn = el("startSampleBtn");
+    if (sampleBtn) sampleBtn.disabled = busy;
+  }
+
+  function showStartScreen() {
+    var screen = el("startScreen");
+    var shell = el("appShell");
+    if (shell) shell.hidden = true;
+    if (screen) screen.hidden = false;
+    document.body.classList.add("is-start");
+    var back = el("startBackBtn");
+    if (back) back.hidden = !hasStoredCharacter;
+    var input = el("startName");
+    if (input) {
+      input.value = "";
+      try { input.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+    setStartStatus("", "");
+    window.scrollTo(0, 0);
+  }
+
+  function showAppShell() {
+    var screen = el("startScreen");
+    var shell = el("appShell");
+    if (screen) screen.hidden = true;
+    if (shell) shell.hidden = false;
+    document.body.classList.remove("is-start");
+    setView(state.view || "overview");
+    window.scrollTo(0, 0);
+  }
+
+  function searchErrorMessage(err) {
+    if (!err) return "조회에 실패했어요. 잠시 후 다시 시도해 주세요.";
+    if (err.kind === "timeout") return "조회 서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.";
+    if (err.kind === "network") return "조회 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+    if (err.kind === "http") {
+      if (err.status === 404) return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
+      if (err.status === 400) return err.detail || "닉네임을 1~24자로 입력해 주세요.";
+      if (err.status === 429) return "조회 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.";
+      if (err.code === "missing_api_key" || err.status === 500) return "조회 서버 설정에 문제가 있어요. 잠시 후 다시 시도해 주세요.";
+      return "조회 중 문제가 생겼어요 (" + err.status + "). 잠시 후 다시 시도해 주세요.";
+    }
+    if (err.kind === "server") {
+      if (err.code === "character_not_found") return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
+      if (err.code === "invalid_name") return err.message || "닉네임을 1~24자로 입력해 주세요.";
+      return "조회에 실패했어요: " + err.message;
+    }
+    if (err.kind === "parse") return "조회 서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
+    return err.message || "조회에 실패했어요. 잠시 후 다시 시도해 주세요.";
+  }
+
+  function startCharacterSearch() {
+    if (searchBusy) return;
+    var input = el("startName");
+    var name = input ? input.value.trim().replace(/\s+/g, " ") : "";
+    if (!name) {
+      setStartStatus("캐릭터 닉네임을 입력해 주세요.", "error");
+      if (input) input.focus();
+      return;
+    }
+    if (name.length > 24) name = name.slice(0, 24);
+    setSearchBusy(true);
+    setStartStatus("'" + name + "' 캐릭터 정보를 불러오는 중…", "");
+    requestLiveCharacter(getApiServer(), name).then(function (data) {
+      applyLivePayload(data);
+      var c = DATA.character;
+      setStartStatus("불러오기 완료! " + c.name + " · Lv." + c.level + " · " + c.server, "ok");
+      setSearchBusy(false);
+      state.view = "overview";
+      showAppShell();
+      toast(c.name + " 캐릭터를 불러왔어요");
+      startGrowthFetch(getApiServer(), c.name);
+    }).catch(function (err) {
+      setSearchBusy(false);
+      setStartStatus(searchErrorMessage(err), "error");
+    });
+  }
+
+  function sideCharacterSearch() {
+    if (searchBusy) return;
+    var input = el("sideSearchInput");
+    var name = input ? input.value.trim().replace(/\s+/g, " ") : "";
+    if (!name) {
+      setSideSearchStatus("캐릭터 닉네임을 입력해 주세요.", "error");
+      if (input) input.focus();
+      return;
+    }
+    if (name.length > 24) name = name.slice(0, 24);
+    setSearchBusy(true);
+    setSideSearchStatus("'" + name + "' 불러오는 중…", "");
+    requestLiveCharacter(getApiServer(), name).then(function (data) {
+      applyLivePayload(data);
+      var c = DATA.character;
+      setSearchBusy(false);
+      setSideSearchStatus("불러오기 완료! " + c.name + " · Lv." + c.level, "ok");
+      if (input) input.value = "";
+      state.view = "overview";
+      showAppShell();
+      toast(c.name + " 캐릭터를 불러왔어요");
+      startGrowthFetch(getApiServer(), c.name);
+    }).catch(function (err) {
+      setSearchBusy(false);
+      setSideSearchStatus(searchErrorMessage(err), "error");
+    });
+  }
+
+  function refreshCurrent() {
+    if (refreshBusy) return;
+    if (source === "sample" || !hasCharacterData(DATA)) {
+      renderAll();
+      toast("화면을 새로고침했어요");
+      return;
+    }
+    refreshBusy = true;
+    var btn = el("refreshBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "↻ 불러오는 중…"; }
+    var server = getApiServer();
+    var name = DATA.character.name;
+    requestLiveCharacter(server, name).then(function (data) {
+      applyLivePayload(data);
+      toast(DATA.character.name + " 최신 정보로 새로고침했어요");
+      startGrowthFetch(server, DATA.character.name);
+    }).catch(function (err) {
+      toast(liveErrorMessage(err));
+    }).then(function () {
+      refreshBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = "↻ 새로고침"; }
+    });
+  }
+
+  function saveCharacterFromForm() {
+    var name = el("fName").value.trim();
+    if (!name) {
+      setImportStatus("캐릭터 닉네임을 입력해 주세요.", true);
+      el("fName").focus();
+      return;
+    }
+    var c = DATA.character;
+    c.name = name.slice(0, 24);
+    c.server = el("fServer").value.trim().slice(0, 20) || "서버 미설정";
+    c.job = el("fJob").value.trim().slice(0, 20) || "직업 미설정";
+    c.guild = el("fGuild").value.trim().slice(0, 20) || "-";
+    c.level = clamp(Math.round(toNum(el("fLevel").value, c.level || 0)), 0, 300);
+    c.expPct = clamp(toNum(el("fExpPct").value, 0), 0, 100);
+    c.expDeltaPctp = clamp(toNum(el("fExpDelta").value, 0), -100, 100);
+    var dv = el("fUpdatedDate").value;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dv)) c.updatedDate = dv;
+    c.updatedTime = fmtHM(new Date());
+    c.expTodayGain = el("fTodayGain").value.trim().slice(0, 60) || "-";
+    c.levelUpEta = el("fLevelEta").value.trim().slice(0, 60) || "레벨업 예상 정보 없음";
+    DATA.character = normCharacter(c);
+    source = "user";
+    persist();
+    hasStoredCharacter = hasCharacterData(DATA);
+    renderAll();
+    closeModal(el("settingsModal"));
+    toast("캐릭터 정보를 저장했어요");
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Backup / restore
+   * ------------------------------------------------------------------ */
+  function buildExportPayload() {
+    return {
+      app: "maesaengi",
+      schemaVersion: 1,
+      appVersion: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      character: DATA.character,
+      stats: DATA.stats,
+      highlights: DATA.highlights,
+      bosses: DATA.bosses,
+      equips: DATA.equips,
+      history: DATA.history
+    };
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function exportJsonFile() {
+    var text = JSON.stringify(buildExportPayload(), null, 2);
+    try {
+      var blob = new Blob([text], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "maesaengi-backup-" + fmtYMD(new Date()).replace(/-/g, "") + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      setImportStatus("백업 파일을 만들었어요. 저장이 안 되는 기기라면 'JSON 클립보드 복사'를 이용해 보세요.", false);
+    } catch (e) {
+      copyJsonToClipboard();
+    }
+  }
+
+  function copyJsonToClipboard() {
+    var text = JSON.stringify(buildExportPayload(), null, 2);
+    function done() {
+      setImportStatus("백업 JSON을 클립보드에 복사했어요. 메모 앱 등에 붙여넣어 보관하세요.", false);
+      toast("백업 JSON을 복사했어요");
+    }
+    function fail() {
+      el("importText").value = text;
+      setImportStatus("자동 복사가 막혀 있어요. 아래 칸에 채워 둔 JSON을 직접 복사해 주세요.", true);
+      el("importText").select();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        if (legacyCopy(text)) done(); else fail();
+      });
+    } else if (legacyCopy(text)) {
+      done();
+    } else {
+      fail();
+    }
+  }
+
+  function importParsed(parsed) {
+    var next;
+    try {
+      next = normalizeInput(parsed, true);
+    } catch (e) {
+      setImportStatus(e.message, true);
+      return false;
+    }
+    DATA = next;
+    source = "user";
+    persist();
+    hasStoredCharacter = hasCharacterData(DATA);
+    if (growthHistory && growthHistory.name !== DATA.character.name) {
+      growthHistory = null;
+      growthStatus = "idle";
+      saveStoredGrowth();
+    }
+    renderAll();
+    fillSettingsForm();
+    setImportStatus("가져오기 완료! '" + DATA.character.name + "' 데이터를 불러왔어요.", false);
+    toast("데이터를 가져왔어요");
+    return true;
+  }
+
+  function applyImportText(text) {
+    text = String(text || "").trim();
+    if (!text) {
+      setImportStatus("불러올 JSON을 먼저 붙여넣어 주세요.", true);
+      return;
+    }
+    var parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      setImportStatus("JSON 문법을 읽지 못했어요. 백업 파일 내용을 빠짐없이 붙여넣었는지 확인해 주세요.", true);
+      return;
+    }
+    importParsed(parsed);
+  }
+
+  function loadSample() {
+    var sample = buildSampleData();
+    DATA = normalizeInput(sample, false);
+    source = "sample";
+    growthHistory = sample.growthHistory ? normGrowthHistory(sample.growthHistory) : null;
+    if (growthHistory) {
+      growthHistory.source = "sample";
+      growthStatus = "ready";
+    } else {
+      growthStatus = "idle";
+    }
+    saveStoredGrowth();
+    persist();
+    hasStoredCharacter = hasCharacterData(DATA);
+    state.view = "overview";
+    state.equipFilter = "all";
+    state.bossTier = "all";
+    renderAll();
+    fillSettingsForm();
+    closeModal(el("settingsModal"));
+    showAppShell();
+    toast("샘플 데이터를 불러왔어요");
+  }
+
+  function resetAll() {
+    var ok = window.confirm("모든 캐릭터 데이터를 이 기기에서 지울까요?\n이 작업은 되돌릴 수 없어요.");
+    if (!ok) return;
+    Object.keys(KEYS).forEach(function (name) {
+      try { localStorage.removeItem(KEYS[name]); } catch (e) { /* storage unavailable */ }
+    });
+    try { localStorage.removeItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
+    growthHistory = null;
+    growthStatus = "idle";
+    saveStoredGrowth();
+    DATA = buildEmptyData();
+    source = "empty";
+    hasStoredCharacter = false;
+    fillSettingsForm();
+    closeModal(el("settingsModal"));
+    showStartScreen();
+    toast("모든 데이터를 비웠어요");
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Events
+   * ------------------------------------------------------------------ */
+  function on(id, ev, fn) { var n = el(id); if (n) n.addEventListener(ev, fn); }
+
+  function bindEvents() {
+    // Start screen
+    on("startForm", "submit", function (ev) { ev.preventDefault(); startCharacterSearch(); });
+    on("startSampleBtn", "click", loadSample);
+    on("startBackBtn", "click", showAppShell);
+
+    // Sidebar quick search
+    on("sideSearchForm", "submit", function (ev) { ev.preventDefault(); sideCharacterSearch(); });
+
+    // Sidebar nav
+    document.querySelectorAll(".nav-item").forEach(function (btn) {
+      btn.addEventListener("click", function () { setView(btn.getAttribute("data-view")); });
+    });
+
+    // Refresh
+    on("refreshBtn", "click", refreshCurrent);
+
+    // Growth timeline metric pills (delegated)
+    document.addEventListener("click", function (ev) {
+      var t = ev.target instanceof Element ? ev.target : null;
+      if (!t) return;
+      var gb = t.closest("[data-gmetric]");
+      if (gb) {
+        if (gb.disabled) return;
+        var m = gb.getAttribute("data-gmetric");
+        if (m !== growthState.metric) {
+          growthState.metric = m;
+          renderOverviewTimeline();
+          renderGrowthView();
+        }
+        return;
+      }
+      var gotoBtn = t.closest("[data-goto-view]");
+      if (gotoBtn) { setView(gotoBtn.getAttribute("data-goto-view")); return; }
+      var openEq = t.closest("[data-open-equip]");
+      if (openEq) {
+        var idx = Number(openEq.getAttribute("data-open-equip"));
+        setView("equips");
+        openEquipDrawer(idx);
+        return;
+      }
+      var eqRow = t.closest("tr[data-eq-idx]");
+      if (eqRow) { openEquipDrawer(Number(eqRow.getAttribute("data-eq-idx"))); return; }
+    });
+
+    // Growth chart hover / focus / click tooltips
+    document.addEventListener("pointerover", function (ev) {
+      var t = ev.target instanceof Element ? ev.target.closest("[data-gidx]") : null;
+      if (!t) return;
+      showGrowthTooltip(t.getAttribute("data-gwrap"), Number(t.getAttribute("data-gidx")));
+    });
+    document.addEventListener("focusin", function (ev) {
+      var t = ev.target instanceof Element ? ev.target.closest("[data-gidx]") : null;
+      if (!t) return;
+      showGrowthTooltip(t.getAttribute("data-gwrap"), Number(t.getAttribute("data-gidx")));
+    });
+    ["ovTimelineChart", "tlChart"].forEach(function (id) {
+      var w = el(id);
+      if (!w) return;
+      w.addEventListener("pointerleave", function () {
+        var meta = chartMeta[id];
+        if (!meta) return;
+        var idx = meta.pinned >= 0 ? meta.pinned : meta.pts.length - 1;
+        showGrowthTooltip(id, idx);
+      });
+    });
+    document.addEventListener("click", function (ev) {
+      var t = ev.target instanceof Element ? ev.target.closest("[data-gidx]") : null;
+      if (!t) return;
+      var wrapId = t.getAttribute("data-gwrap");
+      var idx = Number(t.getAttribute("data-gidx"));
+      if (chartMeta[wrapId]) chartMeta[wrapId].pinned = idx;
+      showGrowthTooltip(wrapId, idx);
+    });
+
+    // Weekly chart metric pills + week nav
+    document.querySelectorAll("#chartPills .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () { renderChart(pill.getAttribute("data-metric")); });
+    });
+    on("prevWeekBtn", "click", function () {
+      var prev = addDays(state.weekMon, -7);
+      if (prev.getTime() >= weekBounds.min.getTime()) { state.weekMon = prev; renderChart(); }
+    });
+    on("nextWeekBtn", "click", function () {
+      var next = addDays(state.weekMon, 7);
+      if (next.getTime() <= weekBounds.max.getTime()) { state.weekMon = next; renderChart(); }
+    });
+
+    // Boss tier filter pills
+    document.querySelectorAll("#bossTierFilters .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        state.bossTier = pill.getAttribute("data-btier") || "all";
+        renderBossesView();
+      });
+    });
+
+    // Equipment filter pills
+    document.querySelectorAll("#eqFilters .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        state.equipFilter = pill.getAttribute("data-filter") || "all";
+        renderEquipsView();
+      });
+    });
+
+    // Equipment drawer
+    on("eqDrawerClose", "click", closeEquipDrawer);
+    on("eqDrawerBackdrop", "click", function (ev) {
+      if (ev.target === el("eqDrawerBackdrop")) closeEquipDrawer();
+    });
+
+    // Settings / info openers
+    on("openSettingsSide", "click", function () { openSettings(false); });
+    on("openInfoSide", "click", function () { openModal(el("infoModal")); });
+    on("openDisclaimerFromSettings", "click", function () { openModal(el("infoModal")); });
+
+    // Modal closers
+    on("closeSettings", "click", function () { closeModal(el("settingsModal")); });
+    on("closeInfo", "click", function () { closeModal(el("infoModal")); });
+    document.querySelectorAll(".modal-backdrop").forEach(function (modal) {
+      modal.addEventListener("click", function (ev) {
+        if (ev.target === modal) closeModal(modal);
+      });
+    });
+
+    // Keyboard: Esc closes drawer then modal; Enter/Space on equip row opens drawer
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") {
+        var bd = el("eqDrawerBackdrop");
+        if (bd && !bd.hidden) { closeEquipDrawer(); return; }
+        var open = document.querySelectorAll(".modal-backdrop:not([hidden])");
+        if (open.length) closeModal(open[open.length - 1]);
+        return;
+      }
+      if ((ev.key === "Enter" || ev.key === " ") && ev.target instanceof Element) {
+        var row = ev.target.closest("tr[data-eq-idx]");
+        if (row) {
+          ev.preventDefault();
+          openEquipDrawer(Number(row.getAttribute("data-eq-idx")));
+        }
+      }
+    });
+
+    // Character form
+    on("characterForm", "submit", function (ev) { ev.preventDefault(); saveCharacterFromForm(); });
+
+    // Live lookup (settings)
+    on("liveFetchBtn", "click", liveLookup);
+    on("saveApiServerBtn", "click", saveApiServerFromForm);
+    on("resetApiServerBtn", "click", resetApiServerToDefault);
+
+    // Backup buttons
+    on("exportFileBtn", "click", exportJsonFile);
+    on("copyJsonBtn", "click", copyJsonToClipboard);
+    on("importTextBtn", "click", function () { applyImportText(el("importText").value); });
+    on("importFileInput", "change", function (ev) {
+      var input = ev.target;
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        setImportStatus("파일이 너무 커요. 5MB 이하의 JSON 파일만 불러올 수 있어요.", true);
+        input.value = "";
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        applyImportText(String(reader.result || ""));
+        input.value = "";
+      };
+      reader.onerror = function () {
+        setImportStatus("파일을 읽지 못했어요. 다른 파일을 선택해 주세요.", true);
+        input.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    // Sample / reset
+    on("loadSampleBtn", "click", loadSample);
+    on("resetBtn", "click", resetAll);
+
+    // Delegated empty-card / modal close buttons
+    document.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (!(t instanceof Element)) return;
+      if (t.closest("[data-open-settings]")) { openSettings(false); return; }
+      if (t.closest("[data-load-sample]")) { loadSample(); return; }
+      var closer = t.closest("[data-close-modal]");
+      if (closer) { closeModal(closer.closest(".modal-backdrop")); }
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Boot
+   * ------------------------------------------------------------------ */
+  function init() {
+    var stored = readStorage();
+    var storedSource = "user";
+    try { storedSource = localStorage.getItem(SOURCE_KEY) || "user"; } catch (e) { storedSource = "user"; }
+    hasStoredCharacter = hasCharacterData(stored);
+    if (!stored) {
+      DATA = buildEmptyData();
+      source = "user";
+    } else {
+      DATA = stored;
+      source = storedSource;
+    }
+    fillSettingsForm();
+    refreshApiUi();
+    bindEvents();
+
+    var storedGrowth = loadStoredGrowth();
+    if (storedGrowth && hasStoredCharacter && storedGrowth.name && storedGrowth.name === DATA.character.name) {
+      growthHistory = storedGrowth;
+      growthStatus = "ready";
+    } else {
+      growthHistory = null;
+      growthStatus = "idle";
+    }
+
+    if (hasStoredCharacter) {
+      renderAll();
+      showAppShell();
+    } else {
+      showStartScreen();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
