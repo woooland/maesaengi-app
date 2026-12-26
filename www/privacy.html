@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>개인정보처리방침 · 메생이</title>
+<meta name="theme-color" content="#141521" />
+<meta name="color-scheme" content="dark" />
+<meta name="robots" content="index,follow" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+@font-face {
+  font-family: "Galmuri11";
+  src: url("fonts/Galmuri11.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Galmuri11";
+  src: url("fonts/Galmuri11-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #141521;
+  --bg-elev: #1d1f30;
+  --bg-soft: #262940;
+  --line: #323654;
+  --text: #f5f6ff;
+  --muted: #a6acc9;
+  --maple: #ff8a3d;
+  --maple-deep: #e9573f;
+  --gold: #ffc857;
+  --sky: #6cb8ff;
+  --sans: "Pretendard Variable", "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --pixel: "Galmuri11", "Pretendard Variable", "Pretendard", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.65;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background-image:
+    radial-gradient(600px 300px at 85% -60px, rgba(255,138,61,0.16), transparent 70%),
+    radial-gradient(500px 260px at 10% 10%, rgba(233,87,63,0.10), transparent 65%);
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 16px calc(16px + env(safe-area-inset-left));
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--pixel);
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.hero-card {
+  background: linear-gradient(145deg, #24223a 0%, #1a1c2e 65%, #2a1d28 100%);
+  border: 1px solid #44385c;
+  border-radius: 20px;
+  padding: 20px 18px;
+  margin-bottom: 14px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-family: var(--pixel);
+  font-size: 21px;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.summary-pill {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #141521;
+  background: var(--gold);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 16px 14px;
+  margin-bottom: 12px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #fff;
+}
+
+h2 .num {
+  color: var(--maple);
+  font-family: var(--pixel);
+  margin-right: 6px;
+}
+
+p { margin: 0 0 8px; font-size: 13.5px; color: #d7dcf5; }
+p:last-child { margin-bottom: 0; }
+
+ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  color: #d7dcf5;
+}
+li { margin-bottom: 4px; }
+li::marker { color: var(--maple); }
+
+.muted { color: var(--muted); font-size: 12.5px; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0 8px;
+  font-size: 12.5px;
+}
+th, td {
+  border: 1px solid var(--line);
+  padding: 8px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: var(--bg-soft); color: #fff; font-weight: 700; }
+td { color: #d7dcf5; }
+
+.placeholder {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255,200,87,0.14);
+  border: 1px dashed rgba(255,200,87,0.5);
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.note {
+  background: var(--bg-soft);
+  border: 1px dashed #3d4268;
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+a.inline { color: var(--sky); }
+
+.foot {
+  text-align: center;
+  font-size: 11px;
+  color: #7d84a6;
+  margin-top: 16px;
+  line-height: 1.6;
+}
+.foot a { color: var(--sky); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <a class="back-link" href="index.html">← 메생이로 돌아가기</a>
+    <span class="brand">🍁 메생이</span>
+  </div>
+
+  <section class="hero-card">
+    <h1>개인정보처리방침</h1>
+    <p class="lead">메생이(이하 "앱")는 이용자의 개인정보를 수집하지 않으며, 앱에 입력한 캐릭터 기록은 이용자의 기기 안에만 저장됩니다.</p>
+    <span class="summary-pill">데이터 수집 없음 · 기기 내 저장(localStorage)</span>
+  </section>
+
+  <div class="note">
+    시행일: 2026년 12월 26일 · 문의: dnalsdl224@gmail.com<br />
+    이 방침은 공개 배포 및 스토어 심사 제출용으로 작성되었으며, 내용이 바뀌면 시행일과 함께 이 페이지에서 안내합니다.
+  </div>
+
+  <section class="card">
+    <h2><span class="num">01</span>총칙</h2>
+    <p>본 방침은 장우민 (우민)(이하 "개발자")이 제공하는 메생이 앱(이하 "앱")에 적용됩니다. 앱은 메이플스토리 이용자가 개인 기록을 정리하기 위해 만든 <strong>비공식 팬메이드 기록 도구</strong>이며, NEXON(넥슨) 및 게임 제작·배급사와 공식적으로 관련이 없습니다.</p>
+    <p>앱은 회원가입이나 로그인 절차가 없으며, 별도의 서버로 이용자의 데이터를 전송하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">02</span>수집하는 정보 및 저장 위치</h2>
+    <p>앱은 개인정보를 <strong>수집하지 않습니다.</strong> 다만, 화면 표시와 백업 기능을 위해 이용자가 직접 입력하거나 가져오기(import)한 아래 정보가 <strong>이용자의 기기(브라우저 또는 앱 웹뷰의 localStorage)</strong>에만 저장됩니다.</p>
+    <table>
+      <thead>
+        <tr><th>저장 항목</th><th>내용</th><th>저장 위치</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>캐릭터 정보</td><td>닉네임, 서버, 직업, 길드, 레벨, 경험치, 기준 날짜·시간</td><td>기기 내부(localStorage)</td></tr>
+        <tr><td>성장 지표</td><td>보스 전투력, 환산, 헥사환산, DPS 등 이용자가 입력한 값</td><td>기기 내부(localStorage)</td></tr>
+        <tr><td>보스 배율 · 장비 분석</td><td>보스 이름·배율·메모, 장비 이름·잠재 옵션·강화 메모</td><td>기기 내부(localStorage)</td></tr>
+        <tr><td>일별 성장 기록</td><td>날짜별 레벨·경험치·지표 값</td><td>기기 내부(localStorage)</td></tr>
+        <tr><td>백업 파일</td><td>이용자가 "내보내기"를 선택한 경우에만 생성되는 JSON 파일</td><td>이용자가 선택한 기기 내 저장 위치</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">위 정보는 앱의 동작을 위한 것이며, 개발자는 위 정보를 열람·수집·보관하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">03</span>개인정보의 제3자 제공 및 위탁</h2>
+    <p>앱은 이용자의 정보를 수집하지 않으므로 제3자에게 제공하거나 처리 업무를 위탁하지 않습니다.</p>
+    <p>다만 이용자가 설정 창에서 실시간 캐릭터 조회 서버 주소를 직접 입력하고 "닉네임으로 불러오기"를 실행한 경우에만, 입력한 캐릭터 닉네임이 그 조회 서버를 거쳐 NEXON Open API로 전달되며 어디에도 저장되지 않습니다.</p>
+    <p>앱 화면의 외부 참고 사이트 링크(예: 메애기, 환산주스탯 등)를 누르면 해당 사이트로 이동하며, 그 이후에는 각 사이트의 이용 약관과 개인정보처리방침이 적용됩니다. 앱은 해당 사이트로 이용자의 저장 데이터를 전송하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">04</span>보유 기간 및 삭제 방법</h2>
+    <ul>
+      <li>기기에 저장된 데이터는 이용자가 삭제할 때까지 기기에만 보관됩니다.</li>
+      <li>앱의 <strong>캐릭터·스펙 설정 → 모두 비우기(초기화)</strong>를 실행하면 저장된 데이터가 즉시 삭제됩니다.</li>
+      <li>앱을 삭제하거나 브라우저/웹뷰의 사이트 데이터를 삭제해도 저장된 데이터가 함께 삭제됩니다.</li>
+      <li>이용자가 "내보내기"로 만든 백업 JSON 파일은 이용자가 직접 관리하며, 삭제는 해당 파일을 지우면 됩니다.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">05</span>기기 권한 및 네트워크</h2>
+    <p>앱은 카메라, 마이크, 위치, 연락처, 사진, 알림 등 개인정보와 관련된 기기 권한을 요청하지 않습니다.</p>
+    <p>앱은 글꼴(CDN)과 라이선스 안내 등 정적 리소스를 불러오기 위해 네트워크를 사용할 수 있으나, 이 과정에서 이용자가 입력한 캐릭터 데이터는 전송되지 않습니다.</p>
+    <p>이용자가 설정 창에서 "실시간 조회 서버 주소"를 직접 입력해 실시간 캐릭터 조회를 실행하는 경우에만, 입력한 닉네임이 해당 서버(및 서버가 호출하는 NEXON Open API)로 전송됩니다. 조회 서버 주소는 이용자의 기기에만 저장되며, 개발자는 이용자가 입력한 서버 주소나 조회 기록을 수집하지 않습니다. 실시간 조회를 설정하지 않으면 앱은 외부로 캐릭터 데이터를 전송하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">06</span>아동의 개인정보</h2>
+    <p>앱은 개인정보를 수집하지 않으므로, 만 14세 미만 아동의 개인정보를 별도로 수집하거나 이용하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">07</span>면책 및 지식재산권</h2>
+    <p>앱은 비공식 팬메이드 도구로, NEXON(넥슨) 및 게임 제작·배급사와 무관합니다. 게임 명칭, 캐릭터·몬스터 이미지, 상표 등 관련 지식재산권은 각 권리자에게 있습니다.</p>
+    <p>앱에 표시되는 성장 지표, 보스 배율, 장비 분석은 이용자가 입력한 데이터를 바탕으로 한 참고용 추정치이며 게임 공식 수치와 다를 수 있습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">08</span>방침의 변경</h2>
+    <p>본 방침이 변경되는 경우 앱 업데이트 또는 이 페이지를 통해 변경 내용과 시행일을 안내합니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">09</span>문의처</h2>
+    <p>개인정보 및 앱 이용에 관한 문의는 아래로 연락해 주세요.</p>
+    <ul>
+      <li>개발자: 장우민 (우민)</li>
+      <li>이메일: dnalsdl224@gmail.com</li>
+    </ul>
+    <p class="muted">시행일: 2026년 12월 26일</p>
+  </section>
+
+  <p class="foot">
+    메생이 · 비공식 팬메이드 기록 도구 (NEXON과 무관)<br />
+    <a href="index.html">메생이로 돌아가기</a>
+  </p>
+</div>
+</body>
+</html>

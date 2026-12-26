@@ -1,0 +1,11 @@
+# 메생이 — Nexon Open API 프록시 (Cloudflare Worker)
+# 이 파일에는 어떤 비밀 값도 적지 않습니다. API 키는 `wrangler secret put NEXON_API_KEY` 로만 저장하세요.
+name = "maesaengi-nexon-proxy"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# 허용할 출처(Origin)를 쉼표로 구분해 지정하세요. 비워 두면 모든 출처(*)를 허용합니다.
+# 예: "https://내깃허브아이디.github.io,capacitor://localhost,https://localhost,http://localhost:5173"
+ALLOWED_ORIGIN = ""

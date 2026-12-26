@@ -1,0 +1,9 @@
+{
+  "appId": "com.example.maesaengi",
+  "appName": "메생이",
+  "webDir": "www",
+  "backgroundColor": "#141521",
+  "server": {
+    "androidScheme": "https"
+  }
+}

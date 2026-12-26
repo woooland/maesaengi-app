@@ -1,0 +1,23 @@
+{
+  "name": "maesaengi-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "메생이 - 메이플 캐릭터 성장 기록 도구 (비공식 팬메이드, App Store / Google Play 패키징용)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "serve": "python3 -m http.server 5173 --directory www",
+    "cap:add:ios": "cap add ios",
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync",
+    "cap:open:ios": "cap open ios",
+    "cap:open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}
