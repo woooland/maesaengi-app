@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.1
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.2
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
@@ -7,6 +7,10 @@
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.2 변경
+ *   - /api/character: 6차(HEXA) 코어 목록(hexaCores) 포함 — /maplestory/v1/character/hexamatrix 병렬 조회
+ *     각 항목: { name, level, type, linkedSkills }
  *
  * v2.1 변경
  *   - mapEquip: 장비 아이콘(item_icon) · 부위(item_equipment_part) 포함
@@ -22,6 +26,7 @@
  *   GET https://open.api.nexon.com/maplestory/v1/character/basic?ocid=<ocid>[&date=YYYY-MM-DD]
  *   GET https://open.api.nexon.com/maplestory/v1/character/stat?ocid=<ocid>[&date=YYYY-MM-DD]
  *   GET https://open.api.nexon.com/maplestory/v1/character/item-equipment?ocid=<ocid>
+ *   GET https://open.api.nexon.com/maplestory/v1/character/hexamatrix?ocid=<ocid>
  * (date 는 생략 → Nexon API 기본값인 KST 기준 전일 데이터를 사용합니다.)
  *
  * 성장 타임라인 표본 전략 (Cloudflare Workers 무료 요금제 subrequest 50회 한도 대응)
@@ -36,7 +41,7 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.1";
+const WORKER_VERSION = "2.2";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
@@ -265,6 +270,26 @@ function mapEquip(it) {
   };
 }
 
+/** 6차(HEXA) 코어 장비 목록 → { name, level, type, linkedSkills } 배열 */
+function mapHexaCores(hexa) {
+  const list = (hexa && Array.isArray(hexa.character_hexa_core_equipment)) ? hexa.character_hexa_core_equipment : [];
+  return list.filter(function (c) { return c && typeof c === "object"; }).map(function (c) {
+    let level = parseInt(c.hexa_core_level, 10);
+    if (!isFinite(level)) level = 0;
+    level = Math.max(0, Math.min(30, level));
+    const linked = Array.isArray(c.linked_skill) ? c.linked_skill : [];
+    const linkedSkills = linked.map(function (l) {
+      return (l && typeof l.hexa_skill_id === "string") ? l.hexa_skill_id : "";
+    }).filter(Boolean);
+    return {
+      name: typeof c.hexa_core_name === "string" && c.hexa_core_name ? c.hexa_core_name : "6차 코어",
+      level: level,
+      type: typeof c.hexa_core_type === "string" && c.hexa_core_type ? c.hexa_core_type : "",
+      linkedSkills: linkedSkills
+    };
+  });
+}
+
 /**
  * 타임라인 표본 날짜 고르기 (최대 GROWTH_MAX_SAMPLES 개, 중복 제거 · 오름차순)
  * 항상 포함: startDate, endDate(어제 KST), today-30d(범위 내), today-7d(범위 내)
@@ -415,15 +440,17 @@ async function handleCharacter(url, apiKey, cors) {
       return json({ ok: false, error: "character_not_found", message: "해당 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요." }, 404, cors);
     }
 
-    // 2) 기본 정보 · 스탯 · 장착 장비 (date 생략 → KST 전일 기준)
+    // 2) 기본 정보 · 스탯 · 장착 장비 · 6차 코어 (date 생략 → KST 전일 기준)
     const results = await Promise.all([
       nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey),
       nexonGet("/maplestory/v1/character/stat", { ocid: ocid }, apiKey).catch(function () { return null; }),
-      nexonGet("/maplestory/v1/character/item-equipment", { ocid: ocid }, apiKey).catch(function () { return null; })
+      nexonGet("/maplestory/v1/character/item-equipment", { ocid: ocid }, apiKey).catch(function () { return null; }),
+      nexonGet("/maplestory/v1/character/hexamatrix", { ocid: ocid }, apiKey).catch(function () { return null; })
     ]);
     const basic = results[0] || {};
     const stat = results[1];
     const equip = results[2];
+    const hexa = results[3];
 
     const now = kstNow();
     const expRate = parseFloat(String(basic.character_exp_rate || "0").replace(/,/g, ""));
@@ -493,7 +520,8 @@ async function handleCharacter(url, apiKey, cors) {
         characterImage: characterImage
       },
       stats: stats,
-      equips: equips
+      equips: equips,
+      hexaCores: mapHexaCores(hexa)
     }, 200, cors);
   } catch (e) {
     return json({
@@ -714,7 +742,7 @@ export default {
         version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange"]
+        features: ["equipIcons", "growthRange", "hexaCores"]
       }, 200, cors);
     }
 
