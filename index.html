@@ -899,6 +899,8 @@ body.modal-open { overflow: hidden; }
   border-radius: 999px;
   white-space: nowrap;
 }
+.eq-tag-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.eq-tag-row .tag { font-size: 10px; padding: 1px 6px; }
 
 .eq-opts {
   margin-top: 7px;
@@ -1966,6 +1968,8 @@ noscript .wrap { padding-top: 40px; }
   var TIER_CLASS = { L: "eq-tier-l", U: "eq-tier-u", E: "eq-tier-e", R: "eq-tier-r", N: "" };
   var TIER_NAME = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
   var ALLOWED_TONES = ["tag-gold", "tag-mint", "tag-maple", "tag-sky"];
+  var EQUIP_TAG_LABEL = { upgrade: "강화 추천", swap: "교체 고려", event: "이벤트·교불" };
+  var EQUIP_TAG_TONE = { upgrade: "tag-gold", swap: "tag-sky", event: "tag-maple" };
   var WORKER_RANGE_VERSION = "2.1";
   var POT_ORDER = { L: 5, U: 4, E: 3, R: 2, N: 1 };
   /* 100% 솔플 클리어 기준 전투력 벤치마크 (참고용 추정치 — 환산/포스·컨트롤 미반영) */
@@ -1982,6 +1986,34 @@ noscript .wrap { padding-top: 40px; }
     { name: "하드 듄켈", img: "bosses/darknell.png", cp: 16000000 },
     { name: "카오스 더스크", img: "bosses/gloom.png", cp: 15200000 }
   ];
+  var MUSHROOM_IMG = bossImgUrl("bosses/orange_mushroom.png");
+
+  /* 보스 이미지 경로: /pc/ 에서는 ../bosses/, 모바일(루트)에서는 bosses/ 로 해석해요.
+   * 저장된 값이 "../bosses/x.png" · "/bosses/x.png" · "bosses/x.png" 어느 형태여도 파일명만 뽑아 다시 붙입니다. */
+  function bossAssetBase() {
+    return /\/pc(\/|$)/.test(location.pathname) ? "../bosses/" : "bosses/";
+  }
+  function bossImgUrl(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s) || /^data:/i.test(s)) return s;
+    var file = s.replace(/\\/g, "/").replace(/^.*\/bosses\//i, "").replace(/^bosses\//i, "").replace(/^\.\.\//, "").replace(/^\.?\//, "");
+    return bossAssetBase() + file;
+  }
+  /* 보스 객체의 img 가 비어 있거나 이름이 다르면 기준표(BOSS_CP_BENCHMARKS)에서 이름으로 찾아 보완해요. */
+  function bossImgFor(b) {
+    var raw = b && b.img ? String(b.img) : "";
+    if (!raw && b && b.name) {
+      var nm = String(b.name).replace(/\s*\(.*?\)\s*/g, "").replace(/\s+/g, "");
+      for (var i = 0; i < BOSS_CP_BENCHMARKS.length; i++) {
+        var bn = BOSS_CP_BENCHMARKS[i].name.replace(/\s+/g, "");
+        if (bn === nm || nm.indexOf(bn) >= 0 || bn.indexOf(nm) >= 0) { raw = BOSS_CP_BENCHMARKS[i].img; break; }
+      }
+    }
+    if (!raw) raw = "bosses/orange_mushroom.png";
+    return bossImgUrl(raw);
+  }
+
 
   function el(id) { return document.getElementById(id); }
 
@@ -2066,6 +2098,25 @@ noscript .wrap { padding-top: 40px; }
     return isFinite(n) ? n : fallback;
   }
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+  /* 전투력 → '만' 단위 숫자 (주간 그래프는 '만' 단위로 그림)
+   *   원 단위 76422730 / "76,422,730" → 7,642 · 이미 '만' 단위 5820 → 5,820 · 잘못된 값 → 0 */
+  function toBossCpMan(v) {
+    if (v === null || v === undefined || v === "") return 0;
+    var s = typeof v === "number" ? v : parseFloat(String(v).replace(/[,\s\uFF0C]/g, ""));
+    if (!isFinite(s) || s <= 0) return 0;
+    if (s >= 100000) return Math.round(s / 10000);
+    return Math.round(s * 10) / 10;
+  }
+
+  /* 전투력 → 원 단위 숫자 (성장 타임라인 계산용) */
+  function toWonCp(v) {
+    if (v === null || v === undefined || v === "") return null;
+    var s = typeof v === "number" ? v : parseFloat(String(v).replace(/[,\s\uFF0C]/g, ""));
+    if (!isFinite(s) || s <= 0) return null;
+    if (s >= 100000) return Math.round(s);
+    return Math.round(s * 10000);
+  }
 
   /* ------------------------------------------------------------------ *
    *  Data normalizers (tolerant to hand-edited or older JSON backups)
@@ -2152,13 +2203,152 @@ noscript .wrap { padding-top: 40px; }
     return out;
   }
 
+  /* 장비 부위 분류: 무기 / 보조 / 엠블렘 / 방어구 / 장신구 / 반지 / 기계심장 / 기타 */
+  function equipKindOf(e) {
+    var s = String(e.slot || "") + " " + String(e.part || "") + " " + String(e.name || "");
+    if (/엠블렘|파워소스/.test(s)) return "emblem";
+    if (/기계\s*심장|하트/.test(s)) return "heart";
+    if (/보조\s*무기|보조무기|화살깃|방패/.test(s)) return "subweapon";
+    if (/반지|링/.test(s)) return "ring";
+    if (/무기|활|보우|스태프|완드|대검|소드|도끼|창|클로|너클|건|아대|튜너|소울|캐논|건틀릿/.test(s)) return "weapon";
+    if (/모자|상의|하의|한벌옷|전신|신발|장갑|망토|어깨/.test(s)) return "armor";
+    if (/얼굴|눈\s*장식|안경|안대|귀고리|귀걸이|이어링|펜던트|목걸이|벨트|포켓|뱃지|훈장|메달/.test(s)) return "accessory";
+    return "other";
+  }
+
+  /* 실시간 NEXON Open API 장비에는 가이드 문구가 비어 있어요.
+   * 스타포스(0~11 / 12~16 / 17 / 18~21 / 22+) · 윗잠·에디 등급 · 부위 · 교불·이벤트 여부만으로
+   * 실행 가능한 강화/교체 가이드를 만들어 줍니다. (메소 시세·확률표는 API에 없어 비용은 계산하지 않음) */
+  function generateEquipAdvice(e) {
+    var key = String(e.slot || "") + " " + String(e.part || "") + " " + String(e.name || "");
+    var star = Math.max(0, Math.round(Number(e.star) || 0));
+    var pot = (e.pot && POT_ORDER[e.pot]) ? e.pot : "N";
+    var adi = (e.adi && POT_ORDER[e.adi]) ? e.adi : "N";
+    var pRank = POT_ORDER[pot] || 1;
+    var aRank = POT_ORDER[adi] || 1;
+    var kind = equipKindOf(e);
+    var isEvent = /도전자|챌린저스|이벤트|교불|리스트레인트|컨티뉴어스|테네브리스\s*원정대/.test(key);
+    var fixedSlot = /훈장|뱃지|포켓|메달/.test(key);
+    var noStar = fixedSlot || kind === "emblem" || kind === "ring" || kind === "heart" || kind === "other";
+    var POT_FULL = { L: "레전드리", U: "유니크", E: "에픽", R: "레어", N: "없음" };
+    var COST_NOTE = "※ NEXON Open API는 메소 시세·강화 확률표를 제공하지 않아 비용·기대값은 미포함이에요.";
+    var upgrade = false, swap = false;
+    var action = "유지", advice = "";
+
+    function starTip() {
+      if (noStar) return "";
+      if (star >= 21) return "다음 스타포스는 <strong>★21→22성 도전</strong>이지만 파괴 부담이 커서 파괴방지·이벤트 때만 고려하세요.";
+      if (star >= 18) return "스타포스는 <strong>★20~21성</strong>을 목표로 이벤트 때 한 단계씩 올려 보세요.";
+      if (star === 17) return "스타포스는 <strong>★17→18성 도전</strong>을 고려할 수 있어요(17성은 가성비 구간, 18성은 이벤트 때).";
+      if (star >= 12) return "스타포스는 <strong>★17성</strong>까지 올리는 게 다음 목표예요.";
+      return "스타포스는 먼저 <strong>★12~17성</strong>까지 올려 기본 스탯을 확보하는 게 좋아요.";
+    }
+    function starActionTag() {
+      if (noStar) return "";
+      if (star >= 21) return "★21→22 도전";
+      if (star >= 20) return "★20→21 도전";
+      if (star >= 18) return "★18→20 도전";
+      if (star === 17) return "★17→18 도전";
+      if (star >= 12) return "★17성 도전";
+      return "★12~17성 먼저";
+    }
+    function finish(tags) {
+      var outTags = [];
+      if (upgrade) outTags.push("upgrade");
+      if (swap) outTags.push("swap");
+      if (isEvent) outTags.push("event");
+      var badge = "-", tone = "tag-sky";
+      if (outTags.indexOf("upgrade") >= 0) { badge = "강화 추천"; tone = "tag-gold"; }
+      else if (outTags.indexOf("swap") >= 0) { badge = "교체 고려"; tone = "tag-sky"; }
+      else if (outTags.indexOf("event") >= 0) { badge = "이벤트·교불"; tone = "tag-maple"; }
+      else if (/^유지/.test(action)) { badge = "유지"; tone = "tag-mint"; }
+      return { action: action, advice: advice, tags: outTags, badge: badge, tone: tone, valueNote: COST_NOTE };
+    }
+
+    // 1) 훈장·뱃지·포켓: 잠재·스타포스 강화 대상이 아님
+    if (fixedSlot) {
+      action = "유지 · 교체 불필요";
+      advice = "훈장·뱃지·포켓은 잠재·스타포스로 키우는 부위가 아니에요. 지금 낀 아이템을 그대로 쓰고, 강화 재화는 <strong>무기·방어구</strong> 쪽에 집중하는 게 좋아요.";
+      return finish();
+    }
+    // 2) 잠재 없는 기능성 이벤트 장비 (리스트레인트·컨티뉴어스 링 등)
+    if (pRank <= 1 && aRank <= 1 && isEvent) {
+      action = "유지 · 기능성 이벤트";
+      advice = "잠재·에디가 없는 기능성 장비예요(스킬 링·이벤트 장비 등). 스킬 효과 때문에 그대로 착용하고, 잠재 강화는 <strong>다른 부위</strong>에 투자하는 게 효율적이에요.";
+      return finish();
+    }
+    // 3) 저스펙 비이벤트 장비: 교체 고려
+    if (!isEvent && pRank <= 2 && aRank <= 2 && star < 10) {
+      swap = true;
+      action = "교체 고려";
+      advice = "윗잠 " + POT_FULL[pot] + "·에디 " + POT_FULL[adi] + (star > 0 ? "·★" + star : "·스타포스 없음") + " 수준이라 지금 장비에 투자하기보다 <strong>윗잠 레전드리·에디 에픽 이상의 상위 부위</strong>로 교체하는 편이 체감이 커요. 당장은 다른 부위 강화에 집중하고 교체 후보를 천천히 찾아보세요.";
+      return finish();
+    }
+
+    // 4) 강화 우선순위: 에디 없음 → 윗잠 등급 → 에디 등급 → 스타포스
+    if (aRank <= 1) {
+      upgrade = true;
+      action = "에디 부여 추천";
+      advice = "에디셔널 잠재가 비어 있어요. 먼저 <strong>에디 에픽(공격력 +10 또는 주스탯 +4%)</strong>을 부여하면 가성비가 가장 좋아요.";
+      if (pRank < 5) advice += " 윗잠은 " + POT_FULL[pot] + " 등급이라 <strong>레전드리 등급업</strong>이 다음 순서예요.";
+      if (!noStar) advice += " " + starTip();
+    } else if (pRank <= 3) {
+      upgrade = true;
+      action = "윗잠 등급업";
+      advice = "윗잠이 " + POT_FULL[pot] + " 등급이에요. <strong>윗잠 레전드리 등급업</strong>(최소 유니크)이 가장 먼저고, 에디 " + POT_FULL[adi] + " 등급은 그다음에 손보면 돼요.";
+      if (!noStar) advice += " " + starTip();
+    } else if (pRank === 5 && aRank <= 2) {
+      upgrade = true;
+      action = (aRank <= 1 ? "에디 부여 추천" : "에디 등급업");
+      advice = "윗잠은 레전드리라 좋아요. 이제 <strong>에디셔널을 " + (aRank <= 1 ? "에픽(공격력 +10·주스탯 +4%)" : "에픽 이상") + "으로 올리는 것</strong>이 가장 체감이 커요.";
+      if (!noStar) advice += " " + starTip();
+    } else if (pRank === 4 && aRank <= 2) {
+      upgrade = true;
+      action = (aRank <= 1 ? "에디 부여 추천" : "에디 등급업");
+      advice = "윗잠 유니크에 에디 " + POT_FULL[adi] + " 등급이에요. <strong>에디 에픽(공격력 +10·주스탯 +4%)</strong>을 먼저 맞추고, 여유가 되면 윗잠 레전드리 등급업으로 넘어가세요.";
+      if (!noStar) advice += " " + starTip();
+    } else if (pRank === 4 && aRank >= 3) {
+      upgrade = true;
+      if (!noStar && star <= 16) {
+        action = starActionTag();
+        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + " 등급으로 균형이 괜찮아요. 다음은 " + starTip().replace(/^스타포스는 /, "") + " 그다음 윗잠 레전드리 등급업을 목표로 하면 돼요.";
+      } else if (!noStar && star === 17) {
+        action = "★17→18 도전";
+        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + "·17성은 가성비 구간이에요. <strong>★17→18성 도전</strong>은 이벤트 때 하고, 그 전에는 <strong>윗잠 레전드리 등급업</strong>을 먼저 노려 보세요.";
+      } else if (!noStar && star >= 18) {
+        action = "윗잠 등급업";
+        advice = "스타포스 " + star + "성으로 이미 높아요. 이제는 <strong>윗잠 레전드리 등급업</strong>이 다음 투자 순서예요. 에디는 " + POT_FULL[adi] + " 등급이니 유니크까지 올리면 충분해요.";
+      } else {
+        action = aRank >= 4 ? "윗잠 등급업" : "유지 · 가성비 충분";
+        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + " 등급으로 실전에서 쓸 만한 수준이에요. " + (aRank >= 4 ? "여유가 되면 <strong>윗잠 레전드리 등급업</strong>을 노려 보세요." : "지금은 그대로 쓰고, 여유가 생기면 <strong>윗잠 레전드리 등급업</strong>을 고려하세요.");
+      }
+    } else {
+      // pRank === 5 && aRank >= 3 : 잠재는 충분
+      if (!noStar && star < 22) {
+        upgrade = true;
+        action = starActionTag();
+        advice = "윗잠 레전드리·에디 " + POT_FULL[adi] + " 등급으로 잠재는 충분해요. 이제 남은 건 스타포스예요. " + starTip();
+      } else if (!noStar && star >= 22) {
+        action = "유지 · 가성비 종결";
+        advice = "윗잠 레전드리·에디 " + POT_FULL[adi] + "·★22성으로 사실상 종결 구간이에요. 추가 투자보다 다른 부위나 <strong>아케인·어센틱 심볼</strong> 강화에 재화를 쓰는 게 효율적이에요.";
+      } else if (aRank >= 4) {
+        action = "유지 · 가성비 종결";
+        advice = "윗잠 레전드리·에디 " + (aRank >= 5 ? "레전드리" : "유니크") + " 등급으로 이 부위는 사실상 종결이에요. 추가 투자보다 다른 부위 강화에 재화를 쓰는 게 효율적이에요.";
+      } else {
+        action = "유지 · 가성비 충분";
+        advice = "윗잠 레전드리·에디 에픽 등급으로 잠재는 충분해요. 이 부위는 유지하고, 여유가 될 때 <strong>에디 유니크 등급업</strong>만 고려하면 돼요.";
+      }
+    }
+    return finish();
+  }
+
   function normEquips(arr) {
     if (!Array.isArray(arr)) return [];
     var tiers = ["L", "U", "E", "R", "N"];
     var allowedTags = ["upgrade", "swap", "event"];
     return arr.filter(function (e) { return e && typeof e === "object"; }).map(function (e) {
       var tags = Array.isArray(e.tags) ? e.tags.filter(function (t) { return allowedTags.indexOf(t) >= 0; }) : [];
-      return {
+      var out = {
         name: toStr(e.name, "장비"),
         slot: toStr(e.slot, ""),
         part: toStr(e.part, ""),
@@ -2175,6 +2365,17 @@ noscript .wrap { padding-top: 40px; }
         advice: toStr(e.advice, ""),
         valueNote: toStr(e.valueNote, "")
       };
+      // 실시간 API 장비(또는 예전 저장분)는 가이드 문구가 비어 있어요 → 자동 가이드 생성
+      if (!out.advice || !out.advice.trim()) {
+        var gen = generateEquipAdvice(out);
+        out.action = gen.action;
+        out.advice = gen.advice;
+        out.tags = gen.tags;
+        out.badge = gen.badge;
+        out.tone = gen.tone;
+        if (!out.valueNote) out.valueNote = gen.valueNote;
+      }
+      return out;
     }).slice(0, 30);
   }
 
@@ -2183,11 +2384,20 @@ noscript .wrap { padding-top: 40px; }
     var rows = arr.filter(function (h) {
       return h && typeof h === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(h.date || ""));
     }).map(function (h) {
+      // 예전 저장분: 필드명(cp/combatPower)이 다르거나 쉼표 문자열·원 단위로 저장돼 있어도 '만' 단위 숫자로 통일
+      var lvRaw = h.lv;
+      if (typeof h.lv === "number") lvRaw = "Lv." + h.lv;
+      else if (h.lv === undefined && h.level !== undefined) lvRaw = "Lv." + h.level;
+      var expRaw = h.exp !== undefined ? h.exp : h.expPct;
+      var cpMan = 0;
+      [h.bossCp, h.combatPower, h.cp].forEach(function (cand) {
+        if (!cpMan) cpMan = toBossCpMan(cand);
+      });
       return {
         date: h.date,
-        lv: toStr(h.lv, "Lv.-"),
-        exp: clamp(toNum(h.exp, 0), 0, 100),
-        bossCp: toNum(h.bossCp, 0),
+        lv: toStr(lvRaw, "Lv.-"),
+        exp: clamp(toNum(expRaw, 0), 0, 100),
+        bossCp: cpMan,
         scouter: toNum(h.scouter, 0),
         dps: toNum(h.dps, 0)
       };
@@ -2219,12 +2429,15 @@ noscript .wrap { padding-top: 40px; }
     var pts = srcPts.filter(function (p) {
       return p && typeof p === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
     }).map(function (p) {
-      var cp = (p.combatPower === null || p.combatPower === undefined || p.combatPower === "") ? null : toNum(p.combatPower, null);
+      var cp = null;
+      [p.combatPower, p.cp, p.bossCp].forEach(function (cand) {
+        if (cp === null) cp = toWonCp(cand);
+      });
       return {
         date: String(p.date),
         level: Math.max(0, Math.round(toNum(p.level, 0))),
         expPct: clamp(toNum(p.expPct, 0), 0, 100),
-        combatPower: (cp !== null && cp > 0) ? cp : null,
+        combatPower: cp,
         isCurrent: !!p.isCurrent
       };
     });
@@ -2878,13 +3091,33 @@ noscript .wrap { padding-top: 40px; }
   var dayNames = ["월", "화", "수", "목", "금", "토", "일"];
   var state = { metric: "bossCp", weekMon: null };
   var historyMap = new Map();
+  var growthRowMap = new Map();
   var weekBounds = { min: null, max: null };
   var equipFilter = "all";
 
   function computeHistoryIndex() {
     historyMap = new Map();
     DATA.history.forEach(function (r) { historyMap.set(r.date, r); });
-    var dates = DATA.history.map(function (r) { return parseYMD(r.date); }).filter(Boolean)
+    // 성장 타임라인(서버) 점도 주간 그래프용 일자 행으로 써요 (로컬 기록이 없는 날을 채움)
+    growthRowMap = new Map();
+    if (growthHistory && Array.isArray(growthHistory.points)) {
+      growthHistory.points.forEach(function (p) {
+        if (!p || !p.date) return;
+        growthRowMap.set(p.date, {
+          date: p.date,
+          lv: p.level > 0 ? "Lv." + p.level : "Lv.-",
+          exp: toNum(p.expPct, 0),
+          bossCp: toBossCpMan(p.combatPower),
+          scouter: 0,
+          dps: 0
+        });
+      });
+    }
+    var allKeys = DATA.history.map(function (r) { return r.date; });
+    if (growthHistory && Array.isArray(growthHistory.points)) {
+      growthHistory.points.forEach(function (p) { if (p && p.date) allKeys.push(p.date); });
+    }
+    var dates = allKeys.map(function (d) { return parseYMD(d); }).filter(Boolean)
       .sort(function (a, b) { return a.getTime() - b.getTime(); });
     var updated = parseYMD(DATA.character.updatedDate) || new Date();
     var first = dates.length ? new Date(Math.min(dates[0].getTime(), updated.getTime())) : updated;
@@ -3635,6 +3868,7 @@ noscript .wrap { padding-top: 40px; }
         '<div class="eq-top"><div style="min-width:0">' +
         '<div class="eq-name-row">' + starHtml + '<span class="eq-name">' + esc(e.name) + "</span>" + (sig ? ' <span class="sig-badge">👑 대표 희귀</span>' : "") + "</div>" +
         '<div class="eq-slot">' + esc(e.slot) + " · <strong>" + esc(e.action) + "</strong></div>" +
+        (e.tags && e.tags.length ? '<div class="eq-tag-row">' + e.tags.map(function (t) { return '<span class="tag ' + (EQUIP_TAG_TONE[t] || "tag-sky") + '">' + esc(EQUIP_TAG_LABEL[t] || t) + "</span>"; }).join("") + "</div>" : "") +
         "</div>" +
         '<span class="eq-pct-badge tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span></div>" +
         '<div class="eq-opts">' +
@@ -3647,6 +3881,38 @@ noscript .wrap { padding-top: 40px; }
       btn.addEventListener("click", function () { btn.classList.toggle("open"); });
       listEl.appendChild(btn);
     });
+  }
+
+  /* 주간 그래프 행: 로컬 기록(DATA.history) 우선, 없는 날은 성장 타임라인(growthHistory)에서 채움 */
+  function chartDayRow(key) {
+    var hr = historyMap.get(key) || null;
+    var gr = growthRowMap.get(key) || null;
+    if (!hr && !gr) return null;
+    if (!hr) return gr;
+    if (!gr) return hr;
+    return {
+      date: key,
+      lv: (hr.lv && hr.lv !== "Lv.-") ? hr.lv : gr.lv,
+      exp: hr.exp > 0 ? hr.exp : gr.exp,
+      bossCp: metricRowValue(hr, "bossCp") > 0 ? metricRowValue(hr, "bossCp") : gr.bossCp,
+      scouter: hr.scouter > 0 ? hr.scouter : gr.scouter,
+      dps: hr.dps > 0 ? hr.dps : gr.dps
+    };
+  }
+
+  /* 지표 값 안전 파싱: 전투력은 원/쉼표/만 단위 어느 쪽이 와도 '만' 단위 숫자로 */
+  function metricRowValue(row, m) {
+    if (!row) return 0;
+    if (m === "bossCp") {
+      // bossCp · combatPower · cp 중 0이 아닌 첫 값을 '만' 단위로 (원 단위·쉼표 문자열·만 단위 모두 허용)
+      var cand = [row.bossCp, row.combatPower, row.cp];
+      for (var i = 0; i < cand.length; i++) {
+        var v = toBossCpMan(cand[i]);
+        if (v > 0) return v;
+      }
+      return 0;
+    }
+    return toNum(row[m], 0);
   }
 
   function renderChart(metric) {
@@ -3667,15 +3933,29 @@ noscript .wrap { padding-top: 40px; }
     el("nextWeekBtn").disabled = mon.getTime() >= weekBounds.max.getTime();
     el("chartNote").textContent = meta.label;
 
+    var wrap = el("chartWrap");
+    var hasChartRows = (DATA.history && DATA.history.length) || (growthHistory && growthHistory.points && growthHistory.points.length);
+    if (!hasChartRows) {
+      wrap.innerHTML = '<div class="empty-note">주간 성장 기록이 아직 없어요.</div>';
+      el("weekSummary").innerHTML = "";
+      return;
+    }
+
     var days = [];
     for (var i = 0; i < 7; i++) {
       var dt = addDays(mon, i);
       var key = fmtYMD(dt);
-      days.push({ idx: i, dt: dt, key: key, dayName: dayNames[i], row: historyMap.get(key) || null });
+      days.push({ idx: i, dt: dt, key: key, dayName: dayNames[i], row: chartDayRow(key) });
     }
 
     var recorded = days.filter(function (d) { return d.row; });
-    var vals = recorded.map(function (d) { return d.row[m]; });
+    var vals = recorded.map(function (d) { return metricRowValue(d.row, m); });
+    // 실시간 캐릭터는 환산(380) 데이터가 없어 늘 0이 되므로, 기록이 없으면 빈 안내를 보여 줘요.
+    if (m === "scouter" && recorded.length && !vals.some(function (v) { return v > 0; })) {
+      wrap.innerHTML = '<div class="empty-note">환산(380) 기록이 아직 없어요.</div>';
+      el("weekSummary").innerHTML = "";
+      return;
+    }
     var maxVal = vals.length ? Math.max.apply(null, vals) : 100;
     var minVal = vals.length ? Math.min.apply(null, vals) : 0;
     var baseLo = m === "exp" ? 0 : Math.max(0, minVal * 0.72);
@@ -3709,7 +3989,7 @@ noscript .wrap { padding-top: 40px; }
           '<text x="' + cx.toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" fill="#6d7496" font-size="10.5">' + fmtMD(d.dt) + "</text>";
       }
 
-      var val = Number(d.row[m]) || 0;
+      var val = metricRowValue(d.row, m);
       var y = Math.min(H - pB - 14, yAt(val));
       var h = Math.max(14, (H - pB) - y);
       return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="9" fill="url(#barGrad)"' + (isToday ? ' stroke="#fff" stroke-width="1.6"' : "") + "/>" +
@@ -3728,9 +4008,8 @@ noscript .wrap { padding-top: 40px; }
 
     var weekGainText = "-";
     if (recorded.length >= 2) {
-      var first = recorded[0].row[m];
-      var last = recorded[recorded.length - 1].row[m];
-      weekGainText = meta.fmtDiff(Number((last - first).toFixed(3)));
+      var weekDelta = vals[vals.length - 1] - vals[0];
+      weekGainText = meta.fmtDiff(Number(weekDelta.toFixed(3)));
     } else if (recorded.length === 1) {
       weekGainText = "첫 기록일";
     }
@@ -3745,7 +4024,7 @@ noscript .wrap { padding-top: 40px; }
   /* Battle scene: hero (orange mushroom) vs boss sprite, 3 tiers */
   function renderBattleScene(boss) {
     var pct = boss.pct;
-    var imgHref = esc(boss.img || "");
+    var imgHref = esc(bossImgFor(boss));
     var bossName = esc(boss.name);
     var heroName = DATA.character.name && DATA.character.name !== "캐릭터 미설정" ? DATA.character.name : "주황버섯";
     var ground = '<line x1="16" y1="62" x2="284" y2="62" stroke="#454a73" stroke-width="2" stroke-linecap="round"/>';
@@ -3761,13 +4040,13 @@ noscript .wrap { padding-top: 40px; }
         label: "박빙의 승부! 치열하게 격돌 중",
         badge: "95~140%",
         svg:
-          '<svg class="battle-svg" viewBox="0 0 300 72" aria-label="' + bossName + '와 비등하게 싸우는 모습">' +
+          '<svg class="battle-svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 72" aria-label="' + bossName + '와 비등하게 싸우는 모습">' +
           bossClip(cid, 224, 34, 24) +
           ground +
           '<g transform="translate(80,0)">' +
           '<ellipse cx="0" cy="62" rx="20" ry="3.8" fill="rgba(0,0,0,0.4)"/>' +
           '<g transform="scale(-1,1)">' +
-          '<image href="bosses/orange_mushroom.png" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
+          '<image href="' + MUSHROOM_IMG + '" xlink:href="' + MUSHROOM_IMG + '" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
           "</g></g>" +
           '<g class="anim-clash" transform="translate(152,33)">' +
           '<polygon points="0,-16 4,-5 15,-8 6,0 14,9 3,5 0,16 -4,5 -15,8 -6,0 -14,-9 -3,-5" fill="#ffc857"/>' +
@@ -3775,7 +4054,7 @@ noscript .wrap { padding-top: 40px; }
           "</g>" +
           "<g>" +
           '<ellipse cx="224" cy="62" rx="22" ry="4" fill="rgba(0,0,0,0.45)"/>' +
-          '<image href="' + imgHref + '" x="196" y="6" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>' +
+          '<image href="' + imgHref + '" xlink:href="' + imgHref + '" x="196" y="6" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>' +
           '<path d="M196,28 L178,24 L188,34 L177,40 L195,41 Z" fill="#d6bcfa" opacity="0.88"/>' +
           "</g></svg>"
       };
@@ -3788,12 +4067,12 @@ noscript .wrap { padding-top: 40px; }
         label: heroName + " 우세! 보스 땀 삐질",
         badge: "141~200%",
         svg:
-          '<svg class="battle-svg" viewBox="0 0 300 72" aria-label="' + bossName + '에게 조금 우세하며 보스가 땀을 흘리는 모습">' +
+          '<svg class="battle-svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 72" aria-label="' + bossName + '에게 조금 우세하며 보스가 땀을 흘리는 모습">' +
           ground +
           '<g transform="translate(88,0)">' +
           '<ellipse cx="0" cy="62" rx="20" ry="3.8" fill="rgba(0,0,0,0.4)"/>' +
           '<g transform="scale(-1,1)">' +
-          '<image href="bosses/orange_mushroom.png" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
+          '<image href="' + MUSHROOM_IMG + '" xlink:href="' + MUSHROOM_IMG + '" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
           "</g></g>" +
           '<g class="anim-arrow">' +
           '<line x1="126" y1="33" x2="156" y2="33" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
@@ -3802,7 +4081,7 @@ noscript .wrap { padding-top: 40px; }
           "</g>" +
           '<g transform="translate(2,2) rotate(5,226,58)">' +
           '<ellipse cx="226" cy="60" rx="22" ry="4" fill="rgba(0,0,0,0.45)"/>' +
-          '<image href="' + imgHref + '" x="198" y="4" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>' +
+          '<image href="' + imgHref + '" xlink:href="' + imgHref + '" x="198" y="4" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>' +
           '<path class="anim-sweat" d="M250,14 Q256,22 250,27 Q244,22 250,14 Z" fill="#6cb8ff"/>' +
           '<path class="anim-sweat" style="animation-delay:0.55s" d="M198,17 Q202,23 198,27 Q194,23 198,17 Z" fill="#6cb8ff"/>' +
           "</g></svg>"
@@ -3816,7 +4095,7 @@ noscript .wrap { padding-top: 40px; }
         label: "압도적 완승! 가볍게 제압",
         badge: "200%+",
         svg:
-          '<svg class="battle-svg" viewBox="0 0 300 72" aria-label="' + bossName + '에게 가볍게 승리한 모습">' +
+          '<svg class="battle-svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 72" aria-label="' + bossName + '에게 가볍게 승리한 모습">' +
           ground +
           '<g class="anim-crown" fill="#ffc857">' +
           '<path d="M56,14 L58,19 L63,20 L58,22 L56,27 L54,22 L49,20 L54,19 Z"/>' +
@@ -3826,7 +4105,7 @@ noscript .wrap { padding-top: 40px; }
           '<ellipse cx="0" cy="62" rx="20" ry="3.8" fill="rgba(0,0,0,0.4)"/>' +
           '<path class="anim-crown" d="M-9,15 L-5,7 L0,12 L5,7 L9,15 Z" fill="#ffc857" stroke="#f59e0b" stroke-width="1"/>' +
           '<g transform="scale(-1,1)">' +
-          '<image href="bosses/orange_mushroom.png" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
+          '<image href="' + MUSHROOM_IMG + '" xlink:href="' + MUSHROOM_IMG + '" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
           "</g></g>" +
           "<g>" +
           '<ellipse cx="222" cy="62" rx="28" ry="4" fill="rgba(0,0,0,0.4)"/>' +
@@ -3835,7 +4114,7 @@ noscript .wrap { padding-top: 40px; }
           '<polygon points="0,-18 18,-13 0,-7" fill="#ffffff"/>' +
           "</g>" +
           '<g transform="translate(222,42) rotate(-72)" opacity="0.88">' +
-          '<image href="' + imgHref + '" x="-26" y="-26" width="52" height="52" preserveAspectRatio="xMidYMid meet"/>' +
+          '<image href="' + imgHref + '" xlink:href="' + imgHref + '" x="-26" y="-26" width="52" height="52" preserveAspectRatio="xMidYMid meet"/>' +
           "</g>" +
           '<text x="242" y="26" fill="#ffc857" font-size="11" font-weight="700">✦</text>' +
           '<text x="190" y="34" fill="#ffc857" font-size="9" font-weight="700">✦</text>' +
@@ -3843,7 +4122,24 @@ noscript .wrap { padding-top: 40px; }
       };
     }
 
-    return { tierClass: "", label: "도전 준비 중", badge: "<95%", svg: "" };
+    // Tier 0: <95% (도전 준비 — 보스 얼굴은 그대로 보여 주고 도전 표시)
+    return {
+      tierClass: "tier-low",
+      label: "도전 준비 중",
+      badge: "<95%",
+      svg:
+        '<svg class="battle-svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 72" aria-label="' + bossName + '에게 도전을 준비하는 모습">' +
+        ground +
+        '<g transform="translate(88,0)">' +
+        '<ellipse cx="0" cy="62" rx="20" ry="3.8" fill="rgba(0,0,0,0.4)"/>' +
+        '<g transform="scale(-1,1)">' +
+        '<image href="' + MUSHROOM_IMG + '" xlink:href="' + MUSHROOM_IMG + '" x="-24" y="14" width="48" height="48" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>' +
+        "</g></g>" +
+        "<g>" +
+        '<ellipse cx="226" cy="60" rx="22" ry="4" fill="rgba(0,0,0,0.45)"/>' +
+        '<image href="' + imgHref + '" xlink:href="' + imgHref + '" x="198" y="4" width="56" height="56" preserveAspectRatio="xMidYMid meet"/>' +
+        "</g></svg>"
+    };
   }
 
   /* 전투력 → 보스별 배율 추정치 11종 (환산/포스·컨트롤 미반영, 참고용) */
@@ -4167,6 +4463,7 @@ noscript .wrap { padding-top: 40px; }
     // 실시간 캐릭터의 전투력으로 보스 배율을 즉시 계산해 반영 (전투력 기준 추정치)
     var liveCp = parseCombatPowerNumber(next.stats);
     if (liveCp) next.bosses = computeBossRatios(liveCp);
+    var liveBossCp = toBossCpMan(liveCp); // 주간 그래프용 '만' 단위 전투력
     var prevName = DATA && DATA.character ? DATA.character.name : null;
     if (!sameCharacter && prevName !== c.name) resetRangeState();
     var row = null;
@@ -4174,9 +4471,10 @@ noscript .wrap { padding-top: 40px; }
     if (row) {
       row.lv = c.level > 0 ? "Lv." + c.level : "Lv.-";
       row.exp = c.expPct;
+      row.bossCp = liveBossCp > 0 ? liveBossCp : toBossCpMan(row.bossCp);
     } else {
       next.history = normHistory(next.history.concat([
-        { date: c.updatedDate, lv: c.level > 0 ? "Lv." + c.level : "Lv.-", exp: c.expPct, bossCp: 0, scouter: 0, dps: 0 }
+        { date: c.updatedDate, lv: c.level > 0 ? "Lv." + c.level : "Lv.-", exp: c.expPct, bossCp: liveBossCp, scouter: 0, dps: 0 }
       ]));
     }
     DATA = next;
@@ -4191,6 +4489,48 @@ noscript .wrap { padding-top: 40px; }
     }
     renderAll();
     fillSettingsForm();
+  }
+
+  /* 예전 버전에서 저장된 기록 보정:
+   * - 보스 배율이 비어 있으면 현재 전투력으로 다시 계산
+   * - 오늘 기록의 보스전투력이 0이면 실제 전투력(또는 성장 타임라인 값)으로 채움 */
+  function repairStoredLiveData() {
+    if (!hasCharacterData(DATA) || source !== "user") return;
+    var cp = parseCombatPowerNumber(DATA.stats);
+    var changed = false;
+    if (cp) {
+      var bossTotal = (DATA.bosses.active || []).length + (DATA.bosses.graduated || []).length + (DATA.bosses.next || []).length;
+      if (!bossTotal) { DATA.bosses = computeBossRatios(cp); changed = true; }
+    }
+    var growthCpByDate = {};
+    if (growthHistory && Array.isArray(growthHistory.points) && growthHistory.name === DATA.character.name) {
+      growthHistory.points.forEach(function (p) {
+        var m = toBossCpMan(p.combatPower);
+        if (p && p.date && m > 0) growthCpByDate[p.date] = m;
+      });
+    }
+    var todayCp = toBossCpMan(cp);
+    if (todayCp > 0) growthCpByDate[DATA.character.updatedDate] = todayCp;
+    DATA.history.forEach(function (r) {
+      if (!(r.bossCp > 0) && growthCpByDate[r.date] > 0) {
+        r.bossCp = growthCpByDate[r.date];
+        changed = true;
+      }
+    });
+    if (changed) persist();
+  }
+
+  /* 앱을 다시 열었을 때 저장된 실시간 캐릭터가 오래됐을 수 있어 조용히 최신 정보로 갱신해요.
+   * 오프라인이거나 서버 오류면 저장된 기록을 그대로 보여 줍니다. */
+  function autoRefreshLive() {
+    if (source !== "user" || !hasCharacterData(DATA)) return;
+    var server = getApiServer();
+    var name = DATA.character.name;
+    requestLiveCharacter(server, name).then(function (data) {
+      if (!DATA.character || DATA.character.name !== name) return;
+      applyLivePayload(data);
+      startGrowthFetch(server, name);
+    }).catch(function () { /* 저장된 기록 유지 */ });
   }
 
   /* Background fetch of GET <server>/api/growth-history?name=<nickname>.
@@ -4235,6 +4575,8 @@ noscript .wrap { padding-top: 40px; }
       growthStatus = "ready";
       rangeState.server = null;
       saveStoredGrowth();
+      computeHistoryIndex();
+      renderChart();
       renderGrowthTimeline();
       renderHeroBadges();
       renderStats();
@@ -4880,9 +5222,12 @@ noscript .wrap { padding-top: 40px; }
       growthHistory = null;
       growthStatus = "idle";
     }
+    if (hasStoredCharacter && source === "user") repairStoredLiveData();
+
     if (hasStoredCharacter) {
       renderAll();
       showAppShell();
+      if (source === "user") autoRefreshLive();
     } else {
       showSearchScreen();
     }
