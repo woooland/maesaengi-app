@@ -897,6 +897,8 @@ body.modal-open { overflow: hidden; }
 
 .foot {
   margin-top: 18px;
+  /* v19: 플로팅 리모콘에 마지막 버튼·안내가 가리지 않도록 아래 여백 확보 */
+  padding-bottom: 88px;
   text-align: center;
   display: grid;
   gap: 6px;
@@ -1575,6 +1577,63 @@ noscript .wrap { padding-top: 40px; }
   .hero-side { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; flex-wrap: wrap; order: 3; }
   .hero-side .updated-pill { text-align: left; }
 }
+/* ================================================================
+   v19 — 모바일 전용 ▲▼ 미니 리모콘 (맨 위로 / 맨 아래로)
+   스크롤 가능한 화면에서만 떠요. (PC 버전 /pc/에는 없음)
+   ================================================================ */
+.scroll-remote {
+  position: fixed;
+  right: max(12px, calc((100vw - 820px) / 2 + 12px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(29, 31, 48, 0.72);
+  border: 1px solid rgba(255, 138, 61, 0.45);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.scroll-remote[hidden] { display: none !important; }
+.scroll-remote::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  top: 50%;
+  height: 1px;
+  margin-top: -0.5px;
+  background: rgba(255, 255, 255, 0.10);
+  pointer-events: none;
+}
+.scroll-remote-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gold);
+  font-family: var(--pixel);
+  font-size: 13px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+.scroll-remote-btn:active:not(:disabled) { transform: scale(0.92); background: rgba(255, 138, 61, 0.24); color: #fff; }
+.scroll-remote-btn:disabled { opacity: 0.3; color: var(--muted); cursor: default; }
+.scroll-remote-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 </style>
 </head>
 <body>
@@ -1776,6 +1835,12 @@ noscript .wrap { padding-top: 40px; }
     </div>
     <p class="foot-ver">메생이 v1.0.0</p>
   </footer>
+</div>
+
+<!-- v19 — 모바일 전용 ▲▼ 미니 리모콘 (맨 위로 / 맨 아래로) -->
+<div class="scroll-remote" id="scrollRemote" role="group" aria-label="빠른 스크롤" hidden>
+  <button class="scroll-remote-btn" id="scrollRemoteUp" type="button" aria-label="맨 위로" title="맨 위로"><span aria-hidden="true">▲</span></button>
+  <button class="scroll-remote-btn" id="scrollRemoteDown" type="button" aria-label="맨 아래로" title="맨 아래로"><span aria-hidden="true">▼</span></button>
 </div>
 
 <noscript>
@@ -5256,6 +5321,7 @@ noscript .wrap { padding-top: 40px; }
     }
     setSearchStatus("", "");
     window.scrollTo(0, 0);
+    scheduleScrollRemote();
   }
 
   function showAppShell() {
@@ -5265,6 +5331,7 @@ noscript .wrap { padding-top: 40px; }
     if (shell) shell.hidden = false;
     document.body.classList.remove("is-search-screen");
     window.scrollTo(0, 0);
+    scheduleScrollRemote();
   }
 
   function searchErrorMessage(err) {
@@ -5513,6 +5580,7 @@ noscript .wrap { padding-top: 40px; }
         var target = btn.getAttribute("data-tab");
         document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
         document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("active", p.id === "panel-" + target); });
+        scheduleScrollRemote();
       });
     });
 
@@ -5757,6 +5825,7 @@ noscript .wrap { padding-top: 40px; }
     fillSettingsForm();
     refreshApiUi();
     bindEvents();
+    initScrollRemote();
     var storedGrowth = loadStoredGrowth();
     if (storedGrowth && hasStoredCharacter && storedGrowth.name && storedGrowth.name === DATA.character.name) {
       growthHistory = storedGrowth;
@@ -5775,6 +5844,68 @@ noscript .wrap { padding-top: 40px; }
       showSearchScreen();
     }
     registerServiceWorker();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  v19 — 모바일 전용 ▲▼ 미니 리모콘 (맨 위로 / 맨 아래로)
+   *  스크롤 가능한 화면(대시보드·보스 배율·장착 장비·성장 기록)에서만 보이고,
+   *  첫 검색 화면처럼 스크롤이 필요 없는 화면에서는 숨겨요.
+   * ------------------------------------------------------------------ */
+  var scrollRemoteBox = null;
+  var scrollRemoteUpBtn = null;
+  var scrollRemoteDownBtn = null;
+  var scrollRemoteQueued = false;
+
+  function updateScrollRemote() {
+    scrollRemoteQueued = false;
+    if (!scrollRemoteBox) return;
+    var shell = el("appShell");
+    var inApp = !document.body.classList.contains("is-search-screen") && !!shell && !shell.hidden;
+    var doc = document.documentElement;
+    var maxScroll = doc.scrollHeight - window.innerHeight;
+    if (!inApp || maxScroll <= 24) {
+      scrollRemoteBox.hidden = true;
+      return;
+    }
+    scrollRemoteBox.hidden = false;
+    var y = window.scrollY || window.pageYOffset || doc.scrollTop || 0;
+    scrollRemoteUpBtn.disabled = y <= 2;
+    scrollRemoteDownBtn.disabled = y >= maxScroll - 2;
+  }
+
+  function scheduleScrollRemote() {
+    if (scrollRemoteQueued) return;
+    scrollRemoteQueued = true;
+    window.requestAnimationFrame(updateScrollRemote);
+  }
+
+  function scrollRemoteGo(top) {
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+    try {
+      window.scrollTo({ top: top, behavior: reduce ? "auto" : "smooth" });
+    } catch (e2) {
+      window.scrollTo(0, top);
+    }
+  }
+
+  function initScrollRemote() {
+    scrollRemoteBox = el("scrollRemote");
+    scrollRemoteUpBtn = el("scrollRemoteUp");
+    scrollRemoteDownBtn = el("scrollRemoteDown");
+    if (!scrollRemoteBox || !scrollRemoteUpBtn || !scrollRemoteDownBtn) return;
+    scrollRemoteUpBtn.addEventListener("click", function () { scrollRemoteGo(0); });
+    scrollRemoteDownBtn.addEventListener("click", function () { scrollRemoteGo(document.documentElement.scrollHeight); });
+    window.addEventListener("scroll", scheduleScrollRemote, { passive: true });
+    window.addEventListener("resize", scheduleScrollRemote);
+    window.addEventListener("orientationchange", scheduleScrollRemote);
+    document.addEventListener("visibilitychange", scheduleScrollRemote);
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(scheduleScrollRemote).observe(document.body); } catch (e) {}
+    }
+    scheduleScrollRemote();
+    window.setTimeout(scheduleScrollRemote, 350);
+    window.setTimeout(scheduleScrollRemote, 1200);
   }
 
   if (document.readyState === "loading") {
