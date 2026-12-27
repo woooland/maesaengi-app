@@ -1675,6 +1675,7 @@ textarea {
 /* ================================================================
    v16 — 주간 보스 결정석 추천 · 캐릭터 요약 카드
    v17 — 주간 결정석 추천 체크박스(제외/포함) · 제외한 보스 칩
+   v18 — 같은 보스 난이도 중복 제거 (계열당 가장 비싼 난이도 1개만 추천)
    ================================================================ */
 .weekly-crystal .wc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .weekly-crystal .card-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
@@ -4270,8 +4271,30 @@ textarea {
     saveExcludedBossNames([]);
   }
 
-  /* 내 전투력 기준: 체크(포함)된 솔플 가능(배율 95% 이상) 주간 보스 중 결정석이 비싼 상위 12종 + 합계.
-   * 체크를 푼(제외한) 보스는 빼고 다음 순위 보스를 12번째까지 다시 채워요. */
+  /* v18 — 보스 계열(같은 보스) 판별: 난이도 접두어만 떼고 정확히 매칭해요.
+   *  '진 힐라'와 '힐라'처럼 서로 다른 보스가 섞이지 않도록 접두어만 제거합니다. */
+  var BOSS_DIFFICULTIES = ["이지", "노멀", "하드", "카오스", "익스트림"];
+  function getBossGroup(name) {
+    var s = String(name || "").trim().replace(/\s+/g, " ");
+    for (var i = 0; i < BOSS_DIFFICULTIES.length; i++) {
+      var pre = BOSS_DIFFICULTIES[i] + " ";
+      if (s.indexOf(pre) === 0) return s.slice(pre.length).trim();
+    }
+    return s;
+  }
+  /* 같은 보스 계열 중 결정석이 가장 비싼 난이도 1개만 대표로 (가격이 같으면 배율이 높은 난이도 우선) */
+  function pickBossGroupLeaders(list) {
+    var best = {};
+    list.forEach(function (x) {
+      var g = getBossGroup(x.name);
+      if (!best[g] || x.price > best[g].price || (x.price === best[g].price && x.pct > best[g].pct)) best[g] = x;
+    });
+    return Object.keys(best).map(function (g) { return best[g]; });
+  }
+
+  /* 내 전투력 기준 (v18): 체크(포함)된 솔플 가능(배율 95% 이상) 주간 보스 중 같은 보스 계열은
+   *  결정석이 가장 비싼 난이도 1개만 남기고(같은 보스는 주 1회), 비싼 순 상위 12마리 + 합계.
+   *  체크를 푼(제외한) 난이도는 빼고 계산하므로, 상위 난이도를 풀면 같은 보스의 하위 난이도가 후보로 올라와요. */
   function weeklyCrystalPlan(combatPower) {
     var cp = Number(combatPower);
     var out = { picks: [], next: [], excluded: [], soloCount: 0, soloTotal: 0, total: 0, basis: CRYSTAL_BASIS };
@@ -4282,17 +4305,26 @@ textarea {
       var price = CRYSTAL_PRICE[b.name];
       if (!price) return;
       var pct = clamp(Math.round((cp / b.cp) * 1000) / 10, 0, 999);
-      all.push({ name: b.name, price: price, pct: pct, excluded: excl.indexOf(b.name) >= 0 });
+      all.push({ name: b.name, price: price, pct: pct, group: getBossGroup(b.name), excluded: excl.indexOf(b.name) >= 0 });
     });
     var soloAll = all.filter(function (x) { return x.pct >= 95; });
-    out.soloTotal = soloAll.length;
+    out.soloTotal = pickBossGroupLeaders(soloAll).length;
     out.excluded = all.filter(function (x) { return x.excluded; }).sort(function (a, b) { return b.price - a.price; });
-    var solo = soloAll.filter(function (x) { return !x.excluded; }).sort(function (a, b) { return b.price - a.price; });
+    var solo = pickBossGroupLeaders(soloAll.filter(function (x) { return !x.excluded; }))
+      .sort(function (a, b) { return (b.price - a.price) || (b.pct - a.pct); });
     out.soloCount = solo.length;
     out.picks = solo.slice(0, 12);
     out.picks.forEach(function (x) { out.total += x.price; });
     if (out.picks.length < 12) {
-      out.next = all.filter(function (x) { return x.pct < 95; }).sort(function (a, b) { return b.pct - a.pct; }).slice(0, 12 - out.picks.length);
+      var pickedGroups = {};
+      out.picks.forEach(function (x) { pickedGroups[x.group] = true; });
+      var nextBest = {};
+      all.forEach(function (x) {
+        if (x.pct >= 95 || x.excluded || pickedGroups[x.group]) return;
+        if (!nextBest[x.group] || x.pct > nextBest[x.group].pct) nextBest[x.group] = x;
+      });
+      out.next = Object.keys(nextBest).map(function (g) { return nextBest[g]; })
+        .sort(function (a, b) { return b.pct - a.pct; }).slice(0, 12 - out.picks.length);
     }
     return out;
   }
@@ -4320,7 +4352,7 @@ textarea {
   function weeklyCrystalHtml() {
     var plan = weeklyCrystalPlan(currentCombatPower());
     var head = '<div class="wc-head"><div><h3 class="card-title pixel">💎 주간 보스 결정석 추천</h3>' +
-      '<p class="card-sub">내 전투력 기준 솔플 가능한 주간 보스 중 결정석이 비싼 순 · 체크를 풀면 그 보스를 빼고 다시 계산 · 주간 보스는 캐릭터당 주 12마리까지</p></div>';
+      '<p class="card-sub">내 전투력 기준 솔플 가능한 주간 보스 중 결정석이 비싼 순 · 같은 보스는 주 1회(가장 비싼 난이도 1개만) · 체크 풀면 하위 난이도 포함 재계산 · 주간 보스는 캐릭터당 주 12마리까지</p></div>';
     var exclHtml = weeklyCrystalExcludedHtml(plan);
     if (!plan.soloTotal) {
       return head + '</div><div class="empty-note small">솔플 가능한 주간 보스가 아직 없어요. 실시간 캐릭터를 불러오면 결정석 수익을 계산해 줄게요.</div>' + exclHtml;
