@@ -1674,6 +1674,7 @@ textarea {
 
 /* ================================================================
    v16 — 주간 보스 결정석 추천 · 캐릭터 요약 카드
+   v17 — 주간 결정석 추천 체크박스(제외/포함) · 제외한 보스 칩
    ================================================================ */
 .weekly-crystal .wc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .weekly-crystal .card-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
@@ -1681,7 +1682,9 @@ textarea {
 .weekly-crystal .wc-total span { font-size: 12px; color: var(--muted); }
 .weekly-crystal .wc-total strong { font-size: 20px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .weekly-crystal .wc-list { display: grid; gap: 6px; }
-.weekly-crystal .wc-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.weekly-crystal .wc-row { position: relative; display: grid; grid-template-columns: 24px 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; min-height: 44px; cursor: pointer; transition: border-color .12s, background .12s; }
+.weekly-crystal .wc-row:hover { border-color: #4a4f78; }
+.weekly-crystal .wc-row:active { background: #2c304b; }
 .weekly-crystal .wc-rank { font-size: 13px; color: var(--muted); text-align: center; }
 .weekly-crystal .wc-name { font-size: 13px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .weekly-crystal .wc-pct { font-size: 12px; color: #dfe3ff; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1694,9 +1697,38 @@ textarea {
 .boss-crystal.is-none { color: #8f96b9; }
 .boss-preview-crystal { margin-top: 10px; font-size: 12.5px; color: var(--gold); }
 .boss-preview-crystal strong { color: #ffe6a8; }
+/* v17 — 주간 결정석 추천 체크박스(제외/포함) · 제외한 보스 칩 */
+.wc-chk { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0; }
+.wc-box { position: relative; width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid #5b628f; background: #141521; display: inline-flex; align-items: center; justify-content: center; transition: background .12s, border-color .12s, transform .08s; }
+.wc-box::after { content: ""; width: 10px; height: 5px; border-left: 2.5px solid #141521; border-bottom: 2.5px solid #141521; transform: rotate(-45deg) translate(0px, -2px) scale(0); transition: transform .12s; }
+.wc-chk:checked + .wc-box { background: var(--gold); border-color: var(--gold); }
+.wc-chk:checked + .wc-box::after { transform: rotate(-45deg) translate(0px, -2px) scale(1); }
+.wc-chk:focus-visible + .wc-box { outline: 2px solid var(--sky); outline-offset: 2px; }
+.wc-row:active .wc-box { transform: scale(.92); }
+.wc-excluded { margin-top: 10px; padding: 10px 12px 12px; border: 1px dashed #4a4f78; border-radius: 12px; background: rgba(20,21,33,0.55); }
+.wc-excl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wc-excl-title { font-size: 12px; color: var(--muted); }
+.wc-excl-title strong { color: #fff; }
+.wc-restore-all { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,200,87,0.55); background: rgba(255,200,87,0.12); color: var(--gold); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.wc-restore-all:hover { background: rgba(255,200,87,0.24); }
+.wc-excl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.wc-excl-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: #dfe3ff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.wc-excl-chip:hover { border-color: var(--gold); }
+.wc-excl-x { color: var(--gold); font-size: 12px; }
+.wc-excl-price { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.boss-crystal-line { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin-top: 5px; }
+.boss-crystal-line .boss-crystal { margin-top: 0; }
+.boss-incl { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin-left: auto; padding: 0 2px; cursor: pointer; font-size: 12px; font-weight: 600; color: #dfe3ff; user-select: none; }
+.boss-incl .wc-box { width: 20px; height: 20px; border-radius: 6px; }
+.boss-incl .wc-box::after { width: 9px; height: 4.5px; }
+.boss-incl-text { white-space: nowrap; }
+.boss-card.is-excluded { border-style: dashed; border-color: #4a4f78; }
+.boss-card.is-excluded .boss-gauge, .boss-card.is-excluded .boss-sub { opacity: .45; }
+.boss-card.is-excluded .boss-incl-text { color: var(--gold); }
 @media (max-width: 420px) {
-  .weekly-crystal .wc-row { grid-template-columns: 22px minmax(0, 1fr) auto auto; }
+  .weekly-crystal .wc-row { grid-template-columns: 24px 18px minmax(0, 1fr) auto auto; gap: 6px; }
   .weekly-crystal .wc-pct { display: none; }
+  .wc-restore-all, .wc-excl-chip, .boss-incl { min-height: 44px; }
 }
 </style>
 </head>
@@ -4193,19 +4225,69 @@ textarea {
     return { label: "도전 준비", tone: "tag-sky" };
   }
 
-  /* 내 전투력 기준: 솔플 가능(배율 95% 이상) 주간 보스 중 결정석이 비싼 상위 12종 + 합계 */
+  /* v17 — 캐릭터별 '결정석 추천에서 제외한 보스' 저장 (localStorage: gs_boss_excluded_map)
+   *  { "<캐릭터 닉네임>": ["하드 세렌", ...] } 형태. 기본값은 모두 포함(체크)이에요. */
+  var BOSS_EXCLUDED_KEY = "gs_boss_excluded_map";
+  function bossExcludedMap() {
+    try {
+      var raw = localStorage.getItem(BOSS_EXCLUDED_KEY);
+      var obj = raw ? JSON.parse(raw) : null;
+      return (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function bossExcludedCharKey() {
+    var n = (typeof DATA !== "undefined" && DATA && DATA.character) ? String(DATA.character.name || "").trim() : "";
+    return n && n !== "캐릭터 미설정" ? n : "_default";
+  }
+  function excludedBossNames() {
+    var arr = bossExcludedMap()[bossExcludedCharKey()];
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (n, i) { return !!CRYSTAL_PRICE[n] && arr.indexOf(n) === i; });
+  }
+  function isBossExcluded(name) { return excludedBossNames().indexOf(name) >= 0; }
+  function saveExcludedBossNames(list) {
+    var map = bossExcludedMap();
+    var key = bossExcludedCharKey();
+    var clean = [];
+    (list || []).forEach(function (n) { if (CRYSTAL_PRICE[n] && clean.indexOf(n) < 0) clean.push(n); });
+    if (clean.length) map[key] = clean; else delete map[key];
+    try {
+      if (Object.keys(map).length) localStorage.setItem(BOSS_EXCLUDED_KEY, JSON.stringify(map));
+      else localStorage.removeItem(BOSS_EXCLUDED_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function setBossExcluded(name, excluded) {
+    if (!CRYSTAL_PRICE[name]) return;
+    var list = excludedBossNames();
+    var has = list.indexOf(name) >= 0;
+    if (excluded && !has) list.push(name);
+    else if (!excluded && has) list = list.filter(function (n) { return n !== name; });
+    else return;
+    saveExcludedBossNames(list);
+  }
+  function restoreAllBosses() {
+    if (!excludedBossNames().length) return;
+    saveExcludedBossNames([]);
+  }
+
+  /* 내 전투력 기준: 체크(포함)된 솔플 가능(배율 95% 이상) 주간 보스 중 결정석이 비싼 상위 12종 + 합계.
+   * 체크를 푼(제외한) 보스는 빼고 다음 순위 보스를 12번째까지 다시 채워요. */
   function weeklyCrystalPlan(combatPower) {
     var cp = Number(combatPower);
-    var out = { picks: [], next: [], soloCount: 0, total: 0, basis: CRYSTAL_BASIS };
+    var out = { picks: [], next: [], excluded: [], soloCount: 0, soloTotal: 0, total: 0, basis: CRYSTAL_BASIS };
     if (!isFinite(cp) || cp <= 0) return out;
+    var excl = excludedBossNames();
     var all = [];
     BOSS_CP_BENCHMARKS.forEach(function (b) {
       var price = CRYSTAL_PRICE[b.name];
       if (!price) return;
       var pct = clamp(Math.round((cp / b.cp) * 1000) / 10, 0, 999);
-      all.push({ name: b.name, price: price, pct: pct });
+      all.push({ name: b.name, price: price, pct: pct, excluded: excl.indexOf(b.name) >= 0 });
     });
-    var solo = all.filter(function (x) { return x.pct >= 95; }).sort(function (a, b) { return b.price - a.price; });
+    var soloAll = all.filter(function (x) { return x.pct >= 95; });
+    out.soloTotal = soloAll.length;
+    out.excluded = all.filter(function (x) { return x.excluded; }).sort(function (a, b) { return b.price - a.price; });
+    var solo = soloAll.filter(function (x) { return !x.excluded; }).sort(function (a, b) { return b.price - a.price; });
     out.soloCount = solo.length;
     out.picks = solo.slice(0, 12);
     out.picks.forEach(function (x) { out.total += x.price; });
@@ -4222,23 +4304,44 @@ textarea {
     return cp;
   }
 
+  function weeklyCrystalExcludedHtml(plan) {
+    if (!plan.excluded || !plan.excluded.length) return "";
+    var chips = plan.excluded.map(function (x) {
+      return '<button class="wc-excl-chip" type="button" data-boss-include="' + esc(x.name) + '" aria-label="' + esc(x.name + " 다시 포함") + '">' +
+        '<span class="wc-excl-x" aria-hidden="true">↺</span>' + esc(x.name) +
+        '<span class="wc-excl-price">' + esc(fmtMesoShort(x.price)) + '</span></button>';
+    }).join("");
+    return '<div class="wc-excluded">' +
+      '<div class="wc-excl-head"><span class="wc-excl-title">제외한 보스 (<strong>' + plan.excluded.length + '</strong>)</span>' +
+      '<button class="wc-restore-all" type="button" data-boss-restore-all>전체 복원</button></div>' +
+      '<div class="wc-excl-chips">' + chips + '</div></div>';
+  }
+
   function weeklyCrystalHtml() {
     var plan = weeklyCrystalPlan(currentCombatPower());
     var head = '<div class="wc-head"><div><h3 class="card-title pixel">💎 주간 보스 결정석 추천</h3>' +
-      '<p class="card-sub">내 전투력 기준 솔플 가능한 주간 보스 중 결정석이 비싼 순 · 주간 보스는 캐릭터당 주 12마리까지</p></div>';
+      '<p class="card-sub">내 전투력 기준 솔플 가능한 주간 보스 중 결정석이 비싼 순 · 체크를 풀면 그 보스를 빼고 다시 계산 · 주간 보스는 캐릭터당 주 12마리까지</p></div>';
+    var exclHtml = weeklyCrystalExcludedHtml(plan);
+    if (!plan.soloTotal) {
+      return head + '</div><div class="empty-note small">솔플 가능한 주간 보스가 아직 없어요. 실시간 캐릭터를 불러오면 결정석 수익을 계산해 줄게요.</div>' + exclHtml;
+    }
     if (!plan.picks.length) {
-      return head + '</div><div class="empty-note small">솔플 가능한 주간 보스가 아직 없어요. 실시간 캐릭터를 불러오면 결정석 수익을 계산해 줄게요.</div>';
+      return head + '<div class="wc-total"><span>추천 0마리 · 주간 결정석 합계</span><strong>0 메소</strong></div></div>' +
+        '<div class="empty-note small">솔플 가능한 주간 보스를 모두 제외했어요. 아래 ‘제외한 보스’에서 다시 포함하거나 전체 복원을 눌러 주세요.</div>' + exclHtml +
+        '<p class="wc-basis">결정석 가격: ' + esc(plan.basis) + ' · 파티로 잡으면 인원수로 나눈 몫만 받아요.</p>';
     }
     var rows = plan.picks.map(function (x, i) {
       var tier = crystalTierLabel(x.pct);
       var pctText = x.pct >= 999 ? "999%+" : x.pct.toFixed(1) + "%";
-      return '<div class="wc-row">' +
+      return '<label class="wc-row" title="체크를 풀면 추천에서 빼고 다시 계산해요">' +
+        '<input type="checkbox" class="wc-chk" data-boss-exclude="' + esc(x.name) + '" checked aria-label="' + esc(x.name + " 추천 포함") + '">' +
+        '<span class="wc-box" aria-hidden="true"></span>' +
         '<span class="wc-rank pixel">' + (i + 1) + '</span>' +
         '<span class="wc-name">' + esc(x.name) + '</span>' +
         '<span class="tag ' + tier.tone + ' wc-tier">' + tier.label + '</span>' +
         '<span class="wc-pct">' + pctText + '</span>' +
         '<span class="wc-price">' + esc(fmtMesoShort(x.price)) + '</span>' +
-        '</div>';
+        '</label>';
     }).join("");
     var nextHtml = "";
     if (plan.next.length) {
@@ -4247,9 +4350,9 @@ textarea {
       }).join(" · ") + '</div>';
     }
     return head +
-      '<div class="wc-total"><span>추천 ' + plan.picks.length + '마리' + (plan.soloCount < 12 ? ' · 솔플 가능 ' + plan.soloCount + '종 전부' : '') + ' · 주간 결정석 합계</span>' +
+      '<div class="wc-total"><span>추천 ' + plan.picks.length + '마리' + (plan.soloCount < 12 ? ' · 솔플 가능 ' + plan.soloCount + ' 종 전부' : '') + ' · 주간 결정석 합계</span>' +
       '<strong>' + esc(fmtMesoShort(plan.total)) + ' 메소</strong></div></div>' +
-      '<div class="wc-list">' + rows + '</div>' + nextHtml +
+      '<div class="wc-list">' + rows + '</div>' + exclHtml + nextHtml +
       '<p class="wc-basis">결정석 가격: ' + esc(plan.basis) + ' · 파티로 잡으면 인원수로 나눈 몫만 받아요.</p>';
   }
 
@@ -4278,6 +4381,26 @@ textarea {
     return isFinite(n) && n > 0 ? n : null;
   }
 
+  /* 한눈에 보기 보스 미리보기 하단의 주간 결정석 요약 한 줄 (v17: 체크박스 제외/포함과 실시간 동기화) */
+  function renderBossPreviewCrystal() {
+    var crystalBox = el("bossPreviewCrystal");
+    if (!crystalBox) return;
+    var plan = weeklyCrystalPlan(currentCombatPower());
+    if (plan.picks.length || plan.excluded.length) {
+      crystalBox.innerHTML = '💎 주간 결정석 추천 <strong>' + plan.picks.length + '마리</strong> · 합계 <strong>' + esc(fmtMesoShort(plan.total)) + ' 메소</strong>' +
+        (plan.excluded.length ? ' <span class="muted">· 제외 ' + plan.excluded.length + '종</span>' : '') +
+        ' <span class="muted">(' + esc(plan.basis) + ')</span>';
+    } else {
+      crystalBox.innerHTML = "";
+    }
+  }
+
+  function refreshCrystalViews() {
+    renderWeeklyCrystal();
+    renderBossPreviewCrystal();
+    renderBossesView();
+  }
+
   function renderBossPreview() {
     var grid = el("bossPreviewGrid");
     if (!grid) return;
@@ -4294,16 +4417,7 @@ textarea {
     }
     var sub = el("bossPreviewSub");
     if (sub) sub.textContent = fallback ? "적정 구간(150~350%) 보스가 없어 가장 가까운 도전 보스 3종" : "150~350% 주력 구간 대표 보스 3종";
-    var crystalBox = el("bossPreviewCrystal");
-    if (crystalBox) {
-      var plan = weeklyCrystalPlan(currentCombatPower());
-      if (plan.picks.length) {
-        var total = plan.total;
-        crystalBox.innerHTML = '💎 주간 결정석 추천 <strong>' + plan.picks.length + '마리</strong> · 합계 <strong>' + esc(fmtMesoShort(total)) + ' 메소</strong> <span class="muted">(' + esc(plan.basis) + ')</span>';
-      } else {
-        crystalBox.innerHTML = "";
-      }
-    }
+    renderBossPreviewCrystal();
     if (!picks.length) {
       grid.innerHTML = '<div class="empty-note" style="grid-column:1/-1;">보스 배율 기록이 아직 없어요.</div>';
       return;
@@ -4638,8 +4752,14 @@ textarea {
     var crystalHtml = crystal
       ? '<div class="boss-crystal"><span aria-hidden="true">💎</span> 주간 결정석 <strong>' + esc(fmtMesoShort(crystal)) + '</strong> 메소</div>'
       : (CRYSTAL_NONE[b.name] ? '<div class="boss-crystal is-none"><span aria-hidden="true">💎</span> ' + esc(CRYSTAL_NONE[b.name]) + "</div>" : "");
+    var isExcluded = !!crystal && isBossExcluded(b.name);
+    var inclHtml = crystal
+      ? '<label class="boss-incl" title="체크를 풀면 주간 결정석 추천에서 빠져요"><input type="checkbox" class="wc-chk" data-boss-exclude="' + esc(b.name) + '"' + (isExcluded ? "" : " checked") +
+        ' aria-label="' + esc(b.name + " 주간 결정석 추천에 포함") + '"><span class="wc-box" aria-hidden="true"></span><span class="boss-incl-text">' +
+        (isExcluded ? "추천 제외됨" : "추천 포함") + "</span></label>"
+      : "";
     var aria = b.name + " 배율 " + pctText + " · " + tier.label;
-    return '<article class="boss-card" aria-label="' + esc(aria) + '">' +
+    return '<article class="boss-card' + (isExcluded ? " is-excluded" : "") + '" aria-label="' + esc(aria) + '">' +
       '<div class="boss-top">' +
         '<div class="boss-name-wrap"><span class="boss-name">' + esc(b.name) + "</span>" +
           '<span class="tag ' + tier.tone + ' boss-tier-pill">' + tier.label + "</span></div>" +
@@ -4653,7 +4773,7 @@ textarea {
         '<div class="boss-scale" aria-hidden="true"><span style="left:37.5%">150%</span><span style="left:87.5%">350%</span></div>' +
       "</div>" +
       '<div class="boss-sub"><span class="boss-sub-main">' + mainLine + "</span>" + noteLine + "</div>" +
-      crystalHtml +
+      '<div class="boss-crystal-line">' + crystalHtml + inclHtml + '</div>' +
       "</article>";
   }
 
@@ -6055,6 +6175,7 @@ textarea {
       try { localStorage.removeItem(KEYS[name]); } catch (e) { /* storage unavailable */ }
     });
     try { localStorage.removeItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
+    try { localStorage.removeItem(BOSS_EXCLUDED_KEY); } catch (e) { /* storage unavailable */ }
     growthHistory = null;
     growthStatus = "idle";
     resetRangeState();
@@ -6178,6 +6299,21 @@ textarea {
       if (!key) return;
       state.bossGroupOpen[key] = !state.bossGroupOpen[key];
       renderBossesView();
+    });
+
+    // v17 — 주간 결정석 추천 제외/포함 체크박스 (추천 카드·보스 카드 공용, 바뀌면 바로 다시 계산)
+    document.addEventListener("change", function (ev) {
+      var t = ev.target instanceof Element ? ev.target.closest("input[data-boss-exclude]") : null;
+      if (!t) return;
+      setBossExcluded(t.getAttribute("data-boss-exclude"), !t.checked);
+      refreshCrystalViews();
+    });
+    document.addEventListener("click", function (ev) {
+      var t = ev.target instanceof Element ? ev.target : null;
+      if (!t) return;
+      var inc = t.closest("[data-boss-include]");
+      if (inc) { setBossExcluded(inc.getAttribute("data-boss-include"), false); refreshCrystalViews(); return; }
+      if (t.closest("[data-boss-restore-all]")) { restoreAllBosses(); refreshCrystalViews(); }
     });
 
     // Equipment filter pills
