@@ -1,12 +1,20 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.1
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.2
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
+ *                                            + 장비 프리셋(1·2·3) · 어빌리티 프리셋(1·2·3) 자동 분류
  *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.2 변경
+ *   - /character/ability 병렬 호출 추가(실패 시 null, 비차단) → abilityPresets (프리셋 1·2·3 등급·줄·자동 라벨)
+ *   - item-equipment 의 preset_no · item_equipment_preset_1·2·3 수집 → equipPresets
+ *     (프리셋 1·2·3 아이템 목록 · 드메 합계 · 경험치 유틸/특수 스킬링/특수 슬롯 수 · 자동 라벨)
+ *   - mapEquip: special_ring_level · date_expire 포함
+ *   - features: ["equipIcons", "growthRange", "presets", "ability"]
  *
  * v2.1 변경
  *   - mapEquip: 장비 아이콘(item_icon) · 부위(item_equipment_part) 포함
@@ -22,6 +30,7 @@
  *   GET https://open.api.nexon.com/maplestory/v1/character/basic?ocid=<ocid>[&date=YYYY-MM-DD]
  *   GET https://open.api.nexon.com/maplestory/v1/character/stat?ocid=<ocid>[&date=YYYY-MM-DD]
  *   GET https://open.api.nexon.com/maplestory/v1/character/item-equipment?ocid=<ocid>
+ *   GET https://open.api.nexon.com/maplestory/v1/character/ability?ocid=<ocid>
  * (date 는 생략 → Nexon API 기본값인 KST 기준 전일 데이터를 사용합니다.)
  *
  * 성장 타임라인 표본 전략 (Cloudflare Workers 무료 요금제 subrequest 50회 한도 대응)
@@ -36,7 +45,7 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.1";
+const WORKER_VERSION = "2.2";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
@@ -259,10 +268,187 @@ function mapEquip(it) {
     potText: pot === "N" ? "잠재 정보 없음" : (potLines || "잠재 정보 없음"),
     adi: adi,
     adiText: adi === "N" ? "에디셔널 잠재 없음" : (adiLines || "에디셔널 잠재 없음"),
+    specialRingLevel: Number(it.special_ring_level) || 0,
+    expireDate: (typeof it.date_expire === "string" && it.date_expire) ? it.date_expire : null,
     action: "유지",
     advice: "",
     valueNote: ""
   };
+}
+
+/* ================================================================== *
+ * v2.2 — 장비·어빌리티 프리셋 자동 분류 (보스용 / 사냥용 / 혼합)
+ *   장비: 경험치·드메·특수 스킬링·특수 슬롯 비중이 높으면 사냥용,
+ *         보공·방무·딜링 잠재·특수 스킬링 비중이 높으면 보스용, 섞이면 혼합
+ *   어빌리티: 메소 획득량·아이템 드롭률 등이면 사냥용,
+ *             보스/상태이상 데미지·크확·버프지속·공속·패시브 등이면 보스용, 섞이면 혼합
+ * ================================================================== */
+const SPECIAL_RING_RE = /리스트레인트|컨티뉴어스|웨폰퍼프|링\s*오브\s*썸|리스크테이커|얼티메이텀|크라이시스|리플렉티브|리미트\s*링|오버패스|듀러빌리티|버든\s*리프트|헬스컷|크리티컬\s*데미지\s*링|크리데미지\s*링/;
+const EXP_NAME_RE = /정령의\s*펜던트|혈맹의\s*반지|경험치\s*부스트\s*링|부스트\s*링/;
+const UTIL_NAME_RE = /그리드\s*펜던트/;
+const SPECIAL_SLOT_RE = /훈장|메달|뱃지|포켓|안드로이드|기계\s*심장|하트|칭호/;
+
+function equipKindOf(e) {
+  const s = String((e && e.slot) || "") + " " + String((e && e.part) || "") + " " + String((e && e.name) || "");
+  if (/엠블렘|파워소스/.test(s)) return "emblem";
+  if (/기계\s*심장|하트/.test(s)) return "heart";
+  if (/보조\s*무기|보조무기|화살깃|방패/.test(s)) return "subweapon";
+  if (/반지|링/.test(s)) return "ring";
+  if (/무기|활|보우|스태프|완드|대검|소드|도끼|창|클로|너클|건|아대|튜너|소울|캐논|건틀릿/.test(s)) return "weapon";
+  if (/모자|상의|하의|한벌옷|전신|신발|장갑|망토|어깨/.test(s)) return "armor";
+  if (/얼굴|눈\s*장식|안경|안대|귀고리|귀걸이|이어링|펜던트|목걸이|벨트|포켓|뱃지|훈장|메달/.test(s)) return "accessory";
+  return "other";
+}
+function equipOptSegments(e) {
+  const txt = String((e && e.potText) || "") + " · " + String((e && e.adiText) || "");
+  return txt.split(/\s*(?:·|\n|,|\|)\s*/).map(function (s) { return String(s || "").trim(); }).filter(function (s) {
+    return s && !/없음$/.test(s);
+  });
+}
+function equipDmeStats(e) {
+  let drop = 0, meso = 0, lines = 0;
+  equipOptSegments(e).forEach(function (s) {
+    const md = s.match(/(?:아이템\s*(?:드롭률|획득률)|드랍률)[^0-9%]*(\d+(?:\.\d+)?)\s*%/);
+    const mm = s.match(/(?:메소\s*획득량|메획)[^0-9%]*(\d+(?:\.\d+)?)\s*%/);
+    if (md) { drop += parseFloat(md[1]); lines++; }
+    if (mm) { meso += parseFloat(mm[1]); lines++; }
+  });
+  return { drop: drop, meso: meso, total: drop + meso, lines: lines };
+}
+function equipDealStats(e) {
+  let boss = 0, ied = 0, atkPct = 0, critDmg = 0, cd = 0;
+  const statSum = { STR: 0, DEX: 0, INT: 0, LUK: 0, ALL: 0, HP: 0 };
+  equipOptSegments(e).forEach(function (s) {
+    if (/보스\s*몬스터.*데미지|보공/.test(s)) boss++;
+    if (/방어율\s*무시|방무/.test(s)) ied++;
+    if (/(?:공격력|마력)\s*\+?\s*\d+(?:\.\d+)?\s*%/.test(s)) atkPct++;
+    if (/크리티컬\s*데미지|크뎀/.test(s)) critDmg++;
+    if (/재사용\s*대기시간\s*감소|쿨타임\s*감소|쿨감/.test(s)) cd++;
+    const ms = s.match(/(STR|DEX|INT|LUK|올스탯|HP)\s*\+?\s*(\d+(?:\.\d+)?)\s*%/);
+    if (ms) statSum[ms[1] === "올스탯" ? "ALL" : ms[1]] += parseFloat(ms[2]);
+  });
+  const mainStat = Math.max(statSum.STR + statSum.ALL, statSum.DEX + statSum.ALL, statSum.INT + statSum.ALL, statSum.LUK + statSum.ALL, statSum.HP);
+  return { boss: boss, ied: ied, atkPct: atkPct, critDmg: critDmg, cd: cd, mainStat: mainStat };
+}
+function equipMetaInfo(e) {
+  const info = { special: false, reasonKey: "", kind: equipKindOf(e) };
+  if (!e) return info;
+  const name = String(e.name || "");
+  const slot = String(e.slot || "");
+  const part = String(e.part || "");
+  const opt = String(e.potText || "") + " " + String(e.adiText || "");
+  if (SPECIAL_RING_RE.test(name) || /특수\s*(스킬\s*)?반지|예비\s*특수\s*반지/.test(slot) || Number(e.specialRingLevel) > 0) {
+    info.special = true; info.reasonKey = "skillring"; return info;
+  }
+  if (EXP_NAME_RE.test(name) || /경험치\s*(?:획득량|추가)/.test(opt)) { info.special = true; info.reasonKey = "exp"; return info; }
+  if (UTIL_NAME_RE.test(name)) { info.special = true; info.reasonKey = "util"; return info; }
+  if (SPECIAL_SLOT_RE.test(slot + " " + part) || info.kind === "heart") { info.special = true; info.reasonKey = "slot"; return info; }
+  if (info.kind === "ring" || info.kind === "accessory") {
+    const dme = equipDmeStats(e);
+    if (dme.lines >= 2 || dme.total >= 20) {
+      const deal = equipDealStats(e);
+      const dealPrimary = dme.lines < 2 && (deal.mainStat >= 21 || deal.boss >= 1 || deal.ied >= 1 || deal.atkPct >= 1 || deal.critDmg >= 1 || deal.cd >= 1);
+      if (!dealPrimary) { info.special = true; info.reasonKey = "dme"; return info; }
+    }
+  }
+  return info;
+}
+function summarizeEquipPreset(items) {
+  let dmeTotal = 0, expUtil = 0, specialRings = 0, specialSlots = 0, bossLines = 0, damageItems = 0;
+  (items || []).forEach(function (e) {
+    const m = equipMetaInfo(e);
+    const dme = equipDmeStats(e);
+    dmeTotal += dme.total;
+    if (m.reasonKey === "exp" || m.reasonKey === "util") expUtil++;
+    if (m.reasonKey === "skillring") specialRings++;
+    if (m.reasonKey === "slot") specialSlots++;
+    const deal = equipDealStats(e);
+    if (deal.boss >= 1) bossLines += deal.boss;
+    if (deal.boss >= 1 || deal.ied >= 1 || deal.atkPct >= 1 || deal.critDmg >= 1 || deal.mainStat >= 15) damageItems++;
+  });
+  const huntHeavy = dmeTotal >= 40 || expUtil > 0;
+  const hunt = huntHeavy || (dmeTotal >= 20 && specialRings === 0);
+  const boss = specialRings > 0 || bossLines >= 2 || (damageItems >= 8 && !huntHeavy);
+  let label = "혼합";
+  if (hunt && !boss) label = "사냥용";
+  else if (boss && !hunt) label = "보스용";
+  else if (hunt && boss) label = (expUtil > 0 || dmeTotal >= 40) && specialRings === 0 ? "사냥용" : "혼합";
+  return { dmeTotal: dmeTotal, expUtil: expUtil, specialRings: specialRings, specialSlots: specialSlots, damageItems: damageItems, label: label };
+}
+const ABILITY_HUNT_RE = /메소\s*획득량|아이템\s*(?:드롭률|획득률)|일반\s*몬스터.*데미지|경험치\s*획득량/;
+const ABILITY_BOSS_RE = /보스\s*몬스터.*데미지|상태\s*이상.*데미지|크리티컬\s*확률|패시브\s*스킬\s*레벨|공격\s*속도|버프\s*(?:스킬의\s*)?지속\s*시간|재사용\s*대기시간\s*미적용|다수\s*공격\s*스킬\s*대상/;
+function classifyAbilityLines(lines) {
+  let hunt = 0, boss = 0;
+  (lines || []).forEach(function (l) {
+    const v = String((l && l.value) || l || "");
+    if (ABILITY_HUNT_RE.test(v)) hunt++;
+    if (ABILITY_BOSS_RE.test(v)) boss++;
+  });
+  if (hunt > 0 && boss === 0) return "사냥용";
+  if (boss > 0 && hunt === 0) return "보스용";
+  return "혼합";
+}
+function mapAbilityLines(arr) {
+  return (Array.isArray(arr) ? arr : []).map(function (a, i) {
+    return {
+      no: String((a && a.ability_no) || (i + 1)),
+      grade: String((a && a.ability_grade) || ""),
+      gradeCode: GRADE_CODE[a && a.ability_grade] || "N",
+      value: String((a && a.ability_value) || "")
+    };
+  }).filter(function (x) { return x.value; }).slice(0, 3);
+}
+function buildAbilityPresets(ability) {
+  if (!ability) return null;
+  const presetNo = Number(ability.preset_no) || 1;
+  const activeInfo = mapAbilityLines(ability.ability_info);
+  const activeGrade = String(ability.ability_grade || "");
+  const hasPresets = [1, 2, 3].some(function (n) { return ability["ability_preset_" + n] != null; });
+  const nums = hasPresets ? [1, 2, 3] : [presetNo];
+  const presets = nums.map(function (n) {
+    const raw = ability["ability_preset_" + n];
+    let lines = raw ? mapAbilityLines(raw.ability_info) : [];
+    if (n === presetNo && !lines.length) lines = activeInfo;
+    const grade = (raw && raw.ability_preset_grade) ? String(raw.ability_preset_grade) : (n === presetNo ? activeGrade : "");
+    return {
+      presetNo: n,
+      active: n === presetNo,
+      grade: grade,
+      gradeCode: GRADE_CODE[grade] || "N",
+      lines: lines,
+      label: classifyAbilityLines(lines)
+    };
+  });
+  return {
+    presetNo: presetNo,
+    activeGrade: activeGrade,
+    remainFame: (ability.remain_fame !== undefined && ability.remain_fame !== null) ? Number(ability.remain_fame) : null,
+    presets: presets
+  };
+}
+function buildEquipPresets(equip, activeItems) {
+  if (!equip) return null;
+  const presetNo = Number(equip.preset_no) || 1;
+  const hasPresets = [1, 2, 3].some(function (n) { return Array.isArray(equip["item_equipment_preset_" + n]); });
+  const nums = hasPresets ? [1, 2, 3] : [presetNo];
+  const presets = nums.map(function (n) {
+    let rawList = hasPresets ? equip["item_equipment_preset_" + n] : null;
+    if (!Array.isArray(rawList) && n === presetNo) rawList = equip.item_equipment || null;
+    const items = Array.isArray(rawList) ? rawList.map(mapEquip).slice(0, 30) : (n === presetNo && Array.isArray(activeItems) ? activeItems : []);
+    const s = summarizeEquipPreset(items);
+    return {
+      presetNo: n,
+      active: n === presetNo,
+      label: s.label,
+      dmeTotal: s.dmeTotal,
+      expUtil: s.expUtil,
+      specialRings: s.specialRings,
+      specialSlots: s.specialSlots,
+      damageItems: s.damageItems,
+      items: items
+    };
+  });
+  return { presetNo: presetNo, presets: presets };
 }
 
 /**
@@ -415,15 +601,17 @@ async function handleCharacter(url, apiKey, cors) {
       return json({ ok: false, error: "character_not_found", message: "해당 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요." }, 404, cors);
     }
 
-    // 2) 기본 정보 · 스탯 · 장착 장비 (date 생략 → KST 전일 기준)
+    // 2) 기본 정보 · 스탯 · 장착 장비(+프리셋) · 어빌리티(+프리셋) (date 생략 → KST 전일 기준)
     const results = await Promise.all([
       nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey),
       nexonGet("/maplestory/v1/character/stat", { ocid: ocid }, apiKey).catch(function () { return null; }),
-      nexonGet("/maplestory/v1/character/item-equipment", { ocid: ocid }, apiKey).catch(function () { return null; })
+      nexonGet("/maplestory/v1/character/item-equipment", { ocid: ocid }, apiKey).catch(function () { return null; }),
+      nexonGet("/maplestory/v1/character/ability", { ocid: ocid }, apiKey).catch(function () { return null; })
     ]);
     const basic = results[0] || {};
     const stat = results[1];
     const equip = results[2];
+    const ability = results[3];
 
     const now = kstNow();
     const expRate = parseFloat(String(basic.character_exp_rate || "0").replace(/,/g, ""));
@@ -442,6 +630,15 @@ async function handleCharacter(url, apiKey, cors) {
     });
 
     const equips = (equip && Array.isArray(equip.item_equipment)) ? equip.item_equipment.map(mapEquip).slice(0, 30) : [];
+    // v2.2 — 아케인포스·어센틱포스 값을 최상위 필드로도 명시 (stats의 arcane/authentic와 동일 값)
+    const forceNum = function (key) {
+      const hit = stats.find(function (s) { return s && s.key === key; });
+      if (!hit) return null;
+      const n = parseFloat(String(hit.value).replace(/,/g, ""));
+      return isFinite(n) && n > 0 ? Math.round(n) : null;
+    };
+    const arcaneForce = forceNum("arcane");
+    const authenticForce = forceNum("authentic");
 
     // 3) 생성일 · 전체 이력 범위 · 해방 여부 · 캐릭터 이미지 (v2 추가 필드, 기존 필드는 그대로 유지)
     const creation = buildCreationMeta(basic, now.date);
@@ -482,8 +679,6 @@ async function handleCharacter(url, apiKey, cors) {
         footNote: "NEXON Open API에서 불러온 기록 · 이 기기에만 저장됩니다",
         bossRankLabel: "보스 전투력 상위",
         bossRankVal: "-",
-        setValueLabel: "핵심 세트 가치(기댓값)",
-        setValueVal: "-",
         createdAt: creation.createdAt,
         daysSinceCreate: creation.daysSinceCreate,
         daysOld: creation.daysOld,
@@ -493,7 +688,11 @@ async function handleCharacter(url, apiKey, cors) {
         characterImage: characterImage
       },
       stats: stats,
-      equips: equips
+      arcaneForce: arcaneForce,
+      authenticForce: authenticForce,
+      equips: equips,
+      equipPresets: buildEquipPresets(equip, equips),
+      abilityPresets: buildAbilityPresets(ability)
     }, 200, cors);
   } catch (e) {
     return json({
@@ -714,7 +913,7 @@ export default {
         version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange"]
+        features: ["equipIcons", "growthRange", "presets", "ability"]
       }, 200, cors);
     }
 
