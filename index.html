@@ -1513,127 +1513,97 @@ noscript .wrap { padding-top: 40px; }
 .boss-group-label { display: flex; align-items: center; gap: 6px; }
 .boss-group-static { display: flex; align-items: center; gap: 6px; margin: 14px 0 8px; padding: 0 4px; }
 
+
 /* ================================================================
-   v16 — 주간 보스 결정석 추천 · 캐릭터 요약 카드
-   v17 — 주간 결정석 추천 체크박스(제외/포함) · 제외한 보스 칩
-   v18 — 같은 보스 난이도 중복 제거 (계열당 가장 비싼 난이도 1개만 추천)
+   v20 — 특수·유틸 섹션 · 레벨/포스 보정 · 장비/어빌리티 프리셋
    ================================================================ */
-.weekly-crystal .wc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.weekly-crystal .card-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
-.weekly-crystal .wc-total { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.weekly-crystal .wc-total span { font-size: 12px; color: var(--muted); }
-.weekly-crystal .wc-total strong { font-size: 20px; color: var(--gold); font-variant-numeric: tabular-nums; }
-.weekly-crystal .wc-list { display: grid; gap: 6px; }
-.weekly-crystal .wc-row { position: relative; display: grid; grid-template-columns: 24px 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; min-height: 44px; cursor: pointer; transition: border-color .12s, background .12s; }
-.weekly-crystal .wc-row:hover { border-color: #4a4f78; }
-.weekly-crystal .wc-row:active { background: #2c304b; }
-.weekly-crystal .wc-rank { font-size: 13px; color: var(--muted); text-align: center; }
-.weekly-crystal .wc-name { font-size: 13px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.weekly-crystal .wc-pct { font-size: 12px; color: #dfe3ff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.weekly-crystal .wc-price { font-size: 13px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.weekly-crystal .wc-next { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.6; }
-.weekly-crystal .wc-next strong { color: #dfe3ff; margin-right: 6px; }
-.weekly-crystal .wc-basis { margin: 8px 0 0; font-size: 10.5px; color: #8f96b9; line-height: 1.5; }
-.boss-crystal { margin-top: 5px; font-size: 12px; color: var(--gold); }
-.boss-crystal strong { color: #ffe6a8; }
-.boss-crystal.is-none { color: #8f96b9; }
-.boss-preview-crystal { margin-top: 10px; font-size: 12.5px; color: var(--gold); }
-.boss-preview-crystal strong { color: #ffe6a8; }
-/* v17 — 주간 결정석 추천 체크박스(제외/포함) · 제외한 보스 칩 */
-.wc-chk { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0; }
-.wc-box { position: relative; width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid #5b628f; background: #141521; display: inline-flex; align-items: center; justify-content: center; transition: background .12s, border-color .12s, transform .08s; }
-.wc-box::after { content: ""; width: 10px; height: 5px; border-left: 2.5px solid #141521; border-bottom: 2.5px solid #141521; transform: rotate(-45deg) translate(0px, -2px) scale(0); transition: transform .12s; }
-.wc-chk:checked + .wc-box { background: var(--gold); border-color: var(--gold); }
-.wc-chk:checked + .wc-box::after { transform: rotate(-45deg) translate(0px, -2px) scale(1); }
-.wc-chk:focus-visible + .wc-box { outline: 2px solid var(--sky); outline-offset: 2px; }
-.wc-row:active .wc-box { transform: scale(.92); }
-.wc-excluded { margin-top: 10px; padding: 10px 12px 12px; border: 1px dashed #4a4f78; border-radius: 12px; background: rgba(20,21,33,0.55); }
-.wc-excl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.wc-excl-title { font-size: 12px; color: var(--muted); }
-.wc-excl-title strong { color: #fff; }
-.wc-restore-all { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,200,87,0.55); background: rgba(255,200,87,0.12); color: var(--gold); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.wc-restore-all:hover { background: rgba(255,200,87,0.24); }
-.wc-excl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.wc-excl-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: #dfe3ff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.wc-excl-chip:hover { border-color: var(--gold); }
-.wc-excl-x { color: var(--gold); font-size: 12px; }
-.wc-excl-price { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
-.boss-crystal-line { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin-top: 5px; }
-.boss-crystal-line .boss-crystal { margin-top: 0; }
-.boss-incl { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 0 2px; cursor: pointer; font-size: 12px; font-weight: 600; color: #dfe3ff; user-select: none; }
-.boss-incl .wc-box { width: 20px; height: 20px; border-radius: 6px; }
-.boss-incl .wc-box::after { width: 9px; height: 4.5px; }
-.boss-incl-text { white-space: nowrap; }
-.boss-card.is-excluded { border-style: dashed; border-color: #4a4f78; }
-.boss-card.is-excluded .boss-gauge, .boss-card.is-excluded .boss-sub { opacity: .45; }
-.boss-card.is-excluded .boss-incl-text { color: var(--gold); }
-@media (max-width: 420px) {
-  .weekly-crystal .wc-row { grid-template-columns: 24px 18px minmax(0, 1fr) auto auto; gap: 6px; }
-  .weekly-crystal .wc-pct { display: none; }
-}
-/* 좁은 화면: 히어로 이름 줄이 버튼 3개에 눌리지 않도록 버튼 줄을 아래로 내려요 (v16) */
-@media (max-width: 520px) {
-  .hero-top { flex-wrap: wrap; }
-  .hero-side { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; flex-wrap: wrap; order: 3; }
-  .hero-side .updated-pill { text-align: left; }
-}
-/* ================================================================
-   v19 — 모바일 전용 ▲▼ 미니 리모콘 (맨 위로 / 맨 아래로)
-   스크롤 가능한 화면에서만 떠요. (PC 버전 /pc/에는 없음)
-   ================================================================ */
-.scroll-remote {
-  position: fixed;
-  right: max(12px, calc((100vw - 820px) / 2 + 12px));
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 5px;
-  border-radius: 999px;
-  background: rgba(29, 31, 48, 0.72);
-  border: 1px solid rgba(255, 138, 61, 0.45);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
-  backdrop-filter: blur(12px) saturate(1.15);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-.scroll-remote[hidden] { display: none !important; }
-.scroll-remote::before {
-  content: "";
-  position: absolute;
-  left: 13px;
-  right: 13px;
-  top: 50%;
-  height: 1px;
-  margin-top: -0.5px;
-  background: rgba(255, 255, 255, 0.10);
-  pointer-events: none;
-}
-.scroll-remote-btn {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--gold);
-  font-family: var(--pixel);
-  font-size: 13px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
-}
-.scroll-remote-btn:active:not(:disabled) { transform: scale(0.92); background: rgba(255, 138, 61, 0.24); color: #fff; }
-.scroll-remote-btn:disabled { opacity: 0.3; color: var(--muted); cursor: default; }
-.scroll-remote-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.eq-subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.eq-flag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: #cfe6ff; background: rgba(108,184,255,0.16); border: 1px solid rgba(108,184,255,0.34); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+.special-eq-card { margin-top: 12px; background: rgba(108,184,255,0.06); border: 1px dashed rgba(108,184,255,0.42); border-radius: 13px; padding: 11px 12px; }
+.special-eq-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.special-eq-title { font-size: 12.5px; font-weight: 800; color: #d8e9ff; }
+.special-eq-count { font-size: 11px; color: var(--muted); }
+.special-eq-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.special-eq-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 32px; padding: 4px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg-soft); color: var(--text); font-family: inherit; font-size: 11.5px; }
+.seq-slot { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.seq-name { font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-special-tag { position: absolute; top: 2px; right: 2px; z-index: 2; font-size: 6.5px; font-weight: 800; line-height: 1.35; color: #cfe6ff; background: rgba(108,184,255,0.24); border: 1px solid rgba(108,184,255,0.42); border-radius: 4px; padding: 0 2px; pointer-events: none; }
+.slot-cell.is-special { border-color: #3d4c7a; box-shadow: none; }
+.sd-special-reason { margin-top: 7px; font-size: 12px; color: #cfe6ff; background: rgba(108,184,255,0.08); border: 1px solid rgba(108,184,255,0.34); border-radius: 9px; padding: 7px 9px; }
+.eq-flag-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+.preset-role-filters { margin-bottom: 10px; }
+.preset-card { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 13px; padding: 11px 12px; margin-bottom: 9px; min-width: 0; }
+.preset-card.is-active { border-color: rgba(245,197,66,0.55); box-shadow: inset 0 0 0 1px rgba(245,197,66,0.18); }
+.preset-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.preset-title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.preset-title { font-size: 14.5px; font-weight: 700; color: #fff; }
+.preset-active-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(255,200,87,0.2); color: #ffe6a8; border: 1px solid rgba(255,200,87,0.5); }
+.preset-grade { font-size: 10.5px; color: var(--muted); }
+.preset-role-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.preset-role-badge.role-boss { background: rgba(255,107,129,0.16); color: #ffb3c0; border: 1px solid rgba(255,107,129,0.4); }
+.preset-role-badge.role-hunt { background: rgba(75,227,161,0.16); color: #9ff0cb; border: 1px solid rgba(75,227,161,0.4); }
+.preset-role-badge.role-mixed { background: rgba(167,139,250,0.16); color: #cdbcfd; border: 1px solid rgba(167,139,250,0.4); }
+.preset-role-edit { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+.role-select { background: #12131f; color: #fff; border: 1px solid var(--line); border-radius: 8px; font-family: inherit; font-size: 11.5px; padding: 4px 6px; min-height: 32px; }
+.preset-summary { margin-top: 7px; font-size: 11.5px; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.preset-diff { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11px; }
+.preset-diff.is-same { color: var(--muted); }
+.pdiff-label { color: var(--muted); font-weight: 700; margin-right: 2px; }
+.pdiff-add { color: #9ff0cb; background: rgba(75,227,161,0.12); border-radius: 6px; padding: 1px 6px; }
+.pdiff-del { color: #ffb3c0; background: rgba(255,107,129,0.12); border-radius: 6px; padding: 1px 6px; }
+.preset-special-row { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.psr-label { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+.preset-items { margin-top: 7px; }
+.preset-items summary { cursor: pointer; font-size: 11.5px; color: var(--sky); min-height: 32px; display: flex; align-items: center; }
+.preset-item-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 5px 2px; border-top: 1px solid #2a2d48; font-size: 11.5px; }
+.pir-slot { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pir-name { color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset-lines { margin-top: 8px; display: grid; gap: 5px; }
+.ability-line { display: grid; grid-template-columns: 30px 64px minmax(0, 1fr); gap: 6px; align-items: center; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; font-size: 11.5px; }
+.ability-no { color: var(--muted); font-weight: 700; font-size: 10.5px; }
+.ability-value { color: #eef0ff; line-height: 1.45; word-break: keep-all; }
+/* v20 — 보스 레벨뻥·포스뻥 요약/칩 */
+.boss-bonus-summary { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; margin-bottom: 10px; }
+.bbs-line { font-size: 12px; color: #e7eaff; line-height: 1.55; word-break: keep-all; }
+.bbs-line strong { color: #fff; }
+.bbs-chips, .boss-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.bbs-chips { margin-top: 7px; }
+.boss-chips { margin-top: 7px; }
+.boss-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; border: 1px solid transparent; line-height: 1.4; white-space: normal; word-break: keep-all; }
+.boss-chip.is-ok { background: rgba(75,227,161,0.14); color: #a5f2cf; border-color: rgba(75,227,161,0.36); }
+.boss-chip.is-over { background: rgba(108,184,255,0.16); color: #cfe6ff; border-color: rgba(108,184,255,0.4); }
+.boss-chip.is-mid { background: rgba(255,200,87,0.14); color: #ffe6a8; border-color: rgba(255,200,87,0.4); }
+.boss-chip.is-short { background: rgba(255,107,129,0.16); color: #ffc2cc; border-color: rgba(255,107,129,0.45); }
+.boss-chip.is-pending { background: rgba(255,255,255,0.06); color: var(--muted); border-color: var(--line); }
+.boss-chip.is-none { background: rgba(255,255,255,0.04); color: #9aa1c4; border-color: var(--line-soft); }
+.boss-eff { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.boss-eff strong { color: #ffe6a8; }
+.bbs-note { margin-top: 6px; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.bbs-basis { margin-top: 5px; font-size: 10px; color: #7f86a8; }
+
+
+/* v20(#3602) — 💬 세팅 총평 & 아이템 조화 */
+.eq-harmony { background: linear-gradient(180deg, #20233a 0%, #1a1c2e 100%); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 12px; }
+.eq-harmony:empty { display: none; }
+.harmony-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.harmony-title { font-size: 14.5px; font-weight: 700; color: #fff; }
+.harmony-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.harmony-tag { font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: rgba(245,197,66,0.16); color: #ffe6a8; border: 1px solid rgba(245,197,66,0.42); white-space: nowrap; }
+.harmony-summary { margin-top: 8px; font-size: 13px; color: #f1f3ff; line-height: 1.6; word-break: keep-all; }
+.harmony-axes { margin-top: 10px; display: grid; grid-template-columns: 1fr; gap: 9px; }
+@media (min-width: 900px) { .harmony-axes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } }
+.harmony-axis { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; min-width: 0; }
+.ha-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.ha-title { font-size: 12px; font-weight: 800; color: #dfe3ff; }
+.ha-bar { margin-top: 6px; height: 6px; border-radius: 999px; background: #10121e; overflow: hidden; }
+.ha-fill { display: block; height: 100%; border-radius: 999px; }
+.ha-fill.tone-good { background: linear-gradient(90deg, #2fbf85, #7de8c0); }
+.ha-fill.tone-ok { background: linear-gradient(90deg, #f5a524, #ffe28a); }
+.ha-fill.tone-warn { background: linear-gradient(90deg, #ff6b81, #ffb3c0); }
+.ha-text { margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+.harmony-special { margin-top: 10px; font-size: 12px; color: #cfe6ff; background: rgba(108,184,255,0.08); border: 1px solid rgba(108,184,255,0.32); border-radius: 10px; padding: 8px 10px; line-height: 1.5; word-break: keep-all; }
+.harmony-foot { margin-top: 7px; font-size: 10.5px; color: #7f86a8; line-height: 1.5; }
+
 </style>
 </head>
 <body>
@@ -1747,32 +1717,59 @@ noscript .wrap { padding-top: 40px; }
       <div class="card-head">
         <h2 class="card-title pixel">장착 장비 분석</h2>
       </div>
-      <div class="eq-view-toggle" id="eqViewToggle" role="group" aria-label="장비 보기 방식">
-        <button class="pill active" data-eqview="slots" type="button">슬롯 보기</button>
-        <button class="pill" data-eqview="list" type="button">목록 보기</button>
+      <div class="eq-subtabs chart-pills" id="eqSubTabs" role="group" aria-label="장비 화면 전환">
+        <button class="pill active" data-eqtab="current" type="button">현재 장착</button>
+        <button class="pill" data-eqtab="presets" type="button">장비 프리셋</button>
+        <button class="pill" data-eqtab="ability" type="button">어빌리티</button>
       </div>
-      <div class="eq-filters" id="eqFilters">
-        <button class="pill active" data-filter="all" type="button">전체</button>
-        <button class="pill" data-filter="upgrade" type="button">강화 추천</button>
-        <button class="pill" data-filter="swap" type="button">교체 고려</button>
-        <button class="pill" data-filter="event" type="button">이벤트·교불</button>
+      <div id="equipTabCurrent">
+        <div class="eq-harmony" id="equipHarmonyCard"></div>
+        <div class="eq-view-toggle" id="eqViewToggle" role="group" aria-label="장비 보기 방식">
+          <button class="pill active" data-eqview="slots" type="button">슬롯 보기</button>
+          <button class="pill" data-eqview="list" type="button">목록 보기</button>
+        </div>
+        <div class="eq-filters" id="eqFilters">
+          <button class="pill active" data-filter="all" type="button">전체</button>
+          <button class="pill" data-filter="upgrade" type="button">강화 추천</button>
+          <button class="pill" data-filter="swap" type="button">교체 고려</button>
+          <button class="pill" data-filter="event" type="button">이벤트·교불</button>
+          <button class="pill" data-filter="special" type="button">✨ 특수·유틸</button>
+        </div>
+        <div id="equipSlotsView"></div>
+        <div id="equipListView" hidden><div id="equipList"></div></div>
+        <div id="equipSpecialSection"></div>
+        <div class="eq-foot">※ 슬롯·카드를 탭하면 강화·교체 가이드가 열려요. 👑 <strong>대표 희귀</strong> 금빛 슬롯은 교환 가능·희귀도가 가장 높은 1개를 자동으로 골라 강조한 것이에요. ✨ <strong>특수·유틸</strong> 장비(경험치 유틸·드메 사냥템·특수 스킬링·특수 슬롯)는 교체·강화 목록에서 제외해 아래에 따로 모아 두었어요.</div>
       </div>
-      <div id="equipSlotsView"></div>
-      <div id="equipListView" hidden><div id="equipList"></div></div>
-      <div class="eq-foot">※ 상위 %는 잠재 기댓값(현재 옵션 이상 뜰 독립시행 누계 확률) 기준이며, 슬롯·카드를 탭하면 강화·교체 가이드와 기댓값이 열려요. 👑 <strong>대표 희귀</strong> 금빛 슬롯은 교환 가능·희소 가치(칠흑·에테르넬·여명·20성+·높은 잠재)가 가장 높은 1개를 자동으로 골라 강조한 것이에요.</div>
+      <div id="equipTabPresets" hidden>
+        <div class="eq-filters preset-role-filters" id="equipPresetRoleFilters" role="group" aria-label="장비 프리셋 역할 필터">
+          <button class="pill active" data-eqrole="all" type="button">전체</button>
+          <button class="pill" data-eqrole="boss" type="button">⚔️ 보스용</button>
+          <button class="pill" data-eqrole="hunt" type="button">🌾 사냥용</button>
+          <button class="pill" data-eqrole="mixed" type="button">🔀 혼합</button>
+        </div>
+        <div id="equipPresetsWrap"></div>
+      </div>
+      <div id="equipTabAbility" hidden>
+        <div class="eq-filters preset-role-filters" id="abilityRoleFilters" role="group" aria-label="어빌리티 프리셋 역할 필터">
+          <button class="pill active" data-abilrole="all" type="button">전체</button>
+          <button class="pill" data-abilrole="boss" type="button">⚔️ 보스용</button>
+          <button class="pill" data-abilrole="hunt" type="button">🌾 사냥용</button>
+          <button class="pill" data-abilrole="mixed" type="button">🔀 혼합</button>
+        </div>
+        <div id="abilityPresetsWrap"></div>
+      </div>
     </div>
   </section>
 
   <!-- Bosses Panel -->
   <section class="panel" id="panel-bosses">
-    <div class="card weekly-crystal" id="weeklyCrystalCard"></div>
-
     <div class="card">
       <div class="card-head">
         <h2 class="card-title pixel">보스 배율 게이지</h2>
         <span class="card-note">내 기준 보기 · 20분</span>
       </div>
-      <div class="boss-est-banner" id="bossEstBanner" hidden>📐 <span><strong>전투력 기준 추정치 (환산/포스·컨트롤 미반영)</strong> — 실시간 전투력으로 보스별 100% 기준 전투력과 비교한 참고용 배율이에요.</span></div>
+      <div class="boss-est-banner" id="bossEstBanner" hidden>📐 <span><strong>전투력 기준 추정치 (환산/컨트롤 미반영)</strong> — 실시간 전투력으로 보스별 100% 기준 전투력과 비교한 참고용 배율이에요. 레벨뻥·포스뻥 보정까지 함께 표시해요.</span></div>
+      <div class="boss-bonus-summary" id="bossBonusSummary"></div>
       <div class="boss-legend">
         <span>눈금선: 150% (진입) · 350% (졸업)</span>
       </div>
@@ -2181,8 +2178,6 @@ noscript .wrap { padding-top: 40px; }
       footNote: toStr(src.footNote, "모든 기록은 이 기기에만 저장됩니다"),
       bossRankLabel: toStr(src.bossRankLabel, "보스 전투력 상위"),
       bossRankVal: toStr(src.bossRankVal, "-"),
-      setValueLabel: toStr(src.setValueLabel, "핵심 세트 가치(기댓값)"),
-      setValueVal: toStr(src.setValueVal, "-"),
       createdAt: /^\d{4}-\d{2}-\d{2}$/.test(String(src.createdAt || "")) ? String(src.createdAt) : null,
       daysSinceCreate: (src.daysSinceCreate === null || src.daysSinceCreate === undefined || src.daysSinceCreate === "")
         ? null : Math.max(0, Math.round(toNum(src.daysSinceCreate, 0))),
@@ -2245,40 +2240,164 @@ noscript .wrap { padding-top: 40px; }
     return out;
   }
 
+  /* ================================================================== *
+   *  v20 — KMS 장비 메타 분류
+   *    · 특수 스킬링(시드링) · 경험치 유틸(정령의 펜던트·혈맹의 반지 등)
+   *    · 드메 사냥템(아이템 드롭률/메소 획득량) · 특수 슬롯(훈장·뱃지·포켓·
+   *      안드로이드·기계심장)은 전투력 측정·스펙업 교체 비교에서 제외해요.
+   * ================================================================== */
+  var POT_ORDER = (typeof POT_ORDER !== "undefined" && POT_ORDER) ? POT_ORDER : { L: 5, U: 4, E: 3, R: 2, N: 1 };
+  var EQUIP_SPECIAL_RING_RE = /리스트레인트|컨티뉴어스|웨폰퍼프|링\s*오브\s*썸|리스크테이커|얼티메이텀|크라이시스|리플렉티브|리미트\s*링|오버패스|듀러빌리티|버든\s*리프트|헬스컷|크리티컬\s*데미지\s*링|크리데미지\s*링/;
+  var EQUIP_EXP_NAME_RE = /정령의\s*펜던트|혈맹의\s*반지|경험치\s*부스트\s*링|부스트\s*링/;
+  var EQUIP_UTIL_NAME_RE = /그리드\s*펜던트/;
+  var EQUIP_SPECIAL_SLOT_RE = /훈장|메달|뱃지|포켓|안드로이드|기계\s*심장|하트|칭호/;
+  var EQUIP_SPECIAL_FIXED_SLOT_RE = /훈장|메달|뱃지|포켓|안드로이드|칭호/;
+  var EQUIP_LIBERATION_WEAPON_RE = /제네시스|데스티니|창세/;
+  var EQUIP_EVENT_NAME_RE = /도전자|챌린저스|테네브리스\s*원정대|리스트레인트|컨티뉴어스|글로리온|이터널\s*플레임/;
+  var EQUIP_BOUND_RE = /교불|귀속|엠블렘|파워소스|기계\s*심장|하트|훈장|뱃지|포켓/;
+
   /* 장비 부위 분류: 무기 / 보조 / 엠블렘 / 방어구 / 장신구 / 반지 / 기계심장 / 기타 */
   function equipKindOf(e) {
-    var s = String(e.slot || "") + " " + String(e.part || "") + " " + String(e.name || "");
+    var s = String((e && e.slot) || "") + " " + String((e && e.part) || "") + " " + String((e && e.name) || "");
     if (/엠블렘|파워소스/.test(s)) return "emblem";
     if (/기계\s*심장|하트/.test(s)) return "heart";
     if (/보조\s*무기|보조무기|화살깃|방패/.test(s)) return "subweapon";
     if (/반지|링/.test(s)) return "ring";
-    if (/무기|활|보우|스태프|완드|대검|소드|도끼|창|클로|너클|건|아대|튜너|소울|캐논|건틀릿/.test(s)) return "weapon";
-    if (/모자|상의|하의|한벌옷|전신|신발|장갑|망토|어깨/.test(s)) return "armor";
+    if (/모자|상의|하의|한벌옷|전신|신발|장갑|건틀릿|망토|어깨/.test(s)) return "armor";
+    if (/무기|활|보우|스태프|완드|대검|소드|도끼|창|클로|너클|건|아대|튜너|소울|캐논/.test(s)) return "weapon";
     if (/얼굴|눈\s*장식|안경|안대|귀고리|귀걸이|이어링|펜던트|목걸이|벨트|포켓|뱃지|훈장|메달/.test(s)) return "accessory";
     return "other";
   }
 
+  function equipOptionSegments(e) {
+    var txt = String((e && e.potText) || "") + " · " + String((e && e.adiText) || "");
+    return txt.split(/\s*(?:·|\n|,|\|)\s*/).map(function (s) { return String(s || "").trim(); }).filter(function (s) {
+      return s && !/없음$/.test(s);
+    });
+  }
+  function equipDmeStats(e) {
+    var drop = 0, meso = 0, lines = 0;
+    equipOptionSegments(e).forEach(function (s) {
+      var md = s.match(/(?:아이템\s*(?:드롭률|획득률)|드랍률)[^0-9%]*(\d+(?:\.\d+)?)\s*%/);
+      var mm = s.match(/(?:메소\s*획득량|메획)[^0-9%]*(\d+(?:\.\d+)?)\s*%/);
+      if (md) { drop += parseFloat(md[1]); lines++; }
+      if (mm) { meso += parseFloat(mm[1]); lines++; }
+    });
+    return { drop: drop, meso: meso, total: drop + meso, lines: lines };
+  }
+  function equipDealStats(e) {
+    var boss = 0, ied = 0, atkPct = 0, critDmg = 0, cd = 0, dealLines = 0;
+    var statSum = { STR: 0, DEX: 0, INT: 0, LUK: 0, ALL: 0, HP: 0 };
+    equipOptionSegments(e).forEach(function (s) {
+      var hit = false;
+      if (/보스\s*몬스터.*데미지|보공/.test(s)) { boss++; hit = true; }
+      if (/방어율\s*무시|방무/.test(s)) { ied++; hit = true; }
+      if (/(?:공격력|마력)\s*\+?\s*\d+(?:\.\d+)?\s*%/.test(s)) { atkPct++; hit = true; }
+      if (/크리티컬\s*데미지|크뎀/.test(s)) { critDmg++; hit = true; }
+      if (/재사용\s*대기시간\s*감소|쿨타임\s*감소|쿨감/.test(s)) { cd++; hit = true; }
+      var ms = s.match(/(STR|DEX|INT|LUK|올스탯|HP)\s*\+?\s*(\d+(?:\.\d+)?)\s*%/);
+      if (ms) {
+        statSum[ms[1] === "올스탯" ? "ALL" : ms[1]] += parseFloat(ms[2]);
+        hit = true;
+      }
+      if (hit) dealLines++;
+    });
+    var mainStat = Math.max(statSum.STR + statSum.ALL, statSum.DEX + statSum.ALL, statSum.INT + statSum.ALL, statSum.LUK + statSum.ALL, statSum.HP);
+    return { boss: boss, ied: ied, atkPct: atkPct, critDmg: critDmg, cd: cd, mainStat: mainStat, dealLines: dealLines };
+  }
+  function equipMetaInfo(e) {
+    var info = { special: false, reasonKey: "", reason: "", badge: "", kind: equipKindOf(e || {}) };
+    if (!e) return info;
+    var name = String(e.name || "");
+    var slot = String(e.slot || "");
+    var part = String(e.part || "");
+    var opt = String(e.potText || "") + " " + String(e.adiText || "");
+    if (EQUIP_SPECIAL_RING_RE.test(name) || /특수\s*(스킬\s*)?반지|예비\s*특수\s*반지/.test(slot) || e.ring_special || e.ringSpecial || Number(e.specialRingLevel) > 0) {
+      info.special = true; info.reasonKey = "skillring"; info.reason = "특수 스킬링"; info.badge = "특수 스킬링 (보스용)";
+      return info;
+    }
+    if (EQUIP_EXP_NAME_RE.test(name) || /경험치\s*(?:획득량|추가)/.test(opt)) {
+      info.special = true; info.reasonKey = "exp"; info.reason = "경험치 유틸"; info.badge = "특수/유틸";
+      return info;
+    }
+    if (EQUIP_UTIL_NAME_RE.test(name)) {
+      info.special = true; info.reasonKey = "util"; info.reason = "특수 옵션"; info.badge = "특수/유틸";
+      return info;
+    }
+    if (EQUIP_SPECIAL_SLOT_RE.test(slot + " " + part) || info.kind === "heart") {
+      info.special = true; info.reasonKey = "slot"; info.reason = "특수 슬롯"; info.badge = "특수/유틸";
+      return info;
+    }
+    if (info.kind === "ring" || info.kind === "accessory") {
+      var dme = equipDmeStats(e);
+      if (dme.lines >= 2 || dme.total >= 20) {
+        var deal = equipDealStats(e);
+        var dealPrimary = dme.lines < 2 && (deal.mainStat >= 21 || deal.boss >= 1 || deal.ied >= 1 || deal.atkPct >= 1 || deal.critDmg >= 1 || deal.cd >= 1);
+        if (!dealPrimary) {
+          info.special = true; info.reasonKey = "dme"; info.reason = "드메 사냥템"; info.badge = "특수/유틸";
+          return info;
+        }
+      }
+    }
+    return info;
+  }
+  function equipFlagLabels(e) {
+    if (!e) return [];
+    var name = String(e.name || ""), slot = String(e.slot || ""), part = String(e.part || "");
+    var kind = equipKindOf(e);
+    var meta = equipMetaInfo(e);
+    var fixedSlot = EQUIP_SPECIAL_FIXED_SLOT_RE.test(slot + " " + part);
+    var isLiberation = EQUIP_LIBERATION_WEAPON_RE.test(name) && kind === "weapon";
+    var specialFixed = meta.reasonKey === "exp" || meta.reasonKey === "util" || meta.reasonKey === "skillring";
+    var noStar = fixedSlot || kind === "emblem" || kind === "heart" || kind === "other" || kind === "subweapon" || specialFixed || isLiberation;
+    var noPot = fixedSlot || specialFixed;
+    var labels = [];
+    function add(l) { if (l && labels.indexOf(l) < 0) labels.push(l); }
+    if (/도전자|챌린저스/.test(name)) add("기간제(도전자)");
+    else if (EQUIP_EVENT_NAME_RE.test(name)) add("이벤트");
+    if (EQUIP_EVENT_NAME_RE.test(name) || specialFixed || /교불|귀속/.test(slot + " " + part) || EQUIP_BOUND_RE.test(slot + " " + part)) add("교환 불가");
+    if (noPot) add("잠재 미지원");
+    if (isLiberation) add("스타포스 22성 고정");
+    else if (noStar) add("스타포스 미지원");
+    if (noPot && noStar) add("강화 불가");
+    return labels;
+  }
+
   /* 실시간 NEXON Open API 장비에는 가이드 문구가 비어 있어요.
-   * 스타포스(0~11 / 12~16 / 17 / 18~21 / 22+) · 윗잠·에디 등급 · 부위 · 교불·이벤트 여부만으로
-   * 실행 가능한 강화/교체 가이드를 만들어 줍니다. (메소 시세·확률표는 API에 없어 비용은 계산하지 않음) */
+   * v20: 특수·유틸·경험치·드메·시드링→교체 제외, 해방 무기(스타포스 완작 고정),
+   * 무기/보조/엠블렘(공/마%·보공·방무, 엠블렘은 보공 불가), 모자 쿨감, 장갑 크뎀,
+   * 기간제(도전자)·교환 불가·스타포스/잠재 미지원 구분을 반영해 자동 생성합니다. */
   function generateEquipAdvice(e) {
     var key = String(e.slot || "") + " " + String(e.part || "") + " " + String(e.name || "");
+    var name = String(e.name || "");
+    var slotTxt = String(e.slot || "") + " " + String(e.part || "");
     var star = Math.max(0, Math.round(Number(e.star) || 0));
     var pot = (e.pot && POT_ORDER[e.pot]) ? e.pot : "N";
     var adi = (e.adi && POT_ORDER[e.adi]) ? e.adi : "N";
     var pRank = POT_ORDER[pot] || 1;
     var aRank = POT_ORDER[adi] || 1;
     var kind = equipKindOf(e);
-    var isEvent = /도전자|챌린저스|이벤트|교불|리스트레인트|컨티뉴어스|테네브리스\s*원정대/.test(key);
-    var fixedSlot = /훈장|뱃지|포켓|메달/.test(key);
-    var noStar = fixedSlot || kind === "emblem" || kind === "ring" || kind === "heart" || kind === "other";
+    var meta = equipMetaInfo(e);
+    var isEvent = EQUIP_EVENT_NAME_RE.test(name);
+    var isLiberation = EQUIP_LIBERATION_WEAPON_RE.test(name) && kind === "weapon";
+    var fixedSlot = EQUIP_SPECIAL_FIXED_SLOT_RE.test(slotTxt);
+    var specialFixed = meta.reasonKey === "exp" || meta.reasonKey === "util" || meta.reasonKey === "skillring";
+    var noStar = fixedSlot || kind === "emblem" || kind === "heart" || kind === "other" || kind === "subweapon" || specialFixed || isLiberation;
+    var isWbo = kind === "weapon" || kind === "subweapon" || kind === "emblem";
+    var isEmblem = kind === "emblem";
     var POT_FULL = { L: "레전드리", U: "유니크", E: "에픽", R: "레어", N: "없음" };
-    var COST_NOTE = "※ NEXON Open API는 메소 시세·강화 확률표를 제공하지 않아 비용·기대값은 미포함이에요.";
-    var upgrade = false, swap = false;
+    var dealTarget = isWbo ? (isEmblem ? "공격력/마력 %·방무 %" : "공격력/마력 %·보공 %·방무 %") : "주스탯 %";
+    var ediBase = isWbo ? "공격력/마력 +6%" : "공격력 +10 또는 주스탯 +4%";
+    var slotTip = "";
+    if (kind === "armor" && /모자|햇/.test(slotTxt)) slotTip = " 모자 레전드리 전용 옵션인 <strong>재사용 대기시간 감소(쿨감, 1~2초)</strong>는 직업에 따라 최우선 유효 옵션이에요. 쿨뚝이 필요한 직업이면 쿨감+주스탯 조합을 노려 보세요.";
+    if (kind === "armor" && /장갑|글러브/.test(slotTxt)) slotTip = " 장갑 레전드리 전용 옵션인 <strong>크리티컬 데미지(크뎀, 8%)</strong>는 주스탯보다 효율이 높아 한 줄은 꼭 확보하는 게 좋아요.";
+    if (isEmblem) slotTip = " 엠블렘에는 <strong>보스 몬스터 공격 시 데미지</strong> 옵션이 나오지 않아요. <strong>공격력/마력 %</strong>와 <strong>방어율 무시(방무)</strong>가 유효 옵션이에요.";
+    var upgrade = false, swap = false, badgeOverride = "";
     var action = "유지", advice = "";
 
     function starTip() {
       if (noStar) return "";
+      if (star >= 22) return "스타포스는 ★22성으로 완료됐어요.";
       if (star >= 21) return "다음 스타포스는 <strong>★21→22성 도전</strong>이지만 파괴 부담이 커서 파괴방지·이벤트 때만 고려하세요.";
       if (star >= 18) return "스타포스는 <strong>★20~21성</strong>을 목표로 이벤트 때 한 단계씩 올려 보세요.";
       if (star === 17) return "스타포스는 <strong>★17→18성 도전</strong>을 고려할 수 있어요(17성은 가성비 구간, 18성은 이벤트 때).";
@@ -2286,7 +2405,7 @@ noscript .wrap { padding-top: 40px; }
       return "스타포스는 먼저 <strong>★12~17성</strong>까지 올려 기본 스탯을 확보하는 게 좋아요.";
     }
     function starActionTag() {
-      if (noStar) return "";
+      if (noStar || star >= 22) return "";
       if (star >= 21) return "★21→22 도전";
       if (star >= 20) return "★20→21 도전";
       if (star >= 18) return "★18→20 도전";
@@ -2294,129 +2413,433 @@ noscript .wrap { padding-top: 40px; }
       if (star >= 12) return "★17성 도전";
       return "★12~17성 먼저";
     }
-    function finish(tags) {
+    function finish() {
+      if (/도전자|챌린저스/.test(name) && advice.indexOf("기간제") < 0) advice += " 도전자·챌린저스 기간제(이벤트) 장비예요.";
       var outTags = [];
       if (upgrade) outTags.push("upgrade");
       if (swap) outTags.push("swap");
-      if (isEvent) outTags.push("event");
+      if (isEvent && !meta.special) outTags.push("event");
       var badge = "-", tone = "tag-sky";
-      if (outTags.indexOf("upgrade") >= 0) { badge = "강화 추천"; tone = "tag-gold"; }
-      else if (outTags.indexOf("swap") >= 0) { badge = "교체 고려"; tone = "tag-sky"; }
-      else if (outTags.indexOf("event") >= 0) { badge = "이벤트·교불"; tone = "tag-maple"; }
-      else if (/^유지/.test(action)) { badge = "유지"; tone = "tag-mint"; }
-      return { action: action, advice: advice, tags: outTags, badge: badge, tone: tone, valueNote: COST_NOTE };
+      if (badgeOverride) {
+        badge = badgeOverride; tone = "tag-sky";
+      } else {
+        if (outTags.indexOf("upgrade") >= 0) { badge = "강화 추천"; tone = "tag-gold"; }
+        else if (outTags.indexOf("swap") >= 0) { badge = "교체 고려"; tone = "tag-sky"; }
+        else if (outTags.indexOf("event") >= 0) { badge = "이벤트·교불"; tone = "tag-maple"; }
+        else if (/^유지/.test(action)) { badge = "유지"; tone = "tag-mint"; }
+      }
+      return { action: action, advice: advice, tags: outTags, badge: badge, tone: tone, special: !!meta.special, specialReason: meta.reason || "", specialBadge: meta.badge || "", flags: equipFlagLabels(e) };
     }
 
-    // 1) 훈장·뱃지·포켓: 잠재·스타포스 강화 대상이 아님
-    if (fixedSlot) {
-      action = "유지 · 교체 불필요";
-      advice = "훈장·뱃지·포켓은 잠재·스타포스로 키우는 부위가 아니에요. 지금 낀 아이템을 그대로 쓰고, 강화 재화는 <strong>무기·방어구</strong> 쪽에 집중하는 게 좋아요.";
+    /* 0) 특수·유틸·경험치·드메·시드링·특수 슬롯 → 교체/강화 비교에서 제외 */
+    if (meta.special) {
+      badgeOverride = meta.badge || "특수/유틸";
+      if (meta.reasonKey === "skillring") {
+        action = "유지 · 특수 스킬링";
+        advice = "리스트레인트·컨티뉴어스 등 <strong>특수 스킬 반지(시드링)</strong>는 잠재·스타포스로 스펙을 올리는 장비가 아니라 스킬 효과를 위해 착용하는 <strong>보스용 유틸 링</strong>이에요. 교체·강화 우선순위에서 제외했어요.";
+        if (/챌린저스|도전자/.test(name)) advice += " 챌린저스/도전자 기간제 지급 링이라 기간이 끝나면 사라져요.";
+      } else if (meta.reasonKey === "exp") {
+        action = "유지 · 경험치 유틸";
+        if (/정령의\s*펜던트/.test(name)) advice = "정령의 펜던트는 착용 시 <strong>경험치 획득량 +30%</strong>를 주는 사냥·육성용 유틸 펜던트예요(교환 불가·기간제). 전투력 측정·스펙업용 장비가 아니라 교체 목록에서 제외했어요.";
+        else if (/혈맹의\s*반지/.test(name)) advice = "혈맹의 반지는 파티원 수에 따라 <strong>경험치 획득량</strong>이 오르는 파티 사냥용 유틸 반지예요. 보스 스펙업 장비가 아니라 교체 목록에서 제외했어요.";
+        else if (/부스트\s*링/.test(name)) advice = "경험치 부스트 링은 <strong>경험치 획득량 +15%</strong>를 주는 사냥용 유틸 반지예요. 교체 목록에서 제외했어요.";
+        else advice = "경험치 획득량 옵션이 붙은 사냥·육성용 유틸 장비예요. 보스 스펙업 비교에서는 제외했어요.";
+      } else if (meta.reasonKey === "util") {
+        action = "유지 · 특수 옵션";
+        advice = "그리드 펜던트는 <strong>장비 아이템 드롭률 +20%</strong>가 기본 옵션으로 붙은 사냥용 유틸 펜던트예요. 보스 스펙업 장비가 아니라 교체 목록에서 제외했어요.";
+      } else if (meta.reasonKey === "dme") {
+        action = "유지 · 드메 사냥템";
+        advice = "잠재에 <strong>아이템 드롭률·메소 획득량(드메)</strong>이 붙은 사냥·재획용 장신구예요. 보스 스펙업용 교체 비교에서는 제외했어요. 사냥 세팅으로 활용하세요.";
+      } else {
+        action = "유지 · 특수 슬롯";
+        if (kind === "heart" || /하트|심장/.test(slotTxt)) advice = "기계심장(하트)은 교환 불가·<strong>스타포스 미지원</strong> 특수 슬롯이에요. 스타포스 대신 잠재(주스탯 %)와 에디셔널로만 스펙을 올려요.";
+        else advice = "훈장·뱃지·포켓·안드로이드는 잠재·스타포스로 키우는 부위가 아니에요. 지금 낀 아이템을 그대로 쓰고, 강화 재화는 <strong>무기·방어구</strong>에 집중하세요.";
+      }
       return finish();
     }
-    // 2) 잠재 없는 기능성 이벤트 장비 (리스트레인트·컨티뉴어스 링 등)
-    if (pRank <= 1 && aRank <= 1 && isEvent) {
-      action = "유지 · 기능성 이벤트";
-      advice = "잠재·에디가 없는 기능성 장비예요(스킬 링·이벤트 장비 등). 스킬 효과 때문에 그대로 착용하고, 잠재 강화는 <strong>다른 부위</strong>에 투자하는 게 효율적이에요.";
+
+    /* 1) 제네시스·데스티니 해방 무기: ★22성·15% 완작 고정 → 잠재·에디·추옵 조언 */
+    if (isLiberation) {
+      if (pRank < 5) { upgrade = true; action = "윗잠 등급업"; }
+      else if (aRank < 4) { upgrade = true; action = "에디 등급업"; }
+      else action = "유지 · 해방 무기";
+      advice = "제네시스·데스티니 해방 무기는 <strong>★22성·15% 주문서 완작</strong>으로 지급돼 스타포스·주문서 추가 강화 대상이 아니에요. 윗잠(<strong>공격력/마력 %, 보스 몬스터 데미지, 방무</strong>)과 에디셔널(<strong>공격력/마력 %</strong>), 추가옵션(추옵)에 투자하세요.";
+      if (pRank < 5) advice += " 지금 윗잠은 " + POT_FULL[pot] + " 등급이라 레전드리 등급업이 먼저예요.";
+      else if (aRank < 4) advice += " 윗잠은 레전드리예요. 에디셔널을 유니크 이상으로 올리는 게 다음 목표예요.";
+      else advice += " 잠재·에디 등급이 충분해 추가 투자보다 추옵·소울을 점검하면 좋아요.";
       return finish();
     }
-    // 3) 저스펙 비이벤트 장비: 교체 고려
+
+    /* 2) 저스펙 비이벤트 장비: 교체 고려 */
     if (!isEvent && pRank <= 2 && aRank <= 2 && star < 10) {
       swap = true;
       action = "교체 고려";
-      advice = "윗잠 " + POT_FULL[pot] + "·에디 " + POT_FULL[adi] + (star > 0 ? "·★" + star : "·스타포스 없음") + " 수준이라 지금 장비에 투자하기보다 <strong>윗잠 레전드리·에디 에픽 이상의 상위 부위</strong>로 교체하는 편이 체감이 커요. 당장은 다른 부위 강화에 집중하고 교체 후보를 천천히 찾아보세요.";
+      advice = "윗잠 " + POT_FULL[pot] + "·에디 " + POT_FULL[adi] + (star > 0 ? "·★" + star : "·스타포스 없음") + " 수준이라 지금 장비에 투자하기보다 <strong>윗잠 레전드리·에디 에픽 이상의 상위 부위</strong>로 교체하는 편이 체감이 커요. 윗잠 유효옵은 <strong>" + dealTarget + "</strong>예요." + slotTip;
       return finish();
     }
 
-    // 4) 강화 우선순위: 에디 없음 → 윗잠 등급 → 에디 등급 → 스타포스
+    /* 3) 강화 우선순위: 에디 없음 → 윗잠 등급 → 에디 등급 → 스타포스 */
     if (aRank <= 1) {
       upgrade = true;
       action = "에디 부여 추천";
-      advice = "에디셔널 잠재가 비어 있어요. 먼저 <strong>에디 에픽(공격력 +10 또는 주스탯 +4%)</strong>을 부여하면 가성비가 가장 좋아요.";
-      if (pRank < 5) advice += " 윗잠은 " + POT_FULL[pot] + " 등급이라 <strong>레전드리 등급업</strong>이 다음 순서예요.";
+      advice = "에디셔널 잠재가 비어 있어요. 먼저 <strong>에디 에픽(" + ediBase + ")</strong>을 부여하면 가성비가 가장 좋아요.";
+      if (pRank < 5) advice += " 윗잠은 " + POT_FULL[pot] + " 등급이라 <strong>레전드리 등급업</strong>이 다음 순서예요. 윗잠 유효옵은 <strong>" + dealTarget + "</strong>예요.";
+      else advice += " 윗잠은 레전드리라 좋아요. 유효옵은 <strong>" + dealTarget + "</strong> 기준으로 점검해 보세요.";
+      advice += slotTip;
       if (!noStar) advice += " " + starTip();
     } else if (pRank <= 3) {
       upgrade = true;
       action = "윗잠 등급업";
-      advice = "윗잠이 " + POT_FULL[pot] + " 등급이에요. <strong>윗잠 레전드리 등급업</strong>(최소 유니크)이 가장 먼저고, 에디 " + POT_FULL[adi] + " 등급은 그다음에 손보면 돼요.";
+      advice = "윗잠이 " + POT_FULL[pot] + " 등급이에요. <strong>윗잠 레전드리 등급업</strong>(최소 유니크)이 가장 먼저고, 유효옵은 <strong>" + dealTarget + "</strong>예요. 에디 " + POT_FULL[adi] + " 등급은 그다음에 손보면 돼요." + slotTip;
       if (!noStar) advice += " " + starTip();
     } else if (pRank === 5 && aRank <= 2) {
       upgrade = true;
       action = (aRank <= 1 ? "에디 부여 추천" : "에디 등급업");
-      advice = "윗잠은 레전드리라 좋아요. 이제 <strong>에디셔널을 " + (aRank <= 1 ? "에픽(공격력 +10·주스탯 +4%)" : "에픽 이상") + "으로 올리는 것</strong>이 가장 체감이 커요.";
+      advice = "윗잠은 레전드리라 좋아요. 이제 <strong>에디셔널을 " + (aRank <= 1 ? "에픽(" + ediBase + ")" : "에픽 이상") + "으로 올리는 것</strong>이 가장 체감이 커요." + (isWbo ? "" : slotTip);
       if (!noStar) advice += " " + starTip();
     } else if (pRank === 4 && aRank <= 2) {
       upgrade = true;
       action = (aRank <= 1 ? "에디 부여 추천" : "에디 등급업");
-      advice = "윗잠 유니크에 에디 " + POT_FULL[adi] + " 등급이에요. <strong>에디 에픽(공격력 +10·주스탯 +4%)</strong>을 먼저 맞추고, 여유가 되면 윗잠 레전드리 등급업으로 넘어가세요.";
+      advice = "윗잠 유니크에 에디 " + POT_FULL[adi] + " 등급이에요. <strong>에디 에픽(" + ediBase + ")</strong>을 먼저 맞추고, 여유가 되면 윗잠 레전드리 등급업으로 넘어가세요. 윗잠 유효옵은 <strong>" + dealTarget + "</strong>예요." + slotTip;
       if (!noStar) advice += " " + starTip();
     } else if (pRank === 4 && aRank >= 3) {
       upgrade = true;
       if (!noStar && star <= 16) {
-        action = starActionTag();
-        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + " 등급으로 균형이 괜찮아요. 다음은 " + starTip().replace(/^스타포스는 /, "") + " 그다음 윗잠 레전드리 등급업을 목표로 하면 돼요.";
+        action = starActionTag() || "윗잠 등급업";
+        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + " 등급으로 균형이 괜찮아요. 다음은 " + starTip().replace(/^스타포스는 /, "") + " 그다음 윗잠 레전드리 등급업을 목표로 하면 돼요." + slotTip;
       } else if (!noStar && star === 17) {
         action = "★17→18 도전";
-        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + "·17성은 가성비 구간이에요. <strong>★17→18성 도전</strong>은 이벤트 때 하고, 그 전에는 <strong>윗잠 레전드리 등급업</strong>을 먼저 노려 보세요.";
+        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + "·17성은 가성비 구간이에요. <strong>★17→18성 도전</strong>은 이벤트 때 하고, 그 전에는 <strong>윗잠 레전드리 등급업</strong>을 먼저 노려 보세요." + slotTip;
       } else if (!noStar && star >= 18) {
         action = "윗잠 등급업";
-        advice = "스타포스 " + star + "성으로 이미 높아요. 이제는 <strong>윗잠 레전드리 등급업</strong>이 다음 투자 순서예요. 에디는 " + POT_FULL[adi] + " 등급이니 유니크까지 올리면 충분해요.";
+        advice = "스타포스 " + star + "성으로 이미 높아요. 이제는 <strong>윗잠 레전드리 등급업</strong>이 다음 투자 순서예요. 에디는 " + POT_FULL[adi] + " 등급이니 유니크까지 올리면 충분해요." + slotTip;
       } else {
         action = aRank >= 4 ? "윗잠 등급업" : "유지 · 가성비 충분";
-        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + " 등급으로 실전에서 쓸 만한 수준이에요. " + (aRank >= 4 ? "여유가 되면 <strong>윗잠 레전드리 등급업</strong>을 노려 보세요." : "지금은 그대로 쓰고, 여유가 생기면 <strong>윗잠 레전드리 등급업</strong>을 고려하세요.");
+        advice = "윗잠 유니크·에디 " + POT_FULL[adi] + " 등급으로 실전에서 쓸 만한 수준이에요. " + (aRank >= 4 ? "여유가 되면 <strong>윗잠 레전드리 등급업</strong>을 노려 보세요." : "지금은 그대로 쓰고, 여유가 생기면 <strong>윗잠 레전드리 등급업</strong>을 고려하세요.") + slotTip;
       }
     } else {
-      // pRank === 5 && aRank >= 3 : 잠재는 충분
       if (!noStar && star < 22) {
         upgrade = true;
-        action = starActionTag();
-        advice = "윗잠 레전드리·에디 " + POT_FULL[adi] + " 등급으로 잠재는 충분해요. 이제 남은 건 스타포스예요. " + starTip();
+        action = starActionTag() || "유지 · 잠재 충분";
+        advice = "윗잠 레전드리·에디 " + POT_FULL[adi] + " 등급으로 잠재는 충분해요. 이제 남은 건 스타포스예요. " + starTip() + slotTip;
       } else if (!noStar && star >= 22) {
         action = "유지 · 가성비 종결";
         advice = "윗잠 레전드리·에디 " + POT_FULL[adi] + "·★22성으로 사실상 종결 구간이에요. 추가 투자보다 다른 부위나 <strong>아케인·어센틱 심볼</strong> 강화에 재화를 쓰는 게 효율적이에요.";
       } else if (aRank >= 4) {
         action = "유지 · 가성비 종결";
-        advice = "윗잠 레전드리·에디 " + (aRank >= 5 ? "레전드리" : "유니크") + " 등급으로 이 부위는 사실상 종결이에요. 추가 투자보다 다른 부위 강화에 재화를 쓰는 게 효율적이에요.";
+        advice = "윗잠 레전드리·에디 " + (aRank >= 5 ? "레전드리" : "유니크") + " 등급으로 이 부위는 사실상 종결이에요. 추가 투자보다 다른 부위 강화에 재화를 쓰는 게 효율적이에요." + slotTip;
       } else {
         action = "유지 · 가성비 충분";
-        advice = "윗잠 레전드리·에디 에픽 등급으로 잠재는 충분해요. 이 부위는 유지하고, 여유가 될 때 <strong>에디 유니크 등급업</strong>만 고려하면 돼요.";
+        advice = "윗잠 레전드리·에디 에픽 등급으로 잠재는 충분해요. 이 부위는 유지하고, 여유가 될 때 <strong>에디 유니크 등급업</strong>만 고려하면 돼요." + slotTip;
       }
     }
     return finish();
   }
 
+  /* ================================================================== *
+   *  v20(#3602) — 💬 세팅 총평 & 아이템 조화
+   *  실제 장착 장비에서 읽히는 값(등급·스타포스·세트·잠재 옵션·전투력)만으로
+   *  계산해요. 직작 여부·구매가처럼 API에 없는 정보는 단정하지 않아요.
+   * ================================================================== */
+  var HARMONY_SETS = [
+    { key: "도전자", label: "도전자", re: /도전자|챌린저스/, thresholds: [4, 6, 8] },
+    { key: "에테르넬", label: "에테르넬", re: /에테르넬/, thresholds: [2, 3, 4, 5] },
+    { key: "아케인", label: "아케인셰이드", re: /아케인셰이드/, thresholds: [2, 3, 4, 5] },
+    { key: "앱솔", label: "앱솔랩스", re: /앱솔랩스|앱솔/, thresholds: [2, 4, 6] },
+    { key: "카루타", label: "카루타(루타비스)", re: /하이네스|이글아이|트릭스터|레이븐혼|펜살리르|탑아델|헤카톤|파프니르/, thresholds: [2, 3, 4, 5] },
+    { key: "여명", label: "여명의 보스", re: /여명의|트와일라이트 마크|에스텔라 이어링|데이브레이크 펜던트|가디언 엔젤 링/, thresholds: [2, 3, 4] },
+    { key: "칠흑", label: "칠흑의 보스", re: /칠흑|미트라|루즈 컨트롤드|마력이 깃든 안대|거대한 공포|고통의 근원|커맨더 포스|몽환의 벨트|저주받은|마도서|컴플리트 언더컨트롤/, thresholds: [2, 3, 4] },
+    { key: "보장", label: "보스 장신구", re: /파풀라투스 마크|분노한 자쿰의 벨트|블랙빈 마크|핑크빛 성배|실버블라썸 링|매커네이터|데아시두스|크리스탈 웬투스|아쿠아틱|오닉스/, thresholds: [2, 4, 6, 9] }
+  ];
+  var HARMONY_TONE_CLASS = { good: "is-ok", ok: "is-mid", warn: "is-short" };
+
+  function equipSetInfoOf(e) {
+    var txt = String((e && e.name) || "");
+    for (var i = 0; i < HARMONY_SETS.length; i++) {
+      if (HARMONY_SETS[i].re.test(txt)) return HARMONY_SETS[i];
+    }
+    return null;
+  }
+
+  function analyzeEquipHarmony(equips, cp) {
+    equips = Array.isArray(equips) ? equips : [];
+    var normals = [], specials = [];
+    equips.forEach(function (e) {
+      if (!e || typeof e !== "object") return;
+      var m = equipMetaInfo(e);
+      if (m.special) specials.push({ e: e, m: m });
+      else normals.push(e);
+    });
+    var out = { normals: normals.length, specials: specials.length, tags: [], summary: "", axes: [], specialNote: "" };
+    if (!normals.length && !specials.length) return out;
+
+    var grade = { L: 0, U: 0, E: 0, R: 0, N: 0 };
+    normals.forEach(function (e) { grade[e.pot || "N"] = (grade[e.pot || "N"] || 0) + 1; });
+    var legUniq = grade.L + grade.U;
+
+    /* 1) 세트 효과 조화 */
+    var setCounts = {}, setMap = {};
+    normals.forEach(function (e) {
+      var s = equipSetInfoOf(e);
+      if (!s) return;
+      setCounts[s.key] = (setCounts[s.key] || 0) + 1;
+      setMap[s.key] = s;
+    });
+    var setParts = [];
+    HARMONY_SETS.forEach(function (s) {
+      var c = setCounts[s.key] || 0;
+      if (c < 2) return;
+      var next = s.thresholds[s.thresholds.length - 1];
+      for (var i = 0; i < s.thresholds.length; i++) { if (s.thresholds[i] > c) { next = s.thresholds[i]; break; } }
+      var done = c >= s.thresholds[s.thresholds.length - 1];
+      setParts.push({ key: s.key, label: s.label, count: c, next: next, need: Math.max(0, next - c), done: done, hint: done ? (s.label + " " + c + "부위 · " + s.thresholds[s.thresholds.length - 1] + "세트 완성") : (s.label + " " + c + "부위(다음 " + next + "세트까지 " + Math.max(0, next - c) + "부위)") });
+    });
+    setParts.sort(function (a, b) { return (b.count / Math.max(1, b.next)) - (a.count / Math.max(1, a.next)); });
+    var setTone = "ok", setBadge = "세트 구성", setBar = 60, setText = "";
+    if (!setParts.length) {
+      setTone = "warn"; setBadge = "세트 없음"; setBar = 20;
+      setText = "2부위 이상 맞춰진 세트가 없어요 — 방어구·장신구 세트를 한 갈래로 묶으면 세트 효과로 보너스를 받을 수 있어요.";
+    } else {
+      var finishedSets = setParts.filter(function (p) { return p.done; });
+      var unfinishedSets = setParts.filter(function (p) { return !p.done; });
+      var topSet = setParts.slice().sort(function (a, b) { return (b.count / b.next) - (a.count / a.next); })[0];
+      setBar = Math.round(Math.min(1, topSet.count / Math.max(1, topSet.next)) * 100);
+      setText = setParts.slice(0, 3).map(function (p) { return p.hint; }).join(" · ");
+      if (finishedSets.length >= 1 && !unfinishedSets.length) {
+        setTone = "good"; setBadge = "세트 완성";
+        setText += " — 완성된 세트 " + finishedSets.length + "개를 알차게 받고 있어요.";
+      } else if (finishedSets.length >= 1 && unfinishedSets.length <= 2) {
+        setTone = "ok"; setBadge = "다음 세트 근접";
+        setText += " — 완성 " + finishedSets.length + "개. " + unfinishedSets[0].label + " 쪽은 " + unfinishedSets[0].need + "부위만 더 맞추면 " + unfinishedSets[0].next + "세트예요.";
+      } else if (finishedSets.length >= 1) {
+        setTone = "ok"; setBadge = "세트 성장 중";
+        setText += " — 완성 " + finishedSets.length + "개, 성장 중인 세트 " + unfinishedSets.length + "개예요.";
+      } else if (unfinishedSets.length >= 3) {
+        setTone = "warn"; setBadge = "세트 분산";
+        setText += " — 세트가 여러 갈래로 나뉘어 있어요. 한 세트에 부위를 집중하면 효율이 올라가요.";
+      } else {
+        setTone = "ok"; setBadge = "세트 성장 중";
+        setText += " — 아직 완성 전이에요. " + unfinishedSets[0].label + " 쪽 " + unfinishedSets[0].need + "부위를 더 모으면 " + unfinishedSets[0].next + "세트예요.";
+      }
+    }
+
+    /* 2) 잠재 옵션 밸런스 (무보엠 + 방어구/장신구) */
+    var wboCount = 0, wboAtk = 0, wboBoss = 0, wboIed = 0, wboLegend = 0;
+    var armorMain = [], critGlove = false, cdHat = false;
+    normals.forEach(function (e) {
+      var k = equipKindOf(e);
+      var d = equipDealStats(e);
+      if (k === "weapon" || k === "subweapon" || k === "emblem") {
+        wboCount++;
+        wboAtk += d.atkPct; wboBoss += d.boss; wboIed += d.ied;
+        if (e.pot === "L") wboLegend++;
+      }
+      if ((k === "armor" || k === "accessory" || k === "ring") && d.mainStat > 0) armorMain.push(d.mainStat);
+      var slotTxt = String(e.slot || "") + " " + String(e.part || "");
+      var opt = String(e.potText || "") + " " + String(e.adiText || "");
+      if (k === "armor" && /장갑|건틀릿/.test(slotTxt) && /크리티컬\s*데미지|크뎀/.test(opt)) critGlove = true;
+      if (k === "armor" && /모자|햇|헬름/.test(slotTxt) && /재사용\s*대기시간\s*감소|쿨타임\s*감소|쿨감/.test(opt)) cdHat = true;
+    });
+    var wboMissing = [];
+    if (wboCount > 0) {
+      if (wboAtk === 0) wboMissing.push("공/마%");
+      if (wboBoss === 0) wboMissing.push("보공%");
+      if (wboIed === 0) wboMissing.push("방무%");
+    }
+    var wboOverIed = wboCount > 0 && wboIed >= 3 && wboIed > wboBoss + wboAtk;
+    var potTone = "good", potBadge = "균형 양호", potBar = 100;
+    if (wboCount === 0) { potTone = "warn"; potBadge = "무보엠 정보 없음"; potBar = 0; }
+    else if (wboMissing.length >= 2) { potTone = "warn"; potBadge = "보완 필요"; potBar = 35; }
+    else if (wboMissing.length === 1 || wboOverIed) { potTone = "ok"; potBadge = (wboOverIed && !wboMissing.length) ? "방무 치우침" : "한 가지 보완"; potBar = 65; }
+    var potText = "";
+    if (wboCount === 0) {
+      potText = "무기·보조무기·엠블렘 잠재 정보가 없어요.";
+    } else {
+      potText = "무보엠 잠재: 공/마% " + wboAtk + "줄 · 보공 " + wboBoss + "줄 · 방무 " + wboIed + "줄. ";
+      if (!wboMissing.length && !wboOverIed) {
+        potText += "세 가지가 모두 들어가 균형이 잘 잡혀 있어요.";
+      } else if (!wboMissing.length && wboOverIed) {
+        potText += "방무%에 조금 치우쳐 있어요 — 보공%·공/마%와 균형을 맞추면 딜 효율이 좋아져요.";
+      } else {
+        var wbTips = [];
+        if (wboMissing.indexOf("공/마%") >= 0) wbTips.push("공/마%는 무기·보조·엠블렘에서 챙기세요");
+        if (wboMissing.indexOf("보공%") >= 0) wbTips.push("보공%는 무기·보조무기에서 챙기고 엠블렘에는 보공이 나오지 않아요");
+        if (wboMissing.indexOf("방무%") >= 0) wbTips.push("방무%는 엠블렘·보조무기 한 줄이면 충분해요");
+        potText += wboMissing.join("·") + "가 비어 있어요 — " + wbTips.join(" / ") + ".";
+      }
+      if (armorMain.length) {
+        var armorAvg = Math.round(armorMain.reduce(function (a, b) { return a + b; }, 0) / armorMain.length * 10) / 10;
+        potText += " 방어구·장신구 주스탯% 평균 " + armorAvg + "%" + (critGlove ? " · 크뎀 장갑 ✓" : " · 크뎀 장갑 없음") + (cdHat ? " · 쿨감 모자 ✓" : " · 쿨감 모자 없음") + ".";
+        if (!critGlove) potText += " 장갑은 크리티컬 데미지(크뎀)를 노려 보세요.";
+        if (!cdHat) potText += " 모자는 직업에 따라 재사용 대기시간 감소(쿨감)가 최우선 옵션일 수 있어요.";
+      }
+    }
+
+    /* 3) 스타포스 균형 (특수·유틸·기간제·스타포스 미지원 제외) */
+    var starItems = [];
+    normals.forEach(function (e) {
+      var fl = equipFlagLabels(e);
+      if (fl.indexOf("스타포스 미지원") >= 0 || fl.indexOf("스타포스 22성 고정") >= 0) return;
+      starItems.push(e);
+    });
+    var starTone = "good", starBadge = "균형 양호", starBar = 100, starText = "";
+    var starAvg = 0, starMin = 0, starMax = 0, starCount = starItems.length, lowItems = [];
+    if (!starCount) {
+      starTone = "warn"; starBadge = "스타포스 정보 없음"; starBar = 0;
+      starText = "스타포스를 붙일 수 있는 일반 장비가 없어요.";
+    } else {
+      var stars = starItems.map(function (e) { return Math.max(0, Math.round(Number(e.star) || 0)); });
+      starAvg = Math.round(stars.reduce(function (a, b) { return a + b; }, 0) / starCount * 10) / 10;
+      starMin = Math.min.apply(null, stars);
+      starMax = Math.max.apply(null, stars);
+      var s22 = stars.filter(function (s) { return s >= 22; }).length;
+      lowItems = starItems.filter(function (e) { return (Math.round(Number(e.star) || 0)) < 17; });
+      starBar = Math.max(0, Math.min(100, Math.round(starAvg / 22 * 100)));
+      if (!lowItems.length) {
+        starTone = "good"; starBadge = "균형 양호";
+        starText = "스타포스를 붙일 수 있는 " + starCount + "부위가 모두 ★" + starMin + "성 이상(평균 ★" + starAvg + "·최고 ★" + starMax + ")" + ((starMax - starMin) <= 5 ? "으로 고르게 분포해 있어요." : "이고 부위 간 편차는 " + (starMax - starMin) + "성 정도예요.");
+        if (s22) starText += " ★22성 " + s22 + "부위 완성.";
+      } else if (lowItems.length <= Math.max(1, Math.floor(starCount * 0.25))) {
+        starTone = "ok"; starBadge = "일부만 낮음";
+        var lowNames1 = lowItems.map(function (e) { return e.name + "(★" + (Math.round(Number(e.star) || 0)) + ")"; });
+        starText = "스타포스 " + starCount + "부위 평균 ★" + starAvg + "(최고 ★" + starMax + "). " + lowNames1.slice(0, 3).join(" · ") + (lowNames1.length > 3 ? " 외 " + (lowNames1.length - 3) + "부위" : "") + "만 ★17성보다 낮아요 — 이 부위부터 올리면 균형이 맞아요." + (s22 ? " ★22성 " + s22 + "부위 완성." : "");
+      } else {
+        starTone = "warn"; starBadge = "보완 필요";
+        var lowNames2 = lowItems.map(function (e) { return e.name + "(★" + (Math.round(Number(e.star) || 0)) + ")"; });
+        starText = "스타포스 " + starCount + "부위 평균 ★" + starAvg + "(최고 ★" + starMax + "·최저 ★" + starMin + "). ★17성 미만이 " + lowItems.length + "부위(" + lowNames2.slice(0, 3).join(" · ") + (lowNames2.length > 3 ? " 외" : "") + ")라 먼저 ★17성 구간을 맞추는 게 좋아요." + (s22 ? " ★22성 " + s22 + "부위 완성." : "");
+      }
+    }
+
+    /* 4) 특수·유틸은 스펙 계산에서 빼고 가볍게만 */
+    var spExp = 0, spDme = 0, spRing = 0, spSlot = 0, dmeTotal = 0;
+    specials.forEach(function (x) {
+      var d = equipDmeStats(x.e);
+      dmeTotal += d.total;
+      if (d.total >= 20) spDme++;
+      if (x.m.reasonKey === "exp" || x.m.reasonKey === "util") spExp++;
+      if (x.m.reasonKey === "skillring") spRing++;
+      if (x.m.reasonKey === "slot") spSlot++;
+    });
+    var spBits = [];
+    if (spExp) spBits.push("경험치·유틸 " + spExp + "개");
+    if (spDme) spBits.push("드메 사냥템 " + spDme + "개");
+    if (spRing) spBits.push("특수 스킬링 " + spRing + "개");
+    if (spSlot) spBits.push("특수 슬롯 " + spSlot + "개");
+    out.specialNote = specials.length
+      ? "사냥·스위칭용으로 " + spBits.join(" · ") + "가 함께 있어요 — 스펙 총평과 스타포스 계산에서는 제외했어요."
+      : "특수·유틸 장비 없이 스펙 장비만으로 구성돼 있어요.";
+
+    /* 5) 태그 + 한눈에 보는 총평 */
+    var chillCount = setCounts["칠흑"] || 0;
+    var eterCount = setCounts["에테르넬"] || 0;
+    var dojeonCount = setCounts["도전자"] || 0;
+    var eventCount = normals.filter(function (e) { return EQUIP_EVENT_NAME_RE.test(String(e.name || "")) || /도전자|챌린저스/.test(String(e.name || "")); }).length;
+    var boundCount = normals.filter(function (e) { return equipFlagLabels(e).indexOf("교환 불가") >= 0; }).length;
+    var cpNum = Number(cp) || 0;
+    var candidates = [];
+    if (chillCount >= 2) candidates.push("칠흑 오너");
+    else if (chillCount === 1) candidates.push("칠흑 장비 보유");
+    if (eterCount >= 4) candidates.push("에테르넬 세팅");
+    else if (eterCount >= 1) candidates.push("에테르넬 진입");
+    if (dojeonCount >= 4) candidates.push("가성비 세팅");
+    else if (legUniq >= normals.length * 0.6 && starAvg > 0 && starAvg <= 19) candidates.push("가성비 세팅");
+    if (eventCount >= 4) candidates.push("이벤트 기반 성장");
+    if (cpNum >= 300000000) candidates.push("초고스펙");
+    else if (cpNum >= 30000000) candidates.push("중견 스펙");
+    else if (cpNum >= 3000000) candidates.push("성장 중(메린이)");
+    else if (cpNum > 0) candidates.push("메린이");
+    if (wboCount >= 2 && wboLegend >= 2) candidates.push("무보엠 집중 투자");
+    if (dmeTotal >= 40 || spExp > 0 || spDme > 0 || spRing > 0) candidates.push("사냥·드메 병행");
+    if (boundCount >= 4 && boundCount >= normals.length * 0.5) candidates.push("교불 중심");
+    out.tags = candidates.slice(0, 3);
+
+    var emblemItem = null;
+    normals.forEach(function (e) { if (equipKindOf(e) === "emblem") emblemItem = e; });
+    var s1 = "";
+    if (dojeonCount >= 4 && eterCount < 2 && (setCounts["아케인"] || 0) < 2) s1 = "도전자 세트로 가성비 있게 뼈대를 잘 잡으셨고, ";
+    else if (eterCount >= 2) s1 = "에테르넬 " + eterCount + "부위로 상위 세트 뼈대를 잡으셨고, ";
+    else if ((setCounts["아케인"] || 0) >= 2) s1 = "아케인셰이드 " + setCounts["아케인"] + "부위로 탄탄한 뼈대를 잡으셨고, ";
+    else if ((setCounts["앱솔"] || 0) >= 2) s1 = "앱솔랩스 " + setCounts["앱솔"] + "부위로 무난한 뼈대를 잡으셨고, ";
+    else if ((setCounts["카루타"] || 0) >= 2) s1 = "카루타 " + setCounts["카루타"] + "부위로 기본 뼈대를 잡으셨고, ";
+    var s2 = "";
+    if (wboLegend >= 2) s2 = "핵심 부위인 무보엠(무기·보조·엠블렘)에 제대로 힘 준 실속형 세팅이에요!";
+    else if (emblemItem && /미트라/.test(String(emblemItem.name || ""))) s2 = "핵심 부위인 엠블렘(" + emblemItem.name + ")에 제대로 힘 준 실속형 세팅이에요!";
+    else if (chillCount >= 1) s2 = "칠흑 등 희귀 장비를 확보한 고효율 세팅이에요!";
+    else if (wboLegend >= 1) s2 = "무보엠 한 부위에 레전드리 잠재로 힘을 실은 세팅이에요!";
+    else s2 = "무보엠과 방어구를 고르게 챙긴 세팅이에요!";
+    if (!s1) s1 = "세트 효과에 크게 기대지 않고 부위별로 골라 담은 세팅이에요. ";
+    var s3 = "";
+    if (cpNum > 0 && cpNum < 3000000) s3 = "아직 성장 중이니 무보엠 레전드리와 스타포스 ★17성을 먼저 맞추는 걸 추천해요.";
+    else if (dojeonCount >= 4) s3 = "지금은 이벤트 기간·교불 부위를 넘어 에테르넬·여명·칠흑 쪽으로 한 부위씩 옮겨 갈 타이밍이에요.";
+    else if (eterCount < 3 && (setCounts["아케인"] || 0) < 3) s3 = "다음 목표로 에테르넬·여명 부위를 한 개씩 늘려 보세요.";
+    else if (chillCount < 3) s3 = "스타포스 ★22성과 칠흑·에테르넬 마무리로 넘어갈 타이밍이에요.";
+    else s3 = "스타포스 ★22성과 잠재 완성도만 다듬으면 충분한 세팅이에요.";
+    out.summary = (s1 + s2 + " " + s3).replace(/\s+/g, " ").trim();
+
+    out.axes = [
+      { title: "세트 효과 조화", tone: setTone, badge: setBadge, barPct: setBar, text: setText },
+      { title: "잠재 옵션 밸런스", tone: potTone, badge: potBadge, barPct: potBar, text: potText },
+      { title: "스타포스 균형", tone: starTone, badge: starBadge, barPct: starBar, text: starText }
+    ];
+    return out;
+  }
+
+  function equipHarmonyHtml(equips, cp) {
+    var r = analyzeEquipHarmony(equips, cp);
+    if (!r.normals && !r.specials) return "";
+    var tagsHtml = r.tags.map(function (t) { return '<span class="harmony-tag">' + esc(t) + "</span>"; }).join("");
+    var axesHtml = r.axes.map(function (a) {
+      var pct = Math.max(0, Math.min(100, Math.round(a.barPct)));
+      return '<div class="harmony-axis">' +
+        '<div class="ha-head"><span class="ha-title">' + esc(a.title) + '</span><span class="boss-chip ' + (HARMONY_TONE_CLASS[a.tone] || "is-mid") + '">' + esc(a.badge) + "</span></div>" +
+        '<div class="ha-bar" aria-hidden="true"><span class="ha-fill tone-' + esc(a.tone) + '" style="width:' + pct + '%"></span></div>' +
+        '<div class="ha-text">' + esc(a.text) + "</div>" +
+        "</div>";
+    }).join("");
+    return '<div class="harmony-head"><span class="harmony-title pixel">💬 세팅 총평 &amp; 아이템 조화</span><span class="harmony-tags">' + tagsHtml + "</span></div>" +
+      '<div class="harmony-summary">' + esc(r.summary) + "</div>" +
+      '<div class="harmony-axes">' + axesHtml + "</div>" +
+      '<div class="harmony-special">' + esc(r.specialNote) + "</div>" +
+      '<div class="harmony-foot">실제 장착 장비의 등급·스타포스·세트·잠재 옵션·전투력에서 읽히는 값만으로 자동 분석했어요. 직작 여부·구매가처럼 API에 없는 정보는 단정하지 않아요.</div>';
+  }
+
   function normEquips(arr) {
     if (!Array.isArray(arr)) return [];
     var tiers = ["L", "U", "E", "R", "N"];
-    var allowedTags = ["upgrade", "swap", "event"];
     return arr.filter(function (e) { return e && typeof e === "object"; }).map(function (e) {
-      var tags = Array.isArray(e.tags) ? e.tags.filter(function (t) { return allowedTags.indexOf(t) >= 0; }) : [];
       var out = {
         name: toStr(e.name, "장비"),
         slot: toStr(e.slot, ""),
         part: toStr(e.part, ""),
         icon: (typeof e.icon === "string" && /^https:\/\//i.test(e.icon)) ? e.icon : null,
         star: clamp(Math.round(toNum(e.star, 0)), 0, 30),
-        tags: tags,
-        badge: toStr(e.badge, "-"),
-        tone: ALLOWED_TONES.indexOf(e.tone) >= 0 ? e.tone : "tag-sky",
+        tags: [],
+        badge: "-",
+        tone: "tag-sky",
         pot: tiers.indexOf(e.pot) >= 0 ? e.pot : "N",
         potText: toStr(e.potText, "잠재 정보 없음"),
         adi: tiers.indexOf(e.adi) >= 0 ? e.adi : "N",
         adiText: toStr(e.adiText, "에디셔널 잠재 없음"),
-        action: toStr(e.action, "유지"),
-        advice: toStr(e.advice, ""),
-        valueNote: toStr(e.valueNote, "")
+        action: "유지",
+        advice: "",
+        special: false,
+        specialReason: "",
+        specialBadge: "",
+        flags: [],
+        specialRingLevel: Math.max(0, Math.round(toNum(e.specialRingLevel, 0)))
       };
-      // 실시간 API 장비(또는 예전 저장분)는 가이드 문구가 비어 있어요 → 자동 가이드 생성
-      if (!out.advice || !out.advice.trim()) {
-        var gen = generateEquipAdvice(out);
-        out.action = gen.action;
-        out.advice = gen.advice;
-        out.tags = gen.tags;
-        out.badge = gen.badge;
-        out.tone = gen.tone;
-        if (!out.valueNote) out.valueNote = gen.valueNote;
-      }
+      /* v20: 저장된 옛 가이드·금액 문구 대신 최신 KMS 메타 규칙으로 항상 다시 분류·생성 */
+      var meta = equipMetaInfo(out);
+      out.special = !!meta.special;
+      out.specialReason = meta.reason || "";
+      out.specialBadge = meta.badge || "";
+      var gen = generateEquipAdvice(out);
+      out.action = gen.action;
+      out.advice = gen.advice;
+      out.tags = gen.tags;
+      out.badge = gen.badge;
+      out.tone = gen.tone;
+      out.flags = gen.flags;
       return out;
     }).slice(0, 30);
   }
@@ -2464,6 +2887,9 @@ noscript .wrap { padding-top: 40px; }
   var serverVersions = {};
   var equipView = "slots";
   var equipSlotDetailIdx = -1;
+  var equipTab = "current";
+  var equipPresetRoleFilter = "all";
+  var abilityRoleFilter = "all";
 
   function normGrowthHistory(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -3020,8 +3446,6 @@ noscript .wrap { padding-top: 40px; }
         footNote: "모든 기록은 이 기기에만 저장됩니다 · 지금은 샘플 데이터예요",
         bossRankLabel: "보스 전투력 상위",
         bossRankVal: "24.50%",
-        setValueLabel: "핵심 세트 가치(기댓값)",
-        setValueVal: "약 320억",
         createdAt: sampleCreatedAt,
         daysSinceCreate: sampleDaysSinceCreate,
         historyStartDate: sampleCreatedAt >= GROWTH_FLOOR_DATE ? sampleCreatedAt : GROWTH_FLOOR_DATE,
@@ -3033,7 +3457,9 @@ noscript .wrap { padding-top: 40px; }
       stats: [
         { key: "bossCp", label: "보스 전투력", value: "5,820만", delta: "▲ +640만", sub: "상위 24.50%" },
         { key: "scouter", label: "환산 (380)", value: "36,410", delta: "▲ +1,820", sub: "보스300: 36,950" },
-        { key: "dps", label: "DPS", value: "1,640억", delta: "▲ +190억", sub: "샘플 데이터" }
+        { key: "dps", label: "DPS", value: "1,640억", delta: "▲ +190억", sub: "샘플 데이터" },
+        { key: "arcane", label: "아케인포스", value: "1,360", delta: "", sub: "샘플 데이터" },
+        { key: "authentic", label: "어센틱포스", value: "390", delta: "", sub: "샘플 데이터" }
       ],
       highlights: [
         { name: "6차 핵심 스킬 강화", sub: "주력기 VI Lv.2 → Lv.3 달성", badge: "UP", tone: "tag-maple" },
@@ -3043,73 +3469,19 @@ noscript .wrap { padding-top: 40px; }
       ],
       bosses: computeBossRatios(58200000),
       equips: [
-        {
-          name: "단풍 에테르넬 대검", slot: "무기", star: 17, tags: ["upgrade"], badge: "상위 1.2%", tone: "tag-gold",
-          pot: "L", potText: "보공 40% · 방무 30% · 공 9%",
-          adi: "U", adiText: "공 9% · 공 6%",
-          action: "유지 (에디 강화 추천)",
-          advice: "윗잠이 상위 1.2% 수준으로 좋아요. 에디셔널을 <strong>공 15% 이상</strong>으로 올리면 가장 체감이 큰 부위예요.",
-          valueNote: "잠재 기댓값: 약 120억 메소 상당"
-        },
-        {
-          name: "홍염의 판금 모자", slot: "모자", star: 20, tags: ["upgrade"], badge: "상위 3.4%", tone: "tag-mint",
-          pot: "U", potText: "STR 9% · STR 6% · 크확 6%",
-          adi: "E", adiText: "STR 4% · 공 10",
-          action: "유지 (21성 도전)",
-          advice: "20성에 에디 에픽 상위 3.4%로 무난해요. 다음 스타포스 이벤트 때 <strong>21성 도전</strong>을 고려해 보세요."
-        },
-        {
-          name: "심연의 히어로 망토", slot: "망토", star: 15, tags: ["upgrade"], badge: "상위 6.8%", tone: "tag-maple",
-          pot: "U", potText: "STR 9% · STR 6% · 올스탯 6%",
-          adi: "N", adiText: "에디셔널 잠재 없음",
-          action: "스타포스 + 에디 부여",
-          advice: "15성에 에디셔널이 비어 있어요. <strong>17성 + 에디 에픽(공 10)</strong>만 달아도 가성비가 좋아요."
-        },
-        {
-          name: "별빛 심장", slot: "기계심장 · 교불", star: 0, tags: ["upgrade", "event"], badge: "상위 8.4%", tone: "tag-sky",
-          pot: "U", potText: "STR 9% · 올스탯 3% · 잡옵",
-          adi: "R", adiText: "STR 10 · 잡옵 · 공 3",
-          action: "잠재 등급업 추천",
-          advice: "오래 쓰는 교불 하트예요. 천천히 <strong>윗잠 레전 STR 21% 이상</strong>을 목표로 올려 보세요.",
-          valueNote: "이벤트·교불 가치: 약 5억 메소 상당"
-        },
-        {
-          name: "달빛 수호자 반지", slot: "반지 · 이벤트/교불", star: 0, tags: ["event", "swap"], badge: "상위 11.8%", tone: "tag-maple",
-          pot: "L", potText: "STR 12% · 잡옵 2줄",
-          adi: "E", adiText: "STR 4% · 공 10",
-          action: "윗잠 리롤 추천",
-          advice: "레전드리인데 윗잠 유효줄이 아쉬워요. 이벤트 큐브로 <strong>STR 21% 이상</strong>으로 돌리는 게 가성비가 좋아요.",
-          valueNote: "이벤트 지급 장비 · 잠재 기댓값 약 12억 메소 상당"
-        },
-        {
-          name: "새벽의 귀고리", slot: "귀고리", star: 17, tags: ["swap"], badge: "상위 5.2%", tone: "tag-sky",
-          pot: "U", potText: "STR 9% · STR 6% · MP 6%",
-          adi: "E", adiText: "STR 4% · 공 10",
-          action: "장기 교체 고려",
-          advice: "지금은 충분히 쓸 만해요. 장기적으로 상위 부위를 구하면 <strong>교체 후보</strong>로 올려 두세요."
-        },
-        {
-          name: "파란 버섯의 펜던트", slot: "펜던트", star: 17, tags: ["upgrade"], badge: "상위 4.5%", tone: "tag-mint",
-          pot: "U", potText: "STR 9% · STR 6% · 크확 6%",
-          adi: "N", adiText: "에디셔널 잠재 없음",
-          action: "에디 부여 추천",
-          advice: "윗잠은 깔끔한 편이에요. <strong>에디셔널을 에픽(공 10)으로</strong> 열어 주면 바로 체감돼요."
-        },
-        {
-          name: "단풍나무 벨트", slot: "벨트", star: 17, tags: ["upgrade", "swap"], badge: "상위 7.4%", tone: "tag-sky",
-          pot: "U", potText: "STR 9% · STR 6% · DEX 6%",
-          adi: "E", adiText: "STR 14 · HP 100 · 공 10",
-          action: "유지 후 교체 대비",
-          advice: "윗잠·에디 밸런스가 괜찮아요. 18성 이상 과투자는 아끼고 <strong>상위 벨트</strong>를 노려 보세요."
-        },
-        {
-          name: "얼음 결정의 반지", slot: "반지 · 이벤트/교불", star: 0, tags: ["event"], badge: "상위 3.9%", tone: "tag-gold",
-          pot: "L", potText: "STR 12% · STR 9% · INT 9%",
-          adi: "R", adiText: "공 10 · STR 6 · 잡옵",
-          action: "유지",
-          advice: "레전드리 2줄에 레어 공 10이라 지금 실전에서 쏠쏠해요. 당분간 그대로 써도 좋아요.",
-          valueNote: "이벤트·교불 가치: 약 17억 메소 상당"
-        }
+        { name: "단풍 에테르넬 대검", slot: "무기", star: 17, pot: "L", potText: "보스 몬스터 데미지 +40% · 몬스터 방어율 무시 +30% · 공격력 +9%", adi: "U", adiText: "공격력 +9% · 공격력 +6%" },
+        { name: "홍염의 판금 모자", slot: "모자", star: 20, pot: "L", potText: "재사용 대기시간 감소 -2초 · DEX +9% · DEX +6%", adi: "E", adiText: "DEX +4% · 공격력 +10" },
+        { name: "심연의 히어로 망토", slot: "망토", star: 15, pot: "U", potText: "DEX +9% · DEX +6% · 올스탯 +6%", adi: "N", adiText: "에디셔널 잠재 없음" },
+        { name: "별빛 장갑", slot: "장갑", star: 18, pot: "L", potText: "크리티컬 데미지 +8% · DEX +9% · DEX +6%", adi: "E", adiText: "DEX +4% · 공격력 +10" },
+        { name: "달빛 수호자 반지", slot: "반지 · 이벤트/교불", star: 0, pot: "L", potText: "DEX +12% · DEX +9% · LUK +9%", adi: "E", adiText: "DEX +4% · 공격력 +10" },
+        { name: "새벽의 귀고리", slot: "귀고리", star: 17, pot: "U", potText: "DEX +9% · DEX +6% · 최대 HP +6%", adi: "E", adiText: "DEX +4% · 공격력 +10" },
+        { name: "파란 버섯의 펜던트", slot: "펜던트", star: 17, pot: "U", potText: "DEX +9% · DEX +6% · 최대 HP +6%", adi: "N", adiText: "에디셔널 잠재 없음" },
+        { name: "단풍나무 벨트", slot: "벨트", star: 17, pot: "U", potText: "DEX +9% · DEX +6% · STR +6%", adi: "E", adiText: "DEX +14 · 최대 HP +100 · 공격력 +10" },
+        { name: "미트라의 분노 : 궁수", slot: "엠블렘", star: 0, pot: "L", potText: "공격력 +12% · 공격력 +9% · 마력 +9%", adi: "E", adiText: "공격력 +6% · 방어력 +100 · 올스탯 +5" },
+        { name: "별빛 심장", slot: "기계심장 · 교불", star: 0, pot: "U", potText: "DEX +9% · 올스탯 +3% · 최대 HP +6%", adi: "R", adiText: "DEX +10 · 공격력 +3 · 잡옵" },
+        { name: "정령의 펜던트", slot: "펜던트", star: 0, pot: "N", potText: "잠재 정보 없음", adi: "N", adiText: "에디셔널 잠재 없음" },
+        { name: "챌린저스 리스트레인트 링", slot: "예비 특수 반지", star: 0, pot: "N", potText: "잠재 정보 없음", adi: "N", adiText: "에디셔널 잠재 없음" },
+        { name: "황금빛 드메 반지", slot: "반지", star: 0, pot: "L", potText: "메소 획득량 +20% · 아이템 드롭률 +20% · 잡옵", adi: "E", adiText: "공격력 +10 · 잡옵 · 잡옵" }
       ],
       history: [
         { date: d0, lv: "Lv.275", exp: 42.15, bossCp: 5820, scouter: 36410, dps: 1640 },
@@ -3780,8 +4152,283 @@ noscript .wrap { padding-top: 40px; }
     { key: "RING", re: /반지|링/ }
   ];
   /* ------------------------------------------------------------------ *
+   *  v20 — 장비·어빌리티 프리셋 (보스용 / 사냥용 / 혼합)
+   *  저장값: 기존 gs_* 6키와 별도로 gs_equip_presets · gs_ability_presets ·
+   *          gs_preset_roles(수동 역할 지정) 를 써요.
+   * ------------------------------------------------------------------ */
+  var EQUIP_PRESETS_KEY = "gs_equip_presets";
+  var ABILITY_PRESETS_KEY = "gs_ability_presets";
+  var PRESET_ROLES_KEY = "gs_preset_roles";
+  var GRADE_TO_CODE = { "레전드리": "L", "유니크": "U", "에픽": "E", "레어": "R" };
+  var ROLE_META = { boss: { icon: "⚔️", label: "보스용" }, hunt: { icon: "🌾", label: "사냥용" }, mixed: { icon: "🔀", label: "혼합" } };
+  var presetData = { equip: null, ability: null, roles: {} };
+
+  function normAbilityLine(l, i) {
+    l = l && typeof l === "object" ? l : {};
+    var g = toStr(l.grade, "");
+    var code = l.gradeCode && POT_ORDER[l.gradeCode] ? l.gradeCode : (GRADE_TO_CODE[g] || "N");
+    return { no: toStr(l.no, String((i || 0) + 1)), grade: g, gradeCode: code, value: toStr(l.value, "-") };
+  }
+  function normAbilityPresets(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var presets = Array.isArray(raw.presets) ? raw.presets : [];
+    var out = { presetNo: Math.round(toNum(raw.presetNo, 1)) || 1, remainFame: raw.remainFame !== null && raw.remainFame !== undefined ? toNum(raw.remainFame, 0) : null, activeGrade: toStr(raw.activeGrade, ""), presets: [] };
+    presets.forEach(function (p, idx) {
+      if (!p || typeof p !== "object") return;
+      var rawLines = Array.isArray(p.lines) ? p.lines : (Array.isArray(p.ability_info) ? p.ability_info : []);
+      out.presets.push({
+        presetNo: Math.round(toNum(p.presetNo, idx + 1)) || (idx + 1),
+        active: !!p.active,
+        label: toStr(p.label, ""),
+        grade: toStr(p.grade || p.ability_preset_grade, ""),
+        lines: rawLines.map(normAbilityLine).slice(0, 3)
+      });
+    });
+    out.presets.sort(function (a, b) { return a.presetNo - b.presetNo; });
+    return out;
+  }
+  function normEquipPresets(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var presets = Array.isArray(raw.presets) ? raw.presets : [];
+    var out = { presetNo: Math.round(toNum(raw.presetNo, 1)) || 1, presets: [] };
+    presets.forEach(function (p, idx) {
+      if (!p || typeof p !== "object") return;
+      out.presets.push({
+        presetNo: Math.round(toNum(p.presetNo, idx + 1)) || (idx + 1),
+        active: !!p.active,
+        label: toStr(p.label, ""),
+        items: normEquips(Array.isArray(p.items) ? p.items : [])
+      });
+    });
+    out.presets.sort(function (a, b) { return a.presetNo - b.presetNo; });
+    return out;
+  }
+  function roleKeyFromLabel(label) {
+    var s = String(label || "");
+    if (/보스/.test(s)) return "boss";
+    if (/사냥|드메|경험/.test(s)) return "hunt";
+    return "mixed";
+  }
+  function autoEquipPresetRole(items) {
+    var dmeTotal = 0, expUtil = 0, specialRings = 0, bossLines = 0, damageItems = 0;
+    (items || []).forEach(function (e) {
+      var m = equipMetaInfo(e);
+      var dme = equipDmeStats(e);
+      dmeTotal += dme.total;
+      if (m.reasonKey === "exp" || m.reasonKey === "util") expUtil++;
+      if (m.reasonKey === "skillring") specialRings++;
+      var deal = equipDealStats(e);
+      if (deal.boss >= 1) bossLines += deal.boss;
+      if (deal.boss >= 1 || deal.ied >= 1 || deal.atkPct >= 1 || deal.critDmg >= 1 || deal.mainStat >= 15) damageItems++;
+    });
+    var huntHeavy = dmeTotal >= 40 || expUtil > 0;
+    var hunt = huntHeavy || (dmeTotal >= 20 && specialRings === 0);
+    var boss = specialRings > 0 || bossLines >= 2 || (damageItems >= 8 && !huntHeavy);
+    if (hunt && !boss) return "hunt";
+    if (boss && !hunt) return "boss";
+    if (hunt && boss) return (huntHeavy && specialRings === 0) ? "hunt" : "mixed";
+    return "mixed";
+  }
+  function autoAbilityRole(lines) {
+    var hunt = 0, boss = 0;
+    (lines || []).forEach(function (l) {
+      var v = String((l && l.value) || "");
+      if (/메소\s*획득량|아이템\s*(?:드롭률|획득률)|일반\s*몬스터.*데미지|경험치\s*획득량/.test(v)) hunt++;
+      if (/보스\s*몬스터.*데미지|상태\s*이상.*데미지|크리티컬\s*확률|패시브\s*스킬\s*레벨|공격\s*속도|버프\s*(?:스킬의\s*)?지속\s*시간|재사용\s*대기시간\s*미적용|다수\s*공격\s*스킬\s*대상/.test(v)) boss++;
+    });
+    if (hunt > 0 && boss === 0) return "hunt";
+    if (boss > 0 && hunt === 0) return "boss";
+    return "mixed";
+  }
+  function presetRole(kind, presetNo, autoKey) {
+    var ov = presetData.roles[kind + ":" + presetNo];
+    if (ov === "boss" || ov === "hunt" || ov === "mixed") return { key: ov, overridden: true };
+    return { key: autoKey || "mixed", overridden: false };
+  }
+  function presetRoleSelectHtml(kind, presetNo) {
+    var opts = [["auto", "자동 판별"], ["boss", "⚔️ 보스용"], ["hunt", "🌾 사냥용"], ["mixed", "🔀 혼합"]];
+    var cur = presetData.roles[kind + ":" + presetNo] || "auto";
+    return '<label class="preset-role-edit">역할 <select class="role-select" data-role-kind="' + kind + '" data-role-preset="' + presetNo + '" aria-label="프리셋 ' + presetNo + ' 역할 지정">' +
+      opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>";
+  }
+  function roleBadgeHtml(roleKey) {
+    var m = ROLE_META[roleKey] || ROLE_META.mixed;
+    var cls = roleKey === "boss" ? "role-boss" : roleKey === "hunt" ? "role-hunt" : "role-mixed";
+    return '<span class="preset-role-badge ' + cls + '">' + m.icon + " " + esc(m.label) + "</span>";
+  }
+  function equipPresetDiffHtml(preset, activePreset) {
+    if (!activePreset) return "";
+    var activeNames = {}, names = {};
+    (activePreset.items || []).forEach(function (e) { activeNames[e.name] = (activeNames[e.name] || 0) + 1; });
+    (preset.items || []).forEach(function (e) { names[e.name] = (names[e.name] || 0) + 1; });
+    var added = [], removed = [];
+    Object.keys(names).forEach(function (n) { if ((names[n] || 0) > (activeNames[n] || 0)) added.push({ name: n, n: names[n] - (activeNames[n] || 0) }); });
+    Object.keys(activeNames).forEach(function (n) { if ((activeNames[n] || 0) > (names[n] || 0)) removed.push({ name: n, n: activeNames[n] - (names[n] || 0) }); });
+    if (!added.length && !removed.length) return '<div class="preset-diff is-same">적용 중인 프리셋과 같은 구성이에요.</div>';
+    var parts = [];
+    added.slice(0, 5).forEach(function (x) { parts.push('<span class="pdiff-add">+ ' + esc(x.name) + (x.n > 1 ? " ×" + x.n : "") + "</span>"); });
+    removed.slice(0, 5).forEach(function (x) { parts.push('<span class="pdiff-del">− ' + esc(x.name) + (x.n > 1 ? " ×" + x.n : "") + "</span>"); });
+    return '<div class="preset-diff"><span class="pdiff-label">적용 중 대비 변화</span>' + parts.join("") + "</div>";
+  }
+  function equipPresetCardHtml(p, activePreset, items) {
+    var autoKey = p.label ? roleKeyFromLabel(p.label) : autoEquipPresetRole(items);
+    var role = presetRole("equip", p.presetNo, autoKey);
+    var dme = 0, rings = 0, exp = 0, slots = 0;
+    items.forEach(function (e) {
+      var m = equipMetaInfo(e);
+      dme += equipDmeStats(e).total;
+      if (m.reasonKey === "skillring") rings++;
+      if (m.reasonKey === "exp" || m.reasonKey === "util") exp++;
+      if (m.reasonKey === "slot") slots++;
+    });
+    var summary = ["드메 합계 " + dme + "%", "특수 스킬링 " + rings + "개", "경험치 유틸 " + exp + "개"];
+    if (slots) summary.push("특수 슬롯 " + slots + "개");
+    var specialItems = items.filter(function (e) { return equipMetaInfo(e).special; });
+    var itemRows = items.map(function (e) {
+      var m = equipMetaInfo(e);
+      return '<div class="preset-item-row"><span class="pir-slot">' + esc(e.slot || "장비") + '</span><span class="pir-name">' + esc(e.name) + (e.star > 0 ? " ★" + e.star : "") + "</span>" +
+        (m.special ? '<span class="eq-flag">' + esc(m.reason || "특수/유틸") + "</span>" : "") + "</div>";
+    }).join("");
+    return '<article class="preset-card' + (p.active ? " is-active" : "") + '" data-preset-kind="equip" data-preset-no="' + p.presetNo + '" data-role="' + role.key + '">' +
+      '<div class="preset-head"><div class="preset-title-wrap"><span class="preset-title pixel">프리셋 ' + p.presetNo + "</span>" +
+        roleBadgeHtml(role.key) +
+        (p.active ? '<span class="preset-active-badge">적용 중</span>' : "") +
+      "</div>" + presetRoleSelectHtml("equip", p.presetNo) + "</div>" +
+      '<div class="preset-summary">' + esc(summary.join(" · ")) + " · " + items.length + "개 장비</div>" +
+      equipPresetDiffHtml(p, activePreset) +
+      (specialItems.length ? '<div class="preset-special-row"><span class="psr-label">특수·유틸</span>' + specialItems.map(function (e) { var m = equipMetaInfo(e); return '<span class="eq-flag">' + esc(e.name) + " · " + esc(m.reason || "특수/유틸") + "</span>"; }).join("") + "</div>" : "") +
+      '<details class="preset-items"><summary>장비 ' + items.length + "개 보기</summary>" + itemRows + "</details>" +
+    "</article>";
+  }
+  function abilityPresetCardHtml(p) {
+    var autoKey = p.label ? roleKeyFromLabel(p.label) : autoAbilityRole(p.lines);
+    var role = presetRole("ability", p.presetNo, autoKey);
+    var lines = (p.lines || []).map(function (l) {
+      var code = (l.gradeCode && POT_ORDER[l.gradeCode]) ? l.gradeCode : (GRADE_TO_CODE[l.grade] || "N");
+      var tagCls = code === "L" ? "tag-mint" : code === "U" ? "tag-gold" : code === "E" ? "tag-maple" : "tag-sky";
+      return '<div class="ability-line"><span class="ability-no">' + esc(l.no) + '줄</span><span class="tag ' + tagCls + '">' + esc(l.grade || "등급 없음") + '</span><span class="ability-value">' + esc(l.value) + "</span></div>";
+    }).join("");
+    return '<article class="preset-card' + (p.active ? " is-active" : "") + '" data-preset-kind="ability" data-preset-no="' + p.presetNo + '" data-role="' + role.key + '">' +
+      '<div class="preset-head"><div class="preset-title-wrap"><span class="preset-title pixel">프리셋 ' + p.presetNo + "</span>" + roleBadgeHtml(role.key) + (p.active ? '<span class="preset-active-badge">적용 중</span>' : "") +
+        (p.grade ? '<span class="preset-grade">' + esc(p.grade) + "</span>" : "") + "</div>" + presetRoleSelectHtml("ability", p.presetNo) + "</div>" +
+      '<div class="preset-lines">' + (lines || '<div class="empty-note">어빌리티 정보가 없어요.</div>') + "</div>" +
+    "</article>";
+  }
+  function sampleEquipPresetsPayload(eqList) {
+    var base = eqList || [];
+    var bossItems = base.filter(function (e) { var m = equipMetaInfo(e); return !m.special && m.kind !== "heart"; });
+    var huntItems = bossItems.filter(function (e) { return !/펜던트|반지/.test(String(e.slot || "")); }).concat([
+      { name: "정령의 펜던트", slot: "펜던트", star: 0, pot: "N", potText: "잠재 정보 없음", adi: "N", adiText: "에디셔널 잠재 없음" },
+      { name: "그리드 펜던트", slot: "펜던트2", star: 0, pot: "L", potText: "아이템 드롭률 +20% · 메소 획득량 +20% · 잡옵", adi: "E", adiText: "공격력 +10 · 잡옵 · 잡옵" },
+      { name: "황금빛 드메 반지", slot: "반지1", star: 0, pot: "L", potText: "메소 획득량 +20% · 아이템 드롭률 +20% · 잡옵", adi: "E", adiText: "공격력 +10 · 잡옵 · 잡옵" },
+      { name: "혈맹의 반지", slot: "반지2", star: 0, pot: "N", potText: "잠재 정보 없음", adi: "N", adiText: "에디셔널 잠재 없음" }
+    ]);
+    var mixedItems = bossItems.filter(function (e) { return !/펜던트/.test(String(e.slot || "")); }).concat([
+      { name: "정령의 펜던트", slot: "펜던트", star: 0, pot: "N", potText: "잠재 정보 없음", adi: "N", adiText: "에디셔널 잠재 없음" },
+      { name: "챌린저스 리스트레인트 링", slot: "예비 특수 반지", star: 0, pot: "N", potText: "잠재 정보 없음", adi: "N", adiText: "에디셔널 잠재 없음" }
+    ]);
+    return {
+      presetNo: 1,
+      presets: [
+        { presetNo: 1, active: true, label: "보스용", items: bossItems },
+        { presetNo: 2, active: false, label: "사냥용", items: huntItems },
+        { presetNo: 3, active: false, label: "혼합", items: mixedItems }
+      ]
+    };
+  }
+  function sampleAbilityPresetsPayload() {
+    return {
+      presetNo: 1,
+      activeGrade: "레전드리",
+      remainFame: 482910,
+      presets: [
+        { presetNo: 1, active: true, label: "보스용", grade: "레전드리", lines: [
+          { no: "1", grade: "레전드리", gradeCode: "L", value: "버프 스킬의 지속 시간 50% 증가" },
+          { no: "2", grade: "유니크", gradeCode: "U", value: "보스 몬스터 공격 시 데미지 20% 증가" },
+          { no: "3", grade: "유니크", gradeCode: "U", value: "크리티컬 확률 20% 증가" } ] },
+        { presetNo: 2, active: false, label: "사냥용", grade: "레전드리", lines: [
+          { no: "1", grade: "레전드리", gradeCode: "L", value: "아이템 드롭률 20% 증가" },
+          { no: "2", grade: "유니크", gradeCode: "U", value: "메소 획득량 15% 증가" },
+          { no: "3", grade: "에픽", gradeCode: "E", value: "일반 몬스터 공격 시 데미지 7% 증가" } ] },
+        { presetNo: 3, active: false, label: "혼합", grade: "유니크", lines: [
+          { no: "1", grade: "유니크", gradeCode: "U", value: "크리티컬 확률 20% 증가" },
+          { no: "2", grade: "에픽", gradeCode: "E", value: "아이템 드롭률 15% 증가" },
+          { no: "3", grade: "에픽", gradeCode: "E", value: "보스 몬스터 공격 시 데미지 10% 증가" } ] }
+      ]
+    };
+  }
+
+  function readPresetStorage() {
+    function read(key, fb) { try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fb; } catch (e) { return fb; } }
+    presetData.equip = normEquipPresets(read(EQUIP_PRESETS_KEY, null));
+    presetData.ability = normAbilityPresets(read(ABILITY_PRESETS_KEY, null));
+    var roles = read(PRESET_ROLES_KEY, {});
+    presetData.roles = (roles && typeof roles === "object" && !Array.isArray(roles)) ? roles : {};
+  }
+  function savePresetStorage() {
+    try {
+      if (presetData.equip) localStorage.setItem(EQUIP_PRESETS_KEY, JSON.stringify(presetData.equip)); else localStorage.removeItem(EQUIP_PRESETS_KEY);
+      if (presetData.ability) localStorage.setItem(ABILITY_PRESETS_KEY, JSON.stringify(presetData.ability)); else localStorage.removeItem(ABILITY_PRESETS_KEY);
+      localStorage.setItem(PRESET_ROLES_KEY, JSON.stringify(presetData.roles || {}));
+    } catch (e) { /* 저장소를 못 쓰면 이번 화면에서만 유지 */ }
+  }
+  function getEquipPresetView() {
+    if (source === "sample") return sampleEquipPresetsPayload(DATA && DATA.equips ? DATA.equips : []);
+    if (presetData.equip && presetData.equip.presets && presetData.equip.presets.length) return presetData.equip;
+    return null;
+  }
+  function getAbilityPresetView() {
+    if (source === "sample") return sampleAbilityPresetsPayload();
+    if (presetData.ability && presetData.ability.presets && presetData.ability.presets.length) return presetData.ability;
+    return null;
+  }
+  function renderEquipPresets() {
+    var wrap = el("equipPresetsWrap");
+    if (!wrap) return;
+    document.querySelectorAll("#equipPresetRoleFilters .pill").forEach(function (p) {
+      p.classList.toggle("active", (p.getAttribute("data-eqrole") || "all") === equipPresetRoleFilter);
+    });
+    var view = getEquipPresetView();
+    if (!view) {
+      wrap.innerHTML = '<div class="empty-note">장비 프리셋 자동 조회는 서버(Worker v2.2) 업데이트 후 켜져요. 지금은 장착 중인 장비만 보여 주고 있어요.</div>';
+      return;
+    }
+    var activePreset = null;
+    view.presets.forEach(function (p) { if (p.active) activePreset = p; });
+    var cards = view.presets.map(function (p) {
+      var items = normEquips(Array.isArray(p.items) ? p.items : []);
+      var copy = { presetNo: p.presetNo, active: p.active, label: p.label, items: items };
+      var autoKey = p.label ? roleKeyFromLabel(p.label) : autoEquipPresetRole(items);
+      var role = presetRole("equip", p.presetNo, autoKey);
+      if (equipPresetRoleFilter !== "all" && role.key !== equipPresetRoleFilter) return "";
+      return equipPresetCardHtml(copy, activePreset, items);
+    }).join("");
+    wrap.innerHTML = cards || '<div class="empty-note">이 역할에 해당하는 장비 프리셋이 없어요.</div>';
+  }
+  function renderAbilityPresets() {
+    var wrap = el("abilityPresetsWrap");
+    if (!wrap) return;
+    document.querySelectorAll("#abilityRoleFilters .pill").forEach(function (p) {
+      p.classList.toggle("active", (p.getAttribute("data-abilrole") || "all") === abilityRoleFilter);
+    });
+    var view = getAbilityPresetView();
+    if (!view) {
+      wrap.innerHTML = '<div class="empty-note">어빌리티 프리셋 자동 조회는 서버(Worker v2.2) 업데이트 후 켜져요. 지금은 어빌리티 데이터가 없어요.</div>';
+      return;
+    }
+    var cards = view.presets.map(function (p) {
+      var autoKey = p.label ? roleKeyFromLabel(p.label) : autoAbilityRole(p.lines);
+      var role = presetRole("ability", p.presetNo, autoKey);
+      if (abilityRoleFilter !== "all" && role.key !== abilityRoleFilter) return "";
+      return abilityPresetCardHtml(p);
+    }).join("");
+    wrap.innerHTML = cards || '<div class="empty-note">이 역할에 해당하는 어빌리티 프리셋이 없어요.</div>';
+  }
+  function renderPresetViews() { renderEquipPresets(); renderAbilityPresets(); }
+
+  /* ------------------------------------------------------------------ *
    *  대표 희귀 장비 선정 (v16) — 이벤트·교불 지급템보다 '교환 가능하고 실제
-   *  희소 가치가 높은' 장비를 우선합니다.
+   *  희귀도가 높은' 장비를 우선합니다.
    *    - 칠흑의 보스 / 에테르넬 / 제네시스·데스티니 / 여명의 보스 / 아케인셰이드
    *    - 20성 이상 고스타포스, 레전드리·유니크 잠재
    *    - 교환 가능 장비 가점, 이벤트·시즌 지급(도전자·챌린저스·테네브리스 원정대 등)은 큰 감점
@@ -3793,8 +4440,6 @@ noscript .wrap { padding-top: 40px; }
     { re: /여명의|트와일라이트 마크|에스텔라 이어링|데이브레이크 펜던트/, label: "여명의 보스", score: 55 },
     { re: /아케인셰이드/, label: "아케인셰이드", score: 45 }
   ];
-  var EQUIP_EVENT_NAME_RE = /도전자|챌린저스|테네브리스\s*원정대|리스트레인트|컨티뉴어스|글로리온|이터널\s*플레임/;
-  var EQUIP_BOUND_RE = /교불|귀속|엠블렘|파워소스|기계\s*심장|하트|훈장|뱃지|포켓/;
 
   function equipRarityInfo(e) {
     var name = String(e.name || "");
@@ -3810,6 +4455,7 @@ noscript .wrap { padding-top: 40px; }
 
   function scoreEquip(e) {
     if (!e) return 0;
+    if (equipMetaInfo(e).special) return -1; // v20: 특수·유틸·경험치·드메·시드링은 대표 희귀 제외
     var info = equipRarityInfo(e);
     var s = 0;
     if (info.tier) s += info.tier.score;
@@ -3835,6 +4481,7 @@ noscript .wrap { padding-top: 40px; }
     if (!Array.isArray(equips) || !equips.length) return -1;
     var best = -1, bestScore = -Infinity;
     equips.forEach(function (e, i) {
+      if (equipMetaInfo(e).special) return; // v20: 특수·유틸 장비 제외
       var s = scoreEquip(e);
       if (s > bestScore) { bestScore = s; best = i; }
     });
@@ -3899,8 +4546,9 @@ noscript .wrap { padding-top: 40px; }
       '<div class="sd-row"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + ']</span> ' + esc(e.potText) + '</div>' +
       '<div class="sd-row"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + ']</span> ' + esc(e.adiText) + '</div>' +
       '<div class="sd-row"><strong>추천:</strong> ' + esc(e.action) + '</div>' +
+      ((function () { var m = equipMetaInfo(e); return m.special ? '<div class="sd-special-reason">✨ 특수·유틸 · <strong>' + esc(m.reason || "특수 옵션") + '</strong> (교체 목록 제외)</div>' : ""; })()) +
       '<div class="sd-advice">' + (safeRichText(e.advice) || "등록된 가이드가 아직 없어요.") + '</div>' +
-      (e.valueNote ? '<div class="eq-value-pill">' + esc(e.valueNote) + '</div>' : "") +
+      (((e.flags && e.flags.length) || equipFlagLabels(e).length) ? '<div class="eq-flag-row">' + (e.flags && e.flags.length ? e.flags : equipFlagLabels(e)).map(function (f) { return '<span class="eq-flag">' + esc(f) + "</span>"; }).join("") + '</div>' : "") +
       '</div>';
   }
 
@@ -3909,7 +4557,12 @@ noscript .wrap { padding-top: 40px; }
     var sigIdx = pickRarestEquip(DATA.equips);
     var map = buildEquipSlotMap(DATA.equips);
     var filter = equipFilter;
-    function matchesFilter(e) { return filter === "all" || (e.tags && e.tags.indexOf(filter) >= 0); }
+    function matchesFilter(e) {
+      var sp = !!equipMetaInfo(e).special;
+      if (filter === "all") return true;
+      if (filter === "special") return sp;
+      return !sp && e.tags && e.tags.indexOf(filter) >= 0;
+    }
     var cellsHtml = EQUIP_SLOT_LAYOUT.map(function (cell) {
       if (!cell) return '<div class="slot-cell empty" aria-hidden="true"></div>';
       var o = map.cells[cell.key];
@@ -3927,8 +4580,10 @@ noscript .wrap { padding-top: 40px; }
         : '<span class="slot-glyph" aria-hidden="true">' + cell.glyph + '</span>';
       var starHtml = e.star > 0 ? '<span class="slot-star">★' + e.star + '</span>' : '';
       var crownHtml = sig ? '<span class="slot-crown" aria-hidden="true">👑</span>' : '';
-      return '<button type="button" class="slot-cell filled pot-' + potKey + (sig ? ' is-signature' : '') + (dim ? ' dimmed' : '') + '" data-slot-idx="' + idx + '" aria-label="' + esc(e.name + ' 상세 보기' + (sig ? ' (대표 희귀)' : '')) + '">' +
-        starHtml + crownHtml + iconHtml +
+      var spMeta = equipMetaInfo(e);
+      var spHtml = spMeta.special ? '<span class="slot-special-tag">특수/유틸</span>' : '';
+      return '<button type="button" class="slot-cell filled pot-' + potKey + (sig ? ' is-signature' : '') + (spMeta.special ? ' is-special' : '') + (dim ? ' dimmed' : '') + '" data-slot-idx="' + idx + '" aria-label="' + esc(e.name + ' 상세 보기' + (sig ? ' (대표 희귀)' : '') + (spMeta.special ? ' (특수/유틸)' : '')) + '">' +
+        starHtml + crownHtml + spHtml + iconHtml +
         '<span class="slot-label">' + esc(e.name) + '</span>' +
         '</button>';
     }).join("");
@@ -3955,7 +4610,25 @@ noscript .wrap { padding-top: 40px; }
       '<div class="slot-hint">슬롯을 누르면 상세 가이드가 열려요. 실제 아이콘은 NEXON Open API item_icon 기준이에요.</div>';
   }
 
+  function renderEquipHarmony() {
+    var box = el("equipHarmonyCard");
+    if (!box) return;
+    if (!DATA || !DATA.equips || !DATA.equips.length) { box.innerHTML = ""; return; }
+    var cp = parseCombatPowerNumber(DATA.stats) || 0;
+    if (cp > 0 && cp < 1000000) cp = cp * 10000;
+    box.innerHTML = equipHarmonyHtml(DATA.equips, cp);
+  }
+
   function renderEquips() {
+    document.querySelectorAll("#eqSubTabs .pill").forEach(function (p) {
+      p.classList.toggle("active", (p.getAttribute("data-eqtab") || "current") === equipTab);
+    });
+    var curPanel = el("equipTabCurrent"), prePanel = el("equipTabPresets"), abilPanel = el("equipTabAbility");
+    if (curPanel) curPanel.hidden = equipTab !== "current";
+    if (prePanel) prePanel.hidden = equipTab !== "presets";
+    if (abilPanel) abilPanel.hidden = equipTab !== "ability";
+    renderEquipHarmony();
+    if (equipTab === "presets" || equipTab === "ability") { renderPresetViews(); return; }
     document.querySelectorAll("#eqViewToggle .pill").forEach(function (p) {
       p.classList.toggle("active", (p.getAttribute("data-eqview") || "slots") === equipView);
     });
@@ -3971,8 +4644,27 @@ noscript .wrap { padding-top: 40px; }
       return;
     }
     var sigIdx = pickRarestEquip(DATA.equips);
+    var isSpecialEquip = function (e) { return !!(e.special || equipMetaInfo(e).special); };
+    var specialEquips = DATA.equips.filter(isSpecialEquip);
+    var specBox = el("equipSpecialSection");
+    if (specBox) {
+      if (!specialEquips.length) specBox.innerHTML = "";
+      else {
+        specBox.innerHTML = '<div class="special-eq-card" id="specialEquipCard">' +
+          '<div class="special-eq-head"><span class="special-eq-title">✨ 특수·유틸 장착 중 (교체 목록 제외)</span><span class="special-eq-count">' + specialEquips.length + '개</span></div>' +
+          '<div class="special-eq-list">' + specialEquips.map(function (e) {
+            var m = equipMetaInfo(e);
+            return '<span class="special-eq-chip"><span class="seq-slot">' + esc(e.slot || "장비") + '</span><span class="seq-name">' + esc(e.name) + '</span><span class="eq-flag">' + esc(m.reason || "특수 옵션") + "</span></span>";
+          }).join("") + '</div><div class="slot-hint">경험치 유틸·드메 사냥템·특수 스킬링·특수 슬롯은 전투력·스펙업 교체 비교에서 제외했어요.</div></div>';
+      }
+    }
+    if (equipFilter === "special") {
+      listEl.innerHTML = '<div class="empty-note">특수·유틸 장비는 위 <strong>✨ 특수·유틸 장착 중 (교체 목록 제외)</strong> 섹션에 모아 두었어요.</div>';
+      return;
+    }
     var items = DATA.equips.filter(function (e) {
-      return equipFilter === "all" || e.tags.indexOf(equipFilter) >= 0;
+      if (isSpecialEquip(e)) return false;
+      return equipFilter === "all" || (Array.isArray(e.tags) && e.tags.indexOf(equipFilter) >= 0);
     });
     if (!items.length) {
       listEl.innerHTML = '<div class="empty-note">이 조건에 해당하는 장비가 없어요.</div>';
@@ -3985,20 +4677,21 @@ noscript .wrap { padding-top: 40px; }
       btn.type = "button";
       btn.className = "eq-card" + (idx === 0 ? " open" : "");
       var starHtml = e.star > 0 ? '<span class="eq-star">★' + e.star + "</span>" : "";
+      var flags = (e.flags && e.flags.length) ? e.flags : equipFlagLabels(e);
+      var flagHtml = flags.map(function (f) { return '<span class="eq-flag">' + esc(f) + "</span>"; }).join("");
       btn.innerHTML =
         '<div class="eq-top"><div style="min-width:0">' +
         '<div class="eq-name-row">' + starHtml + '<span class="eq-name">' + esc(e.name) + "</span>" + (sig ? ' <span class="sig-badge">👑 대표 희귀</span>' : "") + "</div>" +
         '<div class="eq-slot">' + esc(e.slot) + " · <strong>" + esc(e.action) + "</strong></div>" +
         (e.tags && e.tags.length ? '<div class="eq-tag-row">' + e.tags.map(function (t) { return '<span class="tag ' + (EQUIP_TAG_TONE[t] || "tag-sky") + '">' + esc(EQUIP_TAG_LABEL[t] || t) + "</span>"; }).join("") + "</div>" : "") +
+        (flagHtml ? '<div class="eq-flag-row">' + flagHtml + "</div>" : "") +
         "</div>" +
         '<span class="eq-pct-badge tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span></div>" +
         '<div class="eq-opts">' +
         '<div><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</div>" +
         '<div><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + "]</span> " + esc(e.adiText) + "</div>" +
         "</div>" +
-        '<div class="eq-detail"><div>' + safeRichText(e.advice) + "</div>" +
-        (e.valueNote ? '<div class="eq-value-pill">' + esc(e.valueNote) + "</div>" : "") +
-        "</div>";
+        '<div class="eq-detail"><div>' + safeRichText(e.advice) + "</div></div>";
       btn.addEventListener("click", function () { btn.classList.toggle("open"); });
       listEl.appendChild(btn);
     });
@@ -4169,252 +4862,6 @@ noscript .wrap { padding-top: 40px; }
     return out;
   }
 
-  /* ------------------------------------------------------------------ *
-   *  주간 보스 결정석 (v16)
-   *  가격: KMS 1인 격파 기준 · 2026.10.22 패치(1.2.420) 조정가 그대로 · 2026.12.26 교차 확인
-   *  출처: 넥슨 업데이트 공지 정리글(겜지식 g-knowledge.com, PD호토 pdhoto.tistory.com),
-   *        메이플 스캐너(maplescanner.com/boss/crystal) · 12.17 패치(1.2.422)는 가격 변동 없음
-   *  주간 보스는 캐릭터당 주 12마리까지 결정석을 주므로, 솔플 가능한 보스 중 비싼 상위 12종을 추천합니다.
-   * ------------------------------------------------------------------ */
-  var CRYSTAL_BASIS = "2026.10.22 조정가 기준 · 2026.12.26 확인 · KMS 1인 격파";
-  var CRYSTAL_PRICE = {
-    "카오스 자쿰": 4040000,
-    "하드 매그너스": 4280000,
-    "카오스 벨룸": 4640000,
-    "카오스 파풀라투스": 6550000,
-    "노멀 가디언 엔젤 슬라임": 12700000,
-    "이지 루시드": 14900000,
-    "이지 윌": 16100000,
-    "노멀 루시드": 17800000,
-    "노멀 윌": 20500000,
-    "노멀 더스크": 22000000,
-    "노멀 듄켈": 23700000,
-    "하드 데미안": 46400000,
-    "하드 스우": 48900000,
-    "하드 루시드": 59700000,
-    "카오스 더스크": 66300000,
-    "노멀 진 힐라": 67600000,
-    "카오스 가디언 엔젤 슬라임": 71300000,
-    "하드 윌": 73200000,
-    "하드 듄켈": 89600000,
-    "하드 진 힐라": 100000000,
-    "노멀 세렌": 167000000,
-    "이지 칼로스": 238000000,
-    "이지 대적자": 261000000,
-    "하드 세렌": 302000000,
-    "이지 카링": 320000000,
-    "노멀 칼로스": 479000000,
-    "노멀 대적자": 532000000,
-    "익스트림 스우": 545000000,
-    "노멀 카링": 593000000,
-    "노멀 림보": 995000000,
-    "카오스 칼로스": 1230000000,
-    "하드 대적자": 1390000000,
-    "하드 카링": 1560000000,
-    "익스트림 세렌": 1840000000,
-    "하드 림보": 2385000000
-  };
-  /* 주간 결정석이 없는 보스 (주간 12마리 계산에서 제외) */
-  var CRYSTAL_NONE = {
-    "카오스 핑크빈": "일간 보스 · 주간 12마리 제외",
-    "카오스 시그너스": "주간 결정석 없음",
-    "노멀 힐데": "결정석 없음 · 주간 12마리 제외",
-    "하드 검은 마법사": "월간 보스 · 주간 12마리 제외"
-  };
-
-  function fmtMesoShort(n) {
-    n = Math.round(Number(n) || 0);
-    var eok = Math.floor(n / 100000000);
-    var man = Math.round((n - eok * 100000000) / 10000);
-    if (man >= 10000) { eok += Math.floor(man / 10000); man = man % 10000; }
-    var out = "";
-    if (eok > 0) out += grpNum(eok) + "억";
-    if (man > 0) out += (out ? " " : "") + grpNum(man) + "만";
-    return out || "0";
-  }
-
-  function crystalTierLabel(pct) {
-    if (pct >= 350) return { label: "졸업", tone: "tag-mint" };
-    if (pct > 200) return { label: "여유컷", tone: "tag-gold" };
-    if (pct >= 141) return { label: "솔플 가능", tone: "tag-maple" };
-    if (pct >= 95) return { label: "솔플 최소컷", tone: "tag-sky" };
-    return { label: "도전 준비", tone: "tag-sky" };
-  }
-
-  /* v17 — 캐릭터별 '결정석 추천에서 제외한 보스' 저장 (localStorage: gs_boss_excluded_map)
-   *  { "<캐릭터 닉네임>": ["하드 세렌", ...] } 형태. 기본값은 모두 포함(체크)이에요. */
-  var BOSS_EXCLUDED_KEY = "gs_boss_excluded_map";
-  function bossExcludedMap() {
-    try {
-      var raw = localStorage.getItem(BOSS_EXCLUDED_KEY);
-      var obj = raw ? JSON.parse(raw) : null;
-      return (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
-    } catch (e) { return {}; }
-  }
-  function bossExcludedCharKey() {
-    var n = (typeof DATA !== "undefined" && DATA && DATA.character) ? String(DATA.character.name || "").trim() : "";
-    return n && n !== "캐릭터 미설정" ? n : "_default";
-  }
-  function excludedBossNames() {
-    var arr = bossExcludedMap()[bossExcludedCharKey()];
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (n, i) { return !!CRYSTAL_PRICE[n] && arr.indexOf(n) === i; });
-  }
-  function isBossExcluded(name) { return excludedBossNames().indexOf(name) >= 0; }
-  function saveExcludedBossNames(list) {
-    var map = bossExcludedMap();
-    var key = bossExcludedCharKey();
-    var clean = [];
-    (list || []).forEach(function (n) { if (CRYSTAL_PRICE[n] && clean.indexOf(n) < 0) clean.push(n); });
-    if (clean.length) map[key] = clean; else delete map[key];
-    try {
-      if (Object.keys(map).length) localStorage.setItem(BOSS_EXCLUDED_KEY, JSON.stringify(map));
-      else localStorage.removeItem(BOSS_EXCLUDED_KEY);
-    } catch (e) { /* storage unavailable */ }
-  }
-  function setBossExcluded(name, excluded) {
-    if (!CRYSTAL_PRICE[name]) return;
-    var list = excludedBossNames();
-    var has = list.indexOf(name) >= 0;
-    if (excluded && !has) list.push(name);
-    else if (!excluded && has) list = list.filter(function (n) { return n !== name; });
-    else return;
-    saveExcludedBossNames(list);
-  }
-  function restoreAllBosses() {
-    if (!excludedBossNames().length) return;
-    saveExcludedBossNames([]);
-  }
-
-  /* v18 — 보스 계열(같은 보스) 판별: 난이도 접두어만 떼고 정확히 매칭해요.
-   *  '진 힐라'와 '힐라'처럼 서로 다른 보스가 섞이지 않도록 접두어만 제거합니다. */
-  var BOSS_DIFFICULTIES = ["이지", "노멀", "하드", "카오스", "익스트림"];
-  function getBossGroup(name) {
-    var s = String(name || "").trim().replace(/\s+/g, " ");
-    for (var i = 0; i < BOSS_DIFFICULTIES.length; i++) {
-      var pre = BOSS_DIFFICULTIES[i] + " ";
-      if (s.indexOf(pre) === 0) return s.slice(pre.length).trim();
-    }
-    return s;
-  }
-  /* 같은 보스 계열 중 결정석이 가장 비싼 난이도 1개만 대표로 (가격이 같으면 배율이 높은 난이도 우선) */
-  function pickBossGroupLeaders(list) {
-    var best = {};
-    list.forEach(function (x) {
-      var g = getBossGroup(x.name);
-      if (!best[g] || x.price > best[g].price || (x.price === best[g].price && x.pct > best[g].pct)) best[g] = x;
-    });
-    return Object.keys(best).map(function (g) { return best[g]; });
-  }
-
-  /* 내 전투력 기준 (v18): 체크(포함)된 솔플 가능(배율 95% 이상) 주간 보스 중 같은 보스 계열은
-   *  결정석이 가장 비싼 난이도 1개만 남기고(같은 보스는 주 1회), 비싼 순 상위 12마리 + 합계.
-   *  체크를 푼(제외한) 난이도는 빼고 계산하므로, 상위 난이도를 풀면 같은 보스의 하위 난이도가 후보로 올라와요. */
-  function weeklyCrystalPlan(combatPower) {
-    var cp = Number(combatPower);
-    var out = { picks: [], next: [], excluded: [], soloCount: 0, soloTotal: 0, total: 0, basis: CRYSTAL_BASIS };
-    if (!isFinite(cp) || cp <= 0) return out;
-    var excl = excludedBossNames();
-    var all = [];
-    BOSS_CP_BENCHMARKS.forEach(function (b) {
-      var price = CRYSTAL_PRICE[b.name];
-      if (!price) return;
-      var pct = clamp(Math.round((cp / b.cp) * 1000) / 10, 0, 999);
-      all.push({ name: b.name, price: price, pct: pct, group: getBossGroup(b.name), excluded: excl.indexOf(b.name) >= 0 });
-    });
-    var soloAll = all.filter(function (x) { return x.pct >= 95; });
-    out.soloTotal = pickBossGroupLeaders(soloAll).length;
-    out.excluded = all.filter(function (x) { return x.excluded; }).sort(function (a, b) { return b.price - a.price; });
-    var solo = pickBossGroupLeaders(soloAll.filter(function (x) { return !x.excluded; }))
-      .sort(function (a, b) { return (b.price - a.price) || (b.pct - a.pct); });
-    out.soloCount = solo.length;
-    out.picks = solo.slice(0, 12);
-    out.picks.forEach(function (x) { out.total += x.price; });
-    if (out.picks.length < 12) {
-      var pickedGroups = {};
-      out.picks.forEach(function (x) { pickedGroups[x.group] = true; });
-      var nextBest = {};
-      all.forEach(function (x) {
-        if (x.pct >= 95 || x.excluded || pickedGroups[x.group]) return;
-        if (!nextBest[x.group] || x.pct > nextBest[x.group].pct) nextBest[x.group] = x;
-      });
-      out.next = Object.keys(nextBest).map(function (g) { return nextBest[g]; })
-        .sort(function (a, b) { return b.pct - a.pct; }).slice(0, 12 - out.picks.length);
-    }
-    return out;
-  }
-
-  function currentCombatPower() {
-    var cp = (DATA && DATA.stats) ? parseCombatPowerNumber(DATA.stats) : null;
-    if (!cp) return null;
-    if (cp < 1000000) cp = cp * 10000; // '만' 단위로 저장된 값 보정
-    return cp;
-  }
-
-  function weeklyCrystalExcludedHtml(plan) {
-    if (!plan.excluded || !plan.excluded.length) return "";
-    var chips = plan.excluded.map(function (x) {
-      return '<button class="wc-excl-chip" type="button" data-boss-include="' + esc(x.name) + '" aria-label="' + esc(x.name + " 다시 포함") + '">' +
-        '<span class="wc-excl-x" aria-hidden="true">↺</span>' + esc(x.name) +
-        '<span class="wc-excl-price">' + esc(fmtMesoShort(x.price)) + '</span></button>';
-    }).join("");
-    return '<div class="wc-excluded">' +
-      '<div class="wc-excl-head"><span class="wc-excl-title">제외한 보스 (<strong>' + plan.excluded.length + '</strong>)</span>' +
-      '<button class="wc-restore-all" type="button" data-boss-restore-all>전체 복원</button></div>' +
-      '<div class="wc-excl-chips">' + chips + '</div></div>';
-  }
-
-  function weeklyCrystalHtml() {
-    var plan = weeklyCrystalPlan(currentCombatPower());
-    var head = '<div class="wc-head"><div><h3 class="card-title pixel">💎 주간 보스 결정석 추천</h3>' +
-      '<p class="card-sub">내 전투력 기준 솔플 가능한 주간 보스 중 결정석이 비싼 순 · 같은 보스는 주 1회(가장 비싼 난이도 1개만) · 체크 풀면 하위 난이도 포함 재계산 · 주간 보스는 캐릭터당 주 12마리까지</p></div>';
-    var exclHtml = weeklyCrystalExcludedHtml(plan);
-    if (!plan.soloTotal) {
-      return head + '</div><div class="empty-note small">솔플 가능한 주간 보스가 아직 없어요. 실시간 캐릭터를 불러오면 결정석 수익을 계산해 줄게요.</div>' + exclHtml;
-    }
-    if (!plan.picks.length) {
-      return head + '<div class="wc-total"><span>추천 0마리 · 주간 결정석 합계</span><strong>0 메소</strong></div></div>' +
-        '<div class="empty-note small">솔플 가능한 주간 보스를 모두 제외했어요. 아래 ‘제외한 보스’에서 다시 포함하거나 전체 복원을 눌러 주세요.</div>' + exclHtml +
-        '<p class="wc-basis">결정석 가격: ' + esc(plan.basis) + ' · 파티로 잡으면 인원수로 나눈 몫만 받아요.</p>';
-    }
-    var rows = plan.picks.map(function (x, i) {
-      var tier = crystalTierLabel(x.pct);
-      var pctText = x.pct >= 999 ? "999%+" : x.pct.toFixed(1) + "%";
-      return '<label class="wc-row" title="체크를 풀면 추천에서 빼고 다시 계산해요">' +
-        '<input type="checkbox" class="wc-chk" data-boss-exclude="' + esc(x.name) + '" checked aria-label="' + esc(x.name + " 추천 포함") + '">' +
-        '<span class="wc-box" aria-hidden="true"></span>' +
-        '<span class="wc-rank pixel">' + (i + 1) + '</span>' +
-        '<span class="wc-name">' + esc(x.name) + '</span>' +
-        '<span class="tag ' + tier.tone + ' wc-tier">' + tier.label + '</span>' +
-        '<span class="wc-pct">' + pctText + '</span>' +
-        '<span class="wc-price">' + esc(fmtMesoShort(x.price)) + '</span>' +
-        '</label>';
-    }).join("");
-    var nextHtml = "";
-    if (plan.next.length) {
-      nextHtml = '<div class="wc-next"><strong>다음 도전 후보</strong>' + plan.next.map(function (x) {
-        return esc(x.name) + " " + x.pct.toFixed(1) + "%(" + esc(fmtMesoShort(x.price)) + ")";
-      }).join(" · ") + '</div>';
-    }
-    return head +
-      '<div class="wc-total"><span>추천 ' + plan.picks.length + '마리' + (plan.soloCount < 12 ? ' · 솔플 가능 ' + plan.soloCount + ' 종 전부' : '') + ' · 주간 결정석 합계</span>' +
-      '<strong>' + esc(fmtMesoShort(plan.total)) + ' 메소</strong></div></div>' +
-      '<div class="wc-list">' + rows + '</div>' + exclHtml + nextHtml +
-      '<p class="wc-basis">결정석 가격: ' + esc(plan.basis) + ' · 파티로 잡으면 인원수로 나눈 몫만 받아요.</p>';
-  }
-
-  function renderWeeklyCrystal() {
-    var box = el("weeklyCrystalCard");
-    if (!box) return;
-    box.innerHTML = weeklyCrystalHtml();
-  }
-
-  /* v17 — 체크박스(제외/포함)가 바뀌면 추천 카드와 39종 보스 카드를 함께 다시 그려요 */
-  function refreshCrystalViews() {
-    renderWeeklyCrystal();
-    renderBosses();
-  }
-
   function hasEstimatedBosses() {
     var all = [].concat(DATA.bosses.active || [], DATA.bosses.graduated || [], DATA.bosses.next || []);
     return all.some(function (b) { return b.estimated; });
@@ -4429,6 +4876,209 @@ noscript .wrap { padding-top: 40px; }
     return { key: "low", label: "도전 준비", tone: "tag-sky", bar: "linear-gradient(90deg, #6b78b5, #6cb8ff)" };
   }
 
+  /* ================================================================== *
+   *  v20 — KMS 보스 레벨뻥(레벨 차이 보정) · 포스뻥(아케인/어센틱포스 보정)
+   *    레벨뻥: (캐릭터 Lv - 보스 Lv) +5 이상 120% · 0 110% · -1 105.3% ·
+   *            -2 100.7% · -3 96.2% · -4 91.8% · -5~-40 87.5%~0% (1당 2.5%p)
+   *            — 메이플스토리 공식 가이드(레벨별 데미지 공식)
+   *    아케인포스: 보유/요구 10%미만 10% · 10~30 30% · 30~50 60% · 50~70 70% ·
+   *              70~100 80% · 100~110 100% · 110~130 110% · 130~150 130% · 150%+ 150%
+   *    어센틱포스: (보유-요구) ≤-95 5% · 부족 1당 -1%p · 0 100% ·
+   *              초과 1당 +0.5%p · +50 이상 125% (최대)
+   *    보스 레벨·요구 포스: KMS 공식/커뮤니티 표 교차 확인 (2026.12 기준)
+   * ================================================================== */
+  var BOSS_META = {
+    "카오스 핑크빈": { lv: 190 },
+    "카오스 자쿰": { lv: 180 },
+    "하드 매그너스": { lv: 190 },
+    "카오스 시그너스": { lv: 190 },
+    "카오스 벨룸": { lv: 190 },
+    "카오스 파풀라투스": { lv: 190 },
+    "노멀 가디언 엔젤 슬라임": { lv: 220 },
+    "이지 루시드": { lv: 230, force: "arcane", req: 360 },
+    "이지 윌": { lv: 235, force: "arcane", req: 560 },
+    "노멀 윌": { lv: 250, force: "arcane", req: 760 },
+    "노멀 더스크": { lv: 255, force: "arcane", req: 730 },
+    "노멀 듄켈": { lv: 265, force: "arcane", req: 850 },
+    "노멀 루시드": { lv: 230, force: "arcane", req: 360 },
+    "하드 스우": { lv: 210 },
+    "하드 데미안": { lv: 210 },
+    "노멀 진 힐라": { lv: 250, force: "arcane", req: 820 },
+    "이지 대적자": { lv: 270, force: "authentic", req: 220 },
+    "이지 칼로스": { lv: 270, force: "authentic", req: 200 },
+    "하드 검은 마법사": { lv: 275, force: "arcane", req: 1320 },
+    "노멀 세렌": { lv: 270, force: "authentic", req: 200, note: "2페이즈 기준 (1페 150)" },
+    "하드 루시드": { lv: 230, force: "arcane", req: 360 },
+    "하드 윌": { lv: 250, force: "arcane", req: 760 },
+    "노멀 힐데": { lv: 270 },
+    "카오스 가디언 엔젤 슬라임": { lv: 250 },
+    "하드 진 힐라": { lv: 250, force: "arcane", req: 900 },
+    "하드 듄켈": { lv: 265, force: "arcane", req: 850 },
+    "카오스 더스크": { lv: 255, force: "arcane", req: 730 },
+    "하드 세렌": { lv: 275, force: "authentic", req: 200, note: "2페이즈 기준 (1페 150)" },
+    "이지 카링": { lv: 275, force: "authentic", req: 230 },
+    "노멀 칼로스": { lv: 280, force: "authentic", req: 300, note: "2페이즈 기준 (1페 250)" },
+    "노멀 대적자": { lv: 280, force: "authentic", req: 320 },
+    "노멀 카링": { lv: 285, force: "authentic", req: 330 },
+    "익스트림 스우": { lv: 285 },
+    "카오스 칼로스": { lv: 285, force: "authentic", req: 330 },
+    "하드 대적자": { lv: 285, force: "authentic", req: 340 },
+    "노멀 림보": { lv: 285, force: "authentic", req: 500 },
+    "하드 카링": { lv: 285, force: "authentic", req: 350 },
+    "익스트림 세렌": { lv: 280, force: "authentic", req: 200, note: "2페이즈 기준 (1페 150)" },
+    "하드 림보": { lv: 285, force: "authentic", req: 500 }
+  };
+  var BOSS_FORCE_BASIS = "보스 레벨·요구 포스: KMS 표 교차 확인 (2026.12 기준)";
+
+  function fmtPct1(n) {
+    var v = Math.round(Number(n) * 10) / 10;
+    if (!isFinite(v)) return "-";
+    return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "%";
+  }
+  function levelDamagePct(diff) {
+    diff = Math.round(Number(diff) || 0);
+    if (diff >= 5) return 120;
+    if (diff >= 0) return 110 + diff * 2;
+    if (diff === -1) return 105.3;
+    if (diff === -2) return 100.7;
+    if (diff === -3) return 96.2;
+    if (diff === -4) return 91.8;
+    if (diff <= -40) return 0;
+    return 87.5 + (diff + 5) * 2.5;
+  }
+  function arcaneDamagePct(owned, req) {
+    if (owned === null || owned === undefined || !req) return null;
+    var ratio = owned / req * 100;
+    if (ratio >= 150) return 150;
+    if (ratio >= 130) return 130;
+    if (ratio >= 110) return 110;
+    if (ratio >= 100) return 100;
+    if (ratio >= 70) return 80;
+    if (ratio >= 50) return 70;
+    if (ratio >= 30) return 60;
+    if (ratio >= 10) return 30;
+    return 10;
+  }
+  function authenticDamagePct(owned, req) {
+    if (owned === null || owned === undefined) return null;
+    var diff = owned - req;
+    if (diff <= -95) return 5;
+    if (diff < 0) return 100 + diff;
+    if (diff >= 50) return 125;
+    return 100 + diff * 0.5;
+  }
+  function bossForceScale(meta, ownedArcane, ownedAuthentic) {
+    if (!meta || !meta.force) return { kind: "none", pct: 100, state: "none", text: "포스 요구 없음" };
+    var owned = meta.force === "authentic" ? ownedAuthentic : ownedArcane;
+    var label = meta.force === "authentic" ? "어센틱" : "아케인";
+    var maxReq = meta.force === "authentic" ? meta.req + 50 : Math.ceil(meta.req * 1.5);
+    if (owned === null || owned === undefined) {
+      return { kind: meta.force, req: meta.req, owned: null, pct: null, state: "pending", label: label, maxReq: maxReq, text: "포스 정보 확인 대기 (" + label + " " + meta.req + " 필요)" };
+    }
+    var pct = meta.force === "authentic" ? authenticDamagePct(owned, meta.req) : arcaneDamagePct(owned, meta.req);
+    var state = pct > 100 ? "over" : (pct < 100 ? "short" : "ok");
+    return { kind: meta.force, req: meta.req, owned: owned, pct: pct, state: state, label: label, maxReq: maxReq };
+  }
+  function parseForceStat(stats, kind) {
+    if (!Array.isArray(stats)) return null;
+    var re = kind === "authentic" ? /어센틱\s*포스|authentic/i : /아케인\s*포스|arcane/i;
+    for (var i = 0; i < stats.length; i++) {
+      var s = stats[i]; if (!s) continue;
+      if (s.key === kind || re.test(String(s.label || ""))) {
+        var n = parseFloat(String(s.value === undefined || s.value === null ? "" : s.value).replace(/[^0-9.]/g, ""));
+        if (isFinite(n) && n > 0) return Math.round(n);
+      }
+    }
+    return null;
+  }
+  function bossBonusInfo(name, pct, ctx) {
+    var meta = BOSS_META[name] || null;
+    var out = { meta: meta, level: null, force: null, cpPct: Number(pct) || 0, effPct: Number(pct) || 0, pendingForce: false };
+    if (!meta) return out;
+    if (ctx && ctx.level) {
+      var diff = ctx.level - meta.lv;
+      var pctLv = levelDamagePct(diff);
+      out.level = { diff: diff, pct: pctLv, state: pctLv >= 110 ? "over" : (pctLv >= 100 ? "ok" : "short"), need100: meta.lv - 2, needMax: meta.lv + 5 };
+    }
+    out.force = meta.force ? bossForceScale(meta, ctx ? ctx.arcane : null, ctx ? ctx.authentic : null) : { kind: "none", pct: 100, state: "none" };
+    var lvPct = out.level ? out.level.pct : 100;
+    var frPct = (out.force.pct === null || out.force.pct === undefined) ? null : out.force.pct;
+    out.pendingForce = !!(meta.force && frPct === null);
+    out.effPct = out.cpPct * (lvPct / 100) * (frPct === null ? 1 : frPct / 100);
+    return out;
+  }
+  function bossBonusChipsHtml(name, pct, ctx) {
+    var info = bossBonusInfo(name, pct, ctx);
+    if (!info.meta) return "";
+    var chips = [];
+    if (info.level) {
+      var lv = info.level;
+      var lvTxt = lv.state === "short"
+        ? "레벨 부족 (" + (lv.diff >= 0 ? "+" : "") + lv.diff + ", " + fmtPct1(lv.pct) + ") · Lv." + lv.need100 + "부터 100%"
+        : "레벨 충분 (" + (lv.diff >= 0 ? "+" : "") + lv.diff + ", " + fmtPct1(lv.pct) + ")" + (lv.diff >= 5 ? " · 최대 120%" : " · 최대 Lv." + lv.needMax);
+      chips.push('<span class="boss-chip ' + (lv.state === "short" ? "is-short" : "is-ok") + '" title="캐릭터 Lv.' + ctx.level + ' vs 보스 Lv.' + info.meta.lv + '">' + (lv.state === "short" ? "⚠️ " : "✅ ") + esc(lvTxt) + "</span>");
+    } else {
+      chips.push('<span class="boss-chip is-pending">⋯ 레벨 정보 확인 대기 (보스 Lv.' + info.meta.lv + ")</span>");
+    }
+    var f = info.force;
+    if (f.kind === "none") {
+      chips.push('<span class="boss-chip is-none">포스 요구 없음</span>');
+    } else if (f.state === "pending") {
+      chips.push('<span class="boss-chip is-pending">⋯ 포스 정보 확인 대기 (' + f.label + " " + f.req + " 필요)</span>");
+    } else if (f.state === "short") {
+      chips.push('<span class="boss-chip is-short" title="' + f.label + '포스 ' + f.owned + " / 요구 " + f.req + " · 최대 " + f.maxReq + '">⚠️ ' + esc(f.label + " 부족 (" + grpNum(f.owned) + "/" + grpNum(f.req) + ", " + fmtPct1(f.pct) + ") · " + grpNum(f.req) + "부터 100%") + "</span>");
+    } else {
+      chips.push('<span class="boss-chip is-ok" title="' + f.label + '포스 ' + f.owned + " / 요구 " + f.req + " · 최대 " + f.maxReq + '">✅ ' + esc(f.label + " 충분 (" + grpNum(f.owned) + "/" + grpNum(f.req) + ", " + fmtPct1(f.pct) + (f.pct > 100 ? " · +" + Math.round((f.pct - 100) * 10) / 10 + "%" : "") + ")") + "</span>");
+    }
+    var cpPct = info.cpPct;
+    var cpState = cpPct >= 100 ? "is-ok" : (cpPct >= 95 ? "is-mid" : "is-short");
+    var cpText = cpPct >= 100 ? "전투력 충분 (배율 " + fmtPct1(cpPct) + ")" : (cpPct >= 95 ? "전투력 최소컷 (배율 " + fmtPct1(cpPct) + ")" : "전투력 부족 (배율 " + fmtPct1(cpPct) + ")");
+    chips.push('<span class="boss-chip ' + cpState + '">' + (cpPct >= 95 ? "✅ " : "⚠️ ") + esc(cpText) + "</span>");
+    var effNote = "실질 참고 배율 <strong>" + esc(fmtPct1(info.effPct)) + "</strong> = 전투력 " + esc(fmtPct1(cpPct)) + " × 레벨 " + (info.level ? (info.level.pct / 100).toFixed(2) : "1.00") + (info.pendingForce ? " × 포스 확인 대기" : (f.kind === "none" ? "" : " × 포스 " + (f.pct / 100).toFixed(2)));
+    return '<div class="boss-chips">' + chips.join("") + '</div><div class="boss-eff">' + effNote + "</div>";
+  }
+  function bossBonusSummaryHtml(ctx, bossList) {
+    var lvOver = 0, lvOk = 0, lvShort = 0, lvPending = 0, fOver = 0, fOk = 0, fShort = 0, fNone = 0, fPending = 0;
+    (bossList || []).forEach(function (b) {
+      var info = bossBonusInfo(b.name, b.pct, ctx);
+      if (!info.meta) return;
+      if (info.level) { if (info.level.state === "short") lvShort++; else if (info.level.state === "ok") lvOk++; else lvOver++; } else lvPending++;
+      if (info.force.kind === "none") fNone++;
+      else if (info.force.state === "pending") fPending++;
+      else if (info.force.state === "short") fShort++;
+      else if (info.force.state === "over") fOver++;
+      else fOk++;
+    });
+    var lvTxt = ctx.level ? "Lv." + ctx.level : "레벨 정보 확인 대기";
+    var arcTxt = ctx.arcane !== null ? "아케인포스 " + grpNum(ctx.arcane) : "아케인포스 확인 대기";
+    var autTxt = ctx.authentic !== null ? "어센틱포스 " + grpNum(ctx.authentic) : "어센틱포스 확인 대기";
+    return '<div class="bbs-line">📌 <strong>' + esc(lvTxt + " · " + arcTxt + " · " + autTxt) + "</strong> 기준 · 레벨뻥(최대 +20%) · 아케인 포스뻥(최대 +50%) · 어센틱 포스뻥(최대 +25%)</div>" +
+      '<div class="bbs-chips">' +
+        '<span class="boss-chip is-ok">✅ 레벨 충분 ' + (lvOver + lvOk) + "종</span>" +
+        '<span class="boss-chip is-short">⚠️ 레벨 부족 ' + lvShort + "종</span>" +
+        (lvPending ? '<span class="boss-chip is-pending">⋯ 레벨 확인 대기 ' + lvPending + "종</span>" : "") +
+        '<span class="boss-chip is-ok">✅ 포스 충분 ' + (fOver + fOk) + "종</span>" +
+        '<span class="boss-chip is-short">⚠️ 포스 부족 ' + fShort + "종</span>" +
+        (fPending ? '<span class="boss-chip is-pending">⋯ 포스 확인 대기 ' + fPending + "종</span>" : "") +
+        (fNone ? '<span class="boss-chip is-none">포스 요구 없음 ' + fNone + "종</span>" : "") +
+      "</div>" +
+      (fPending ? '<div class="bbs-note">포스 값이 저장돼 있지 않아 0으로 가정하지 않고 “포스 정보 확인 대기”로 표시했어요. 실시간 캐릭터를 다시 불러오면 정확히 계산돼요.</div>' : "") +
+      '<div class="bbs-basis">' + esc(BOSS_FORCE_BASIS) + "</div>";
+  }
+
+  function bossContext() {
+    var level = (DATA && DATA.character) ? Math.round(toNum(DATA.character.level, 0)) : 0;
+    var stats = (DATA && DATA.stats) || [];
+    return { level: level > 0 ? level : null, arcane: parseForceStat(stats, "arcane"), authentic: parseForceStat(stats, "authentic") };
+  }
+  function renderBossBonusSummary() {
+    var box = el("bossBonusSummary");
+    if (!box) return;
+    var ctx = bossContext();
+    var list = [].concat(DATA.bosses.active || [], DATA.bosses.graduated || [], DATA.bosses.next || []).map(function (b) { return { name: b.name, pct: b.pct }; });
+    box.innerHTML = bossBonusSummaryHtml(ctx, list);
+  }
+
   function bossCardHtml(b) {
     var tier = bossTierInfo(b.pct);
     var width = clamp((b.pct / 400) * 100, 0, 100).toFixed(1);
@@ -4440,18 +5090,9 @@ noscript .wrap { padding-top: 40px; }
       ? "100% 기준 전투력 " + esc(fmtMan(b.cpNeed || 0)) + " → 추정 배율 " + pctText
       : "어제 " + b.prev.toFixed(1) + "% → 오늘 " + pctText + " (" + sign + diff + "%p)";
     var noteLine = (!isEst && b.note) ? '<span class="boss-sub-note">' + esc(b.note) + "</span>" : "";
-    var crystal = CRYSTAL_PRICE[b.name];
-    var crystalHtml = crystal
-      ? '<div class="boss-crystal"><span aria-hidden="true">💎</span> 주간 결정석 <strong>' + esc(fmtMesoShort(crystal)) + '</strong> 메소</div>'
-      : (CRYSTAL_NONE[b.name] ? '<div class="boss-crystal is-none"><span aria-hidden="true">💎</span> ' + esc(CRYSTAL_NONE[b.name]) + "</div>" : "");
-    var isExcluded = !!crystal && isBossExcluded(b.name);
-    var inclHtml = crystal
-      ? '<label class="boss-incl" title="체크를 풀면 주간 결정석 추천에서 빠져요"><input type="checkbox" class="wc-chk" data-boss-exclude="' + esc(b.name) + '"' + (isExcluded ? "" : " checked") +
-        ' aria-label="' + esc(b.name + " 주간 결정석 추천에 포함") + '"><span class="wc-box" aria-hidden="true"></span><span class="boss-incl-text">' +
-        (isExcluded ? "추천 제외됨" : "추천 포함") + "</span></label>"
-      : "";
+    var bonusHtml = bossBonusChipsHtml(b.name, b.pct, bossContext());
     var aria = b.name + " 배율 " + pctText + " · " + tier.label;
-    return '<article class="boss-card' + (isExcluded ? " is-excluded" : "") + '" aria-label="' + esc(aria) + '">' +
+    return '<article class="boss-card" aria-label="' + esc(aria) + '">' +
       '<div class="boss-top">' +
         '<div class="boss-name-wrap"><span class="boss-name">' + esc(b.name) + "</span>" +
           '<span class="tag ' + tier.tone + ' boss-tier-pill">' + tier.label + "</span></div>" +
@@ -4465,7 +5106,7 @@ noscript .wrap { padding-top: 40px; }
         '<div class="boss-scale" aria-hidden="true"><span style="left:37.5%">150%</span><span style="left:87.5%">350%</span></div>' +
       "</div>" +
       '<div class="boss-sub"><span class="boss-sub-main">' + mainLine + "</span>" + noteLine + "</div>" +
-      '<div class="boss-crystal-line">' + crystalHtml + inclHtml + '</div>' +
+      bonusHtml +
       "</article>";
   }
 
@@ -4474,6 +5115,7 @@ noscript .wrap { padding-top: 40px; }
     list.innerHTML = "";
     var estBanner = el("bossEstBanner");
     if (estBanner) estBanner.hidden = !hasEstimatedBosses();
+    renderBossBonusSummary();
     var total = DATA.bosses.active.length + DATA.bosses.graduated.length + DATA.bosses.next.length;
     if (!total) {
       list.innerHTML = '<div class="empty-note">보스 배율 기록이 아직 없어요. 캐릭터·스펙 설정에서 JSON을 가져오거나 샘플 데이터를 불러와 보세요.</div>';
@@ -4790,7 +5432,6 @@ noscript .wrap { padding-top: 40px; }
             ctx.fillText(cardFitText(ctx, (sig.slot || "장비") + (ri.tier ? " · " + ri.tier.label : ""), gw - 76), gx + 36, gy + 178);
             ctx.fillStyle = "#c9cee9"; ctx.font = "500 25px " + CARD_FONT_BODY;
             ctx.fillText(cardFitText(ctx, "[" + (TIER_NAME[sig.pot] || "없음") + "] " + (sig.potText || ""), gw - 76), gx + 36, gy + 224);
-            if (sig.valueNote && !/^※/.test(sig.valueNote)) { ctx.fillStyle = "#ffd98a"; ctx.font = "600 23px " + CARD_FONT_BODY; ctx.fillText(cardFitText(ctx, sig.valueNote, gw - 76), gx + 36, gy + 266); }
           } else {
             ctx.fillStyle = "#a6acc9"; ctx.font = "500 28px " + CARD_FONT_BODY;
             ctx.fillText("장착 장비 정보가 아직 없어요", gx + 36, gy + 128);
@@ -4856,10 +5497,10 @@ noscript .wrap { padding-top: 40px; }
     renderHighlights();
     renderEquips();
     renderBosses();
-    renderWeeklyCrystal();
     renderHistory();
     renderChart();
     renderGrowthTimeline();
+    renderPresetViews();
   }
 
   /* ------------------------------------------------------------------ *
@@ -5036,6 +5677,13 @@ noscript .wrap { padding-top: 40px; }
       history: sameCharacter ? DATA.history : []
     }, true);
     var c = next.character;
+    // v20: 장비·어빌리티 프리셋 (Worker v2.2). 구 Worker(v2.1) 응답에는 없어요.
+    var prevCharName = (DATA && DATA.character) ? String(DATA.character.name || "") : "";
+    if (Object.prototype.hasOwnProperty.call(src, "equipPresets")) presetData.equip = normEquipPresets(src.equipPresets);
+    else if (c.name !== prevCharName) presetData.equip = null;
+    if (Object.prototype.hasOwnProperty.call(src, "abilityPresets")) presetData.ability = normAbilityPresets(src.abilityPresets);
+    else if (c.name !== prevCharName) presetData.ability = null;
+    savePresetStorage();
     // 실시간 캐릭터의 전투력으로 보스 배율을 즉시 계산해 반영 (전투력 기준 추정치)
     var liveCp = parseCombatPowerNumber(next.stats);
     if (liveCp) next.bosses = computeBossRatios(liveCp);
@@ -5157,7 +5805,7 @@ noscript .wrap { padding-top: 40px; }
       renderHero();
       renderHeroBadges();
       renderStats();
-      renderWeeklyCrystal();
+      renderBossBonusSummary();
       if (rangeState.preset !== "all") maybeFetchRange();
     }).catch(function (err) {
       clearTimer();
@@ -5540,6 +6188,9 @@ noscript .wrap { padding-top: 40px; }
     resetRangeState();
     equipSlotDetailIdx = -1;
     equipView = "slots";
+    equipTab = "current";
+    equipPresetRoleFilter = "all";
+    abilityRoleFilter = "all";
     renderAll();
     fillSettingsForm();
     closeModal(el("settingsModal"));
@@ -5554,7 +6205,8 @@ noscript .wrap { padding-top: 40px; }
       try { localStorage.removeItem(KEYS[name]); } catch (e) { /* storage unavailable */ }
     });
     try { localStorage.removeItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
-    try { localStorage.removeItem(BOSS_EXCLUDED_KEY); } catch (e) { /* storage unavailable */ }
+    [EQUIP_PRESETS_KEY, ABILITY_PRESETS_KEY, PRESET_ROLES_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } });
+    presetData.equip = null; presetData.ability = null; presetData.roles = {};
     growthHistory = null;
     growthStatus = "idle";
     resetRangeState();
@@ -5778,19 +6430,34 @@ noscript .wrap { padding-top: 40px; }
       if (closer) { closeModal(closer.closest(".modal-backdrop")); }
     });
 
-    // v17 — 주간 결정석 추천 제외/포함 체크박스 (추천 카드·보스 카드 공용, 바뀌면 바로 다시 계산)
-    document.addEventListener("change", function (ev) {
-      var t = ev.target instanceof Element ? ev.target.closest("input[data-boss-exclude]") : null;
-      if (!t) return;
-      setBossExcluded(t.getAttribute("data-boss-exclude"), !t.checked);
-      refreshCrystalViews();
+    // v20 — 장비 서브 탭(현재 장착 | 장비 프리셋 | 어빌리티) + 프리셋 역할 필터/수동 지정
+    document.querySelectorAll("#eqSubTabs .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        equipTab = pill.getAttribute("data-eqtab") || "current";
+        renderEquips();
+      });
     });
-    document.addEventListener("click", function (ev) {
-      var t = ev.target instanceof Element ? ev.target : null;
-      if (!t) return;
-      var inc = t.closest("[data-boss-include]");
-      if (inc) { setBossExcluded(inc.getAttribute("data-boss-include"), false); refreshCrystalViews(); return; }
-      if (t.closest("[data-boss-restore-all]")) { restoreAllBosses(); refreshCrystalViews(); }
+    document.querySelectorAll("#equipPresetRoleFilters .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        equipPresetRoleFilter = pill.getAttribute("data-eqrole") || "all";
+        renderPresetViews();
+      });
+    });
+    document.querySelectorAll("#abilityRoleFilters .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        abilityRoleFilter = pill.getAttribute("data-abilrole") || "all";
+        renderPresetViews();
+      });
+    });
+    document.addEventListener("change", function (ev) {
+      var sel = ev.target instanceof Element ? ev.target.closest("select.role-select") : null;
+      if (!sel) return;
+      var kind = sel.getAttribute("data-role-kind") || "equip";
+      var no = sel.getAttribute("data-role-preset") || "1";
+      if (sel.value === "auto") delete presetData.roles[kind + ":" + no];
+      else presetData.roles[kind + ":" + no] = sel.value;
+      savePresetStorage();
+      renderPresetViews();
     });
   }
 
@@ -5812,6 +6479,7 @@ noscript .wrap { padding-top: 40px; }
    * ------------------------------------------------------------------ */
   function init() {
     var stored = readStorage();
+    readPresetStorage();
     var storedSource = "user";
     try { storedSource = localStorage.getItem(SOURCE_KEY) || "user"; } catch (e) { storedSource = "user"; }
     hasStoredCharacter = hasCharacterData(stored);
