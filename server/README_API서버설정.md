@@ -27,7 +27,6 @@ Worker는 Nexon Open API v1의 아래 엔드포인트를 차례로 호출해 결
 | 2 | `GET /maplestory/v1/character/basic?ocid=<ocid>` | 이름·서버·직업·길드·레벨·경험치% |
 | 3 | `GET /maplestory/v1/character/stat?ocid=<ocid>` | 최종 스탯(전투력·스탯공격력·보공·방무·크확·스타포스·아케인포스·어센틱포스) |
 | 4 | `GET /maplestory/v1/character/item-equipment?ocid=<ocid>` | 장착 장비(이름·부위·스타포스·잠재/에디잠재 등급·옵션) |
-| 5 | `GET /maplestory/v1/character/hexamatrix?ocid=<ocid>` | 6차(HEXA) 코어 목록(코어명·레벨·종류) — Worker v2.2 |
 
 - 호출 주소: `https://open.api.nexon.com`
 - 인증 헤더: `x-nxopen-api-key: env.NEXON_API_KEY` — **키는 Worker 서버 안에서만 사용되고 응답에 포함되지 않습니다.**
@@ -43,8 +42,7 @@ Worker는 Nexon Open API v1의 아래 엔드포인트를 차례로 호출해 결
   "dataDate": "2026-12-25T00:00+09:00",
   "character": { "name": "...", "server": "...", "job": "...", "guild": "...", "level": 275, "expPct": 42.1, "updatedDate": "2026-12-26", "updatedTime": "16:20" },
   "stats": [ { "key": "combatPower", "label": "전투력", "value": "58,200,000", "delta": "", "sub": "NEXON Open API" } ],
-  "equips": [ { "name": "...", "slot": "무기", "star": 17, "pot": "L", "potText": "...", "adi": "U", "adiText": "..." } ],
-  "hexaCores": [ { "name": "솔 야누스", "level": 12, "type": "공용 코어", "linkedSkills": [] } ]
+  "equips": [ { "name": "...", "slot": "무기", "star": 17, "pot": "L", "potText": "...", "adi": "U", "adiText": "..." } ]
 }
 ```
 
@@ -155,8 +153,8 @@ ALLOWED_ORIGIN = "https://<내-깃허브-아이디>.github.io,capacitor://localh
 
 Cloudflare를 쓰지 않아도 됩니다. 필요한 것은 아래 두 가지뿐이에요.
 
-1. `GET /api/character?name=<닉네임>` 요청을 받아, 서버 환경 변수에 둔 키로 위 5개 Nexon 엔드포인트를 호출
-2. 위 1장의 응답 모양(`character`, `stats`, `equips`, `hexaCores`)과 CORS 헤더(`Access-Control-Allow-Origin`, `OPTIONS` 처리)를 맞춰 반환
+1. `GET /api/character?name=<닉네임>` 요청을 받아, 서버 환경 변수에 둔 키로 위 4개 Nexon 엔드포인트를 호출
+2. 위 1장의 응답 모양(`character`, `stats`, `equips`)과 CORS 헤더(`Access-Control-Allow-Origin`, `OPTIONS` 처리)를 맞춰 반환
 
 Vercel Serverless Functions, Netlify Functions, Supabase Edge Functions, 작은 Node/Express 서버 등 어디든 같은 로직을 옮겨 쓸 수 있습니다.
 

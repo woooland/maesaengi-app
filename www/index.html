@@ -1497,92 +1497,6 @@ noscript .wrap { padding-top: 40px; }
 .stat-num.lib-not { color: #c9cee8; }
 .stat-num.lib-pending { color: var(--muted); font-size: 16px; }
 
-/* ================================================================
-   6차 코어 (HEXA) + 솔 에르다·조각 계산기
-   ================================================================ */
-.tabs { grid-template-columns: repeat(4, 1fr); }
-.tab-btn { font-size: 12.5px; }
-.hexa-notice {
-  display: flex; gap: 8px; align-items: flex-start;
-  background: rgba(255,200,87,0.1); border: 1px solid rgba(255,200,87,0.45);
-  color: #ffe6a8; border-radius: 13px; padding: 10px 12px; margin-bottom: 12px;
-  font-size: 12px; line-height: 1.55;
-}
-.hexa-notice strong { color: #fff; }
-.hexa-sum-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.hexa-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.hexa-stat { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; min-width: 0; }
-.hexa-stat .hl { font-size: 11px; color: var(--muted); }
-.hexa-stat .hv { font-size: 16px; font-weight: 800; margin-top: 3px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.25; }
-.hexa-stat .hv small { font-size: 11px; font-weight: 600; color: var(--muted); }
-.hexa-stat .hs { font-size: 10.5px; color: #8f96b9; margin-top: 2px; }
-.hexa-stat.is-remain { border-color: rgba(255,200,87,0.45); background: linear-gradient(180deg, rgba(255,200,87,0.1), var(--bg-soft)); }
-.hexa-stat.is-remain .hv { color: var(--gold); }
-.hexa-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-.hexa-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-.hexa-meso { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.hexa-meso-input {
-  width: 110px; height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line);
-  background: #10111d; color: #fff; font-family: inherit; font-size: 13px; font-weight: 600;
-}
-.hexa-meso-input:focus { outline: none; border-color: var(--maple); box-shadow: 0 0 0 2px rgba(255,138,61,0.25); }
-.hexa-meso-out { font-size: 12px; color: var(--mint); font-weight: 700; line-height: 1.4; }
-.hexa-meso-out.is-muted { color: var(--muted); font-weight: 500; }
-.hexa-meso-note { margin: 5px 0 0; font-size: 10.5px; color: #8f96b9; line-height: 1.5; }
-.hexa-add-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
-.hexa-add-row select {
-  height: 36px; border-radius: 10px; border: 1px solid var(--line); background: #10111d; color: #fff;
-  font-family: inherit; font-size: 12px; font-weight: 600; padding: 0 8px; flex: 1; min-width: 130px;
-}
-.hexa-add-row .pill { min-height: 36px; }
-.hexa-core {
-  background: var(--bg-elev); border: 1px solid var(--line); border-radius: 14px;
-  padding: 12px 13px; display: flex; flex-direction: column; gap: 9px; margin-bottom: 10px; min-width: 0;
-}
-.hexa-core.is-max { border-color: rgba(255,200,87,0.55); }
-.hexa-core-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-.hexa-core-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-.hexa-core-name strong { font-size: 14px; color: #fff; word-break: break-all; }
-.hexa-del {
-  appearance: none; border: 0; background: transparent; color: var(--muted); cursor: pointer;
-  font-size: 13px; line-height: 1; padding: 5px; border-radius: 8px; flex: none;
-}
-.hexa-level-row { display: flex; align-items: center; gap: 7px; }
-.hexa-lv { font-size: 19px; font-weight: 700; color: #fff; }
-.hexa-lv-max { font-size: 12px; color: var(--muted); margin-right: auto; }
-.hexa-step-ctrl { display: flex; align-items: center; gap: 4px; }
-.hexa-step-ctrl button {
-  appearance: none; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line);
-  background: var(--bg-soft); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; line-height: 1; padding: 0;
-}
-.hexa-step-ctrl input {
-  width: 50px; height: 32px; text-align: center; border-radius: 9px; border: 1px solid var(--line);
-  background: #10111d; color: #fff; font-family: inherit; font-size: 13px; font-weight: 700; padding: 0;
-}
-.hexa-step-ctrl input:focus { outline: none; border-color: var(--maple); }
-.hexa-bar { position: relative; height: 9px; border-radius: 999px; background: #10111d; border: 1px solid var(--line); overflow: hidden; }
-.hexa-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--maple), var(--gold)); transition: width 0.25s ease; }
-.hexa-bar-fill.is-max { background: linear-gradient(90deg, var(--gold), #ffe8a3); }
-.hexa-core-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-.hexa-target-box { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
-.hexa-target-box select {
-  height: 32px; border-radius: 9px; border: 1px solid var(--line); background: #10111d; color: #fff;
-  font-family: inherit; font-size: 12px; font-weight: 600; padding: 0 6px;
-}
-.hexa-next { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
-.hexa-next strong { color: #dfe3ff; }
-.hexa-next.is-jump { color: var(--gold); }
-.hexa-next.is-jump strong { color: var(--gold); }
-.hexa-next.is-none { color: var(--mint); }
-.hexa-remain {
-  display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
-  padding-top: 7px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted);
-}
-.hexa-remain strong { color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; }
-.hexa-remain.is-done strong { color: var(--mint); }
-.hexa-empty { text-align: center; padding: 22px 10px; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--line); border-radius: 13px; line-height: 1.6; }
-.hexa-foot { margin: 8px 2px 0; font-size: 10.5px; color: #8f96b9; line-height: 1.6; }
-
 /* 보스 그룹 접기/펼치기 (긴 목록 스캔용) */
 .boss-group-toggle {
   appearance: none; display: flex; align-items: center; gap: 6px; width: 100%;
@@ -1596,6 +1510,39 @@ noscript .wrap { padding-top: 40px; }
 .boss-group-toggle .boss-group-count { margin-left: auto; }
 .boss-group-label { display: flex; align-items: center; gap: 6px; }
 .boss-group-static { display: flex; align-items: center; gap: 6px; margin: 14px 0 8px; padding: 0 4px; }
+
+/* ================================================================
+   v16 — 주간 보스 결정석 추천 · 캐릭터 요약 카드
+   ================================================================ */
+.weekly-crystal .wc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.weekly-crystal .card-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.weekly-crystal .wc-total { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.weekly-crystal .wc-total span { font-size: 12px; color: var(--muted); }
+.weekly-crystal .wc-total strong { font-size: 20px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.weekly-crystal .wc-list { display: grid; gap: 6px; }
+.weekly-crystal .wc-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.weekly-crystal .wc-rank { font-size: 13px; color: var(--muted); text-align: center; }
+.weekly-crystal .wc-name { font-size: 13px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.weekly-crystal .wc-pct { font-size: 12px; color: #dfe3ff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.weekly-crystal .wc-price { font-size: 13px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.weekly-crystal .wc-next { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.weekly-crystal .wc-next strong { color: #dfe3ff; margin-right: 6px; }
+.weekly-crystal .wc-basis { margin: 8px 0 0; font-size: 10.5px; color: #8f96b9; line-height: 1.5; }
+.boss-crystal { margin-top: 5px; font-size: 12px; color: var(--gold); }
+.boss-crystal strong { color: #ffe6a8; }
+.boss-crystal.is-none { color: #8f96b9; }
+.boss-preview-crystal { margin-top: 10px; font-size: 12.5px; color: var(--gold); }
+.boss-preview-crystal strong { color: #ffe6a8; }
+@media (max-width: 420px) {
+  .weekly-crystal .wc-row { grid-template-columns: 22px minmax(0, 1fr) auto auto; }
+  .weekly-crystal .wc-pct { display: none; }
+}
+/* 좁은 화면: 히어로 이름 줄이 버튼 3개에 눌리지 않도록 버튼 줄을 아래로 내려요 (v16) */
+@media (max-width: 520px) {
+  .hero-top { flex-wrap: wrap; }
+  .hero-side { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; flex-wrap: wrap; order: 3; }
+  .hero-side .updated-pill { text-align: left; }
+}
 </style>
 </head>
 <body>
@@ -1643,6 +1590,7 @@ noscript .wrap { padding-top: 40px; }
       </div>
       <div class="hero-side">
         <div class="hero-actions">
+          <button class="icon-btn" id="saveCardTop" type="button" aria-label="캐릭터 요약 카드 PNG로 저장">📸 카드</button>
           <button class="icon-btn" id="openSearchTop" type="button" aria-label="캐릭터 닉네임 검색 화면으로">🔍 검색</button>
           <button class="icon-btn" id="openSettingsTop" type="button" aria-label="캐릭터·스펙 설정 열기">⚙ 설정</button>
         </div>
@@ -1674,7 +1622,6 @@ noscript .wrap { padding-top: 40px; }
     <button class="tab-btn active" data-tab="overview" role="tab" type="button">성장 요약</button>
     <button class="tab-btn" data-tab="bosses" role="tab" type="button">보스 배율</button>
     <button class="tab-btn" data-tab="history" role="tab" type="button">성장 기록</button>
-    <button class="tab-btn" data-tab="hexa" role="tab" type="button">6차 코어</button>
   </nav>
 
   <!-- Overview Panel -->
@@ -1721,12 +1668,14 @@ noscript .wrap { padding-top: 40px; }
       </div>
       <div id="equipSlotsView"></div>
       <div id="equipListView" hidden><div id="equipList"></div></div>
-      <div class="eq-foot">※ 상위 %는 잠재 기댓값(현재 옵션 이상 뜰 독립시행 누계 확률) 기준이며, 슬롯·카드를 탭하면 강화·교체 가이드와 기댓값이 열려요. 👑 <strong>대표 희귀</strong> 금빛 슬롯은 이 캐릭터 장비 중 가장 희귀한 1개를 자동으로 골라 강조한 것이에요.</div>
+      <div class="eq-foot">※ 상위 %는 잠재 기댓값(현재 옵션 이상 뜰 독립시행 누계 확률) 기준이며, 슬롯·카드를 탭하면 강화·교체 가이드와 기댓값이 열려요. 👑 <strong>대표 희귀</strong> 금빛 슬롯은 교환 가능·희소 가치(칠흑·에테르넬·여명·20성+·높은 잠재)가 가장 높은 1개를 자동으로 골라 강조한 것이에요.</div>
     </div>
   </section>
 
   <!-- Bosses Panel -->
   <section class="panel" id="panel-bosses">
+    <div class="card weekly-crystal" id="weeklyCrystalCard"></div>
+
     <div class="card">
       <div class="card-head">
         <h2 class="card-title pixel">보스 배율 게이지</h2>
@@ -1773,51 +1722,6 @@ noscript .wrap { padding-top: 40px; }
       </div>
       <div id="historyList"></div>
     </div>
-  </section>
-
-  <!-- 6차 코어 (HEXA) Panel -->
-  <section class="panel" id="panel-hexa">
-    <div class="hexa-notice" id="hexaNotice" hidden></div>
-
-    <div class="card" id="hexaSummary">
-      <div class="hexa-sum-head">
-        <div>
-          <h2 class="card-title pixel">💎 HEXA 현황</h2>
-          <span class="card-note" id="hexaTargetNote"></span>
-        </div>
-        <span class="card-note" id="hexaCoreCount"></span>
-      </div>
-      <div class="hexa-stats" id="hexaStats"></div>
-      <div class="hexa-presets">
-        <span class="hexa-label">목표 전부</span>
-        <button class="pill" data-hexa-preset="10" type="button">Lv.10</button>
-        <button class="pill" data-hexa-preset="20" type="button">Lv.20</button>
-        <button class="pill" data-hexa-preset="30" type="button">Lv.30</button>
-        <button class="pill" data-hexa-preset="next" type="button">다음 구간</button>
-      </div>
-      <div class="hexa-meso">
-        <label for="hexaMesoInput" class="hexa-label">조각 1개 시세 (메소)</label>
-        <input id="hexaMesoInput" class="hexa-meso-input" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1200만" />
-        <span class="hexa-meso-out is-muted" id="hexaMesoOut"></span>
-      </div>
-      <p class="hexa-meso-note">※ 조각 시세는 자동으로 불러오지 않아요. 위에 직접 입력한 시세 기준으로만 메소를 환산해요.</p>
-      <div class="hexa-add-row">
-        <span class="hexa-label">코어 직접 추가</span>
-        <select id="hexaAddType" aria-label="추가할 코어 종류">
-          <option value="skill">스킬 코어 (오리진·어센트)</option>
-          <option value="skill3">3rd 스킬 코어</option>
-          <option value="mastery">마스터리 코어</option>
-          <option value="boost">강화 코어</option>
-          <option value="common">공용 코어 (솔 야누스·헤카테)</option>
-          <option value="jobcommon">직업군 공용 코어</option>
-        </select>
-        <button class="pill" id="hexaAddBtn" type="button">+ 코어 추가</button>
-      </div>
-    </div>
-
-    <div id="hexaGrid"></div>
-
-    <p class="hexa-foot">※ 비용표: 2026.07 OVERDRIVE(3rd 스킬 코어 할인) 기준 · 10·20·30레벨 직전 구간(9→10, 19→20, 29→30)은 비용이 크게 뛰어요. 오리진 스킬은 6차 전직 때 1레벨로 지급되어 실제 투자량이 0→1 비용만큼 적을 수 있어요.</p>
   </section>
 
   <div class="actions">
@@ -1968,8 +1872,7 @@ noscript .wrap { padding-top: 40px; }
     highlights: "gs_highlights",
     bosses: "gs_bosses",
     equips: "gs_equips",
-    history: "gs_history",
-    hexaCores: "gs_hexa_cores"
+    history: "gs_history"
   };
   var SOURCE_KEY = "gs_source";
   var API_SERVER_KEY = "gs_api_server";
@@ -1986,62 +1889,6 @@ noscript .wrap { padding-top: 40px; }
   var WORKER_RANGE_VERSION = "2.1";
   var POT_ORDER = { L: 5, U: 4, E: 3, R: 2, N: 1 };
 
-  /* ------------------------------------------------------------------ *
-   *  6차 코어 (HEXA) 비용표 — 2026.07 OVERDRIVE (3rd 스킬 코어 할인) 기준
-   *  각 배열[n-1] = Lv.(n-1) → Lv.n 강화 비용 [솔 에르다, 솔 에르다 조각]
-   * ------------------------------------------------------------------ */
-  var HEXA_COST = {
-    skill: [[5,100],[1,30],[1,35],[1,40],[2,45],[2,50],[2,55],[3,60],[3,65],[10,200],[3,80],[3,90],[4,100],[4,110],[4,120],[4,130],[4,140],[4,150],[5,160],[15,350],[5,170],[5,180],[5,190],[5,200],[5,210],[6,220],[6,230],[6,240],[7,250],[20,500]],
-    skill3: [[7,140],[1,21],[1,26],[1,30],[1,34],[2,38],[2,43],[2,47],[2,51],[8,142],[2,62],[2,69],[3,77],[3,83],[3,91],[3,98],[3,105],[3,112],[3,120],[12,252],[4,128],[4,136],[4,145],[4,152],[4,161],[4,168],[5,177],[5,184],[5,193],[14,357]],
-    mastery: [[3,50],[1,15],[1,18],[1,20],[1,23],[1,25],[1,28],[2,30],[2,33],[5,100],[2,40],[2,45],[2,50],[2,55],[2,60],[2,65],[2,70],[2,75],[3,80],[8,175],[3,85],[3,90],[3,95],[3,100],[3,105],[3,110],[3,115],[3,120],[4,125],[10,250]],
-    boost: [[4,75],[1,23],[1,27],[1,30],[2,34],[2,38],[2,42],[3,45],[3,49],[8,150],[3,60],[3,68],[3,75],[3,83],[3,90],[3,98],[3,105],[3,113],[4,120],[12,263],[4,128],[4,135],[4,143],[4,150],[4,158],[5,165],[5,173],[5,180],[6,188],[15,375]],
-    common: [[7,125],[2,38],[2,44],[2,50],[3,57],[3,63],[3,69],[5,75],[5,82],[14,300],[5,110],[5,124],[6,138],[6,152],[6,165],[6,179],[6,193],[6,207],[7,220],[17,525],[7,234],[7,248],[7,262],[7,275],[7,289],[9,303],[9,317],[9,330],[10,344],[20,750]],
-    jobcommon: [[4,90],[1,25],[1,30],[1,35],[2,40],[2,45],[2,50],[3,55],[3,60],[9,180],[3,73],[3,81],[3,90],[3,98],[4,107],[4,115],[4,124],[4,132],[4,141],[14,315],[4,151],[5,160],[5,170],[5,179],[5,189],[5,198],[5,208],[5,217],[6,227],[18,450]]
-  };
-  var HEXA_TYPE_LABEL = { skill: "스킬", skill3: "3rd 스킬", mastery: "마스터리", boost: "강화", common: "공용", jobcommon: "직업군 공용" };
-  var HEXA_TYPE_TONE = { skill: "tag-maple", skill3: "tag-gold", mastery: "tag-mint", boost: "tag-sky", common: "tag-gold", jobcommon: "tag-sky" };
-  var HEXA_TYPE_NAME = { skill: "스킬 코어", skill3: "3rd 스킬 코어", mastery: "마스터리 코어", boost: "강화 코어", common: "공용 코어", jobcommon: "직업군 공용 코어" };
-  var HEXA_TYPE_ORDER = ["skill", "skill3", "mastery", "boost", "common", "jobcommon"];
-  var HEXA_JUMP_LEVELS = { 10: 1, 20: 1, 30: 1 };
-  var HEXA_MESO_KEY = "gs_hexa_meso";
-  var hexaMesoRaw = "";
-  try { hexaMesoRaw = String(localStorage.getItem(HEXA_MESO_KEY) || ""); } catch (e) { hexaMesoRaw = ""; }
-  var hexaLiveSupported = null; // null=미확인 · true=Worker v2.2+ 반환 · false=구버전 Worker
-
-  function hexaCostType(type, name) {
-    var t = String(type || "").trim();
-    var n = String(name || "").trim();
-    if (/3rd/i.test(t) || /3rd\s*스킬/i.test(n)) return "skill3";
-    if (t.indexOf("직업군") >= 0) return "jobcommon";
-    if (t.indexOf("마스터리") >= 0) return "mastery";
-    if (t.indexOf("강화") >= 0) return "boost";
-    if (t.indexOf("공용") >= 0) return "common";
-    if (t.indexOf("스킬") >= 0) return "skill";
-    if (/솔\s*(야누스|헤카테)/.test(n)) return "common";
-    return "skill";
-  }
-
-  function hexaNextTier(lv) {
-    lv = clamp(Math.round(toNum(lv, 0)), 0, 30);
-    if (lv >= 30) return 30;
-    if (lv < 10) return 10;
-    if (lv < 20) return 20;
-    return 30;
-  }
-
-  function hexaCumCost(costType, lv) {
-    var arr = HEXA_COST[costType] || HEXA_COST.skill;
-    var e = 0, f = 0;
-    lv = clamp(Math.round(toNum(lv, 0)), 0, 30);
-    for (var i = 0; i < lv; i++) { e += arr[i][0]; f += arr[i][1]; }
-    return [e, f];
-  }
-
-  function hexaRangeCost(costType, from, to) {
-    var a = hexaCumCost(costType, from);
-    var b = hexaCumCost(costType, to);
-    return [Math.max(0, b[0] - a[0]), Math.max(0, b[1] - a[1])];
-  }
   /* 100% 솔플 클리어 기준 전투력 벤치마크 (참고용 추정치 — 환산/포스·컨트롤 미반영) */
   var BOSS_CP_BENCHMARKS = [
     { name: "카오스 핑크빈", img: "bosses/slime.png", cp: 2000000 },
@@ -2477,27 +2324,6 @@ noscript .wrap { padding-top: 40px; }
     }).slice(0, 30);
   }
 
-  function normHexaCores(arr) {
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (c) { return c && typeof c === "object"; }).map(function (c) {
-      var level = clamp(Math.round(toNum(c.level, 0)), 0, 30);
-      var defTarget = hexaNextTier(level);
-      var target = (c.target === undefined || c.target === null || c.target === "")
-        ? defTarget
-        : clamp(Math.round(toNum(c.target, defTarget)), 1, 30);
-      var linked = Array.isArray(c.linkedSkills)
-        ? c.linkedSkills.map(function (s) { return toStr(s, ""); }).filter(Boolean)
-        : [];
-      return {
-        name: toStr(c.name, "6차 코어").slice(0, 60),
-        level: level,
-        type: toStr(c.type, ""),
-        linkedSkills: linked,
-        target: target
-      };
-    });
-  }
-
   function normHistory(arr) {
     if (!Array.isArray(arr)) return [];
     var rows = arr.filter(function (h) {
@@ -2644,6 +2470,72 @@ noscript .wrap { padding-top: 40px; }
       recent7d: recent(7),
       recent30d: recent(30)
     };
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  v16 — 전날 대비 성장 보정 (경험치 %p · 전투력 · 레벨업 예상)
+   *  실시간 캐릭터 응답은 어제 기록을 모르기 때문에, 성장 기록(growth-history)의
+   *  직전 시점과 오늘 값을 이어받아 계산합니다. 기록이 실제로 없을 때만 '-'/안내로 둬요.
+   * ------------------------------------------------------------------ */
+  function fmtExpPct2(v) { return Number(v).toFixed(2).replace(/\.?0+$/, "") + "%"; }
+
+  function growthDayOverDay() {
+    var gh = growthHistory;
+    if (!gh || !Array.isArray(gh.points) || gh.points.length < 2) return null;
+    var pts = gh.points;
+    var curDate = (DATA && DATA.character && DATA.character.updatedDate) || pts[pts.length - 1].date;
+    var cur = null, i;
+    for (i = pts.length - 1; i >= 0; i--) { if (pts[i].date === curDate) { cur = pts[i]; break; } }
+    if (!cur) cur = pts[pts.length - 1];
+    var prev = null;
+    for (i = 0; i < pts.length; i++) {
+      if (pts[i].date < cur.date && (!prev || pts[i].date > prev.date)) prev = pts[i];
+    }
+    if (!prev) return null;
+    var days = Math.max(1, diffDaysYMD(cur.date, prev.date));
+    var levelDiff = Math.max(0, (cur.level || 0) - (prev.level || 0));
+    var expDelta;
+    if (levelDiff === 0) expDelta = cur.expPct - prev.expPct;
+    else expDelta = (100 - prev.expPct) + cur.expPct + (levelDiff - 1) * 100;
+    expDelta = Math.round(expDelta * 1000) / 1000;
+    var cpDelta = (cur.combatPower && prev.combatPower) ? (cur.combatPower - prev.combatPower) : null;
+    var rate = expDelta / days;
+    var remain = 100 - cur.expPct;
+    var daysToLevel = null;
+    if (remain <= 0) daysToLevel = 0;
+    else if (rate > 0) daysToLevel = Math.max(1, Math.ceil(remain / rate));
+    return { cur: cur, prev: prev, days: days, levelDiff: levelDiff, expDeltaPctp: expDelta, cpDelta: cpDelta, ratePerDay: rate, daysToLevel: daysToLevel };
+  }
+
+  function heroExpInfo() {
+    var c = DATA.character;
+    var dod = growthDayOverDay();
+    var hasDelta = typeof c.expDeltaPctp === "number" && !isNaN(c.expDeltaPctp) && c.expDeltaPctp !== 0;
+    var delta = hasDelta ? c.expDeltaPctp : (dod ? clamp(dod.expDeltaPctp, -100, 100) : 0);
+    var deltaKnown = hasDelta || !!dod;
+    var gain = String(c.expTodayGain || "").trim();
+    var gainKnown = !!gain && gain !== "-" && gain !== "−" && gain !== "–";
+    if (!gainKnown && dod) {
+      var expPair = dod.levelDiff > 0
+        ? "Lv." + dod.prev.level + " " + fmtExpPct2(dod.prev.expPct) + " → Lv." + dod.cur.level + " " + fmtExpPct2(dod.cur.expPct)
+        : fmtExpPct2(dod.prev.expPct) + " → " + fmtExpPct2(dod.cur.expPct);
+      gain = (dod.expDeltaPctp >= 0 ? "+" : "") + dod.expDeltaPctp.toFixed(3) + "%p (" + expPair + ")";
+      gainKnown = true;
+    }
+    var eta = String(c.levelUpEta || "").trim();
+    var etaKnown = !!eta && !/정보 없음/.test(eta) && !/^-+$/.test(eta);
+    if (!etaKnown && dod && dod.daysToLevel !== null) {
+      eta = "레벨업 예상: " + (dod.daysToLevel <= 0 ? "오늘 D-0!" : "D-" + dod.daysToLevel) + " (하루 +" + dod.ratePerDay.toFixed(1) + "%p 기준)";
+    } else if (!etaKnown) {
+      eta = "레벨업 예상 정보 없음";
+    }
+    return { deltaPctp: delta, deltaKnown: deltaKnown, gainText: gainKnown ? gain : "-", etaText: eta, dod: dod };
+  }
+
+  function statCpDeltaFallback() {
+    var dod = growthDayOverDay();
+    if (!dod || dod.cpDelta === null || dod.cpDelta === undefined) return "";
+    return (dod.cpDelta >= 0 ? "▲ +" : "▼ -") + fmtMan(Math.abs(dod.cpDelta)) + " (전일 대비)";
   }
 
   function loadStoredGrowth() {
@@ -2949,8 +2841,8 @@ noscript .wrap { padding-top: 40px; }
     maybeFetchRange();
   }
 
-  var RECOGNIZED_KEYS = ["character", "stats", "highlights", "bosses", "equips", "history", "hexaCores",
-    KEYS.character, KEYS.stats, KEYS.highlights, KEYS.bosses, KEYS.equips, KEYS.history, KEYS.hexaCores];
+  var RECOGNIZED_KEYS = ["character", "stats", "highlights", "bosses", "equips", "history",
+    KEYS.character, KEYS.stats, KEYS.highlights, KEYS.bosses, KEYS.equips, KEYS.history];
 
   function normalizeInput(input, requireRecognized) {
     var src = input;
@@ -2969,8 +2861,7 @@ noscript .wrap { padding-top: 40px; }
       highlights: normHighlights(pick("highlights", KEYS.highlights)),
       bosses: normBosses(pick("bosses", KEYS.bosses)),
       equips: normEquips(pick("equips", KEYS.equips)),
-      history: normHistory(pick("history", KEYS.history)),
-      hexaCores: normHexaCores(pick("hexaCores", KEYS.hexaCores))
+      history: normHistory(pick("history", KEYS.history))
     };
   }
 
@@ -3127,19 +3018,6 @@ noscript .wrap { padding-top: 40px; }
         { date: d0, lv: "Lv.275", exp: 42.15, bossCp: 5820, scouter: 36410, dps: 1640 },
         { date: d1, lv: "Lv.275", exp: 33.73, bossCp: 5180, scouter: 34590, dps: 1450 },
         { date: d2, lv: "Lv.275", exp: 21.05, bossCp: 4950, scouter: 33800, dps: 1380 }
-      ],
-      hexaCores: [
-        { name: "오리진 스킬", level: 17, type: "스킬 코어", target: 20 },
-        { name: "어센트 스킬", level: 12, type: "스킬 코어", target: 20 },
-        { name: "3rd 스킬 코어", level: 9, type: "3rd 스킬 코어", target: 10 },
-        { name: "레이징 블로우", level: 14, type: "마스터리 코어", target: 20 },
-        { name: "콤보 어택", level: 11, type: "마스터리 코어", target: 20 },
-        { name: "브랜디쉬", level: 8, type: "마스터리 코어", target: 10 },
-        { name: "소드 아츠", level: 16, type: "강화 코어", target: 20 },
-        { name: "인사이징", level: 9, type: "강화 코어", target: 10 },
-        { name: "솔 야누스", level: 11, type: "공용 코어", target: 20 },
-        { name: "솔 헤카테", level: 7, type: "공용 코어", target: 10 },
-        { name: "블리츠 실드 VI", level: 4, type: "직업군 공용 코어", target: 10 }
       ]
     };
   }
@@ -3151,8 +3029,7 @@ noscript .wrap { padding-top: 40px; }
       highlights: [],
       bosses: { active: [], graduated: [], next: [] },
       equips: [],
-      history: [],
-      hexaCores: []
+      history: []
     };
   }
 
@@ -3254,9 +3131,10 @@ noscript .wrap { padding-top: 40px; }
     el("charMeta").textContent = c.server + " · " + c.job + " · 길드 " + c.guild;
     el("updatedAt").innerHTML = esc(c.updatedDate.replace(/-/g, ".")) + "<br/>" + esc(c.updatedTime) + " 기준";
     el("expPct").textContent = c.expPct.toFixed(3) + "%";
-    el("expDelta").textContent = (c.expDeltaPctp >= 0 ? "▲ +" : "▼ ") + c.expDeltaPctp.toFixed(3) + "%p";
-    el("expToday").textContent = "오늘 획득 " + c.expTodayGain;
-    el("lvEta").textContent = c.levelUpEta;
+    var ei = heroExpInfo();
+    el("expDelta").textContent = ei.deltaKnown ? ((ei.deltaPctp >= 0 ? "▲ +" : "▼ ") + ei.deltaPctp.toFixed(3) + "%p") : "기준일";
+    el("expToday").textContent = "오늘 획득 " + ei.gainText;
+    el("lvEta").textContent = ei.etaText;
     el("footNote").textContent = c.footNote;
     var fill = el("expFill");
     fill.style.width = "0%";
@@ -3714,6 +3592,7 @@ noscript .wrap { padding-top: 40px; }
     var li = mobileLibInfo(DATA.character.liberationClear);
     var cpValue = cp && cp.value && cp.value !== "-" ? cp.value : "-";
     var cpDelta = cp && cp.delta ? cp.delta : "";
+    if (!cpDelta) cpDelta = statCpDeltaFallback();
     var cpSub = cp && cp.sub ? cp.sub : (cp ? "" : "전투력 정보 없음");
     if (cp && cp.key === "combatPower") cpSub = cp.sub === "NEXON Open API" ? "실시간 조회 값" : cp.sub;
     var daysVal = ci.createdAt ? "D+" + (ci.days === null ? 0 : ci.days) + "일" : "-";
@@ -3803,34 +3682,56 @@ noscript .wrap { padding-top: 40px; }
     { key: "PENDANT", re: /펜던트|목걸이|네클리스/ },
     { key: "RING", re: /반지|링/ }
   ];
-  var RARE_KEYWORDS_S = ["제네시스", "데스티니", "미트라", "창세", "루즈 컨트롤드", "마력이 깃든 안대", "거대한 공포", "고통의 근원", "커맨더 포스", "몽환의 벨트", "저주받은", "마도서", "컴플리트 언더컨트롤", "익셉셔널", "에테르넬"];
-  var RARE_KEYWORDS_A = ["아케인셰이드", "여명의", "리스트레인트", "컨티뉴어스", "웨폰퍼프", "리밋", "칠흑", "도전자"];
+  /* ------------------------------------------------------------------ *
+   *  대표 희귀 장비 선정 (v16) — 이벤트·교불 지급템보다 '교환 가능하고 실제
+   *  희소 가치가 높은' 장비를 우선합니다.
+   *    - 칠흑의 보스 / 에테르넬 / 제네시스·데스티니 / 여명의 보스 / 아케인셰이드
+   *    - 20성 이상 고스타포스, 레전드리·유니크 잠재
+   *    - 교환 가능 장비 가점, 이벤트·시즌 지급(도전자·챌린저스·테네브리스 원정대 등)은 큰 감점
+   * ------------------------------------------------------------------ */
+  var RARE_TIER = [
+    { re: /칠흑|미트라|루즈 컨트롤드|마력이 깃든 안대|거대한 공포|고통의 근원|커맨더 포스|몽환의 벨트|저주받은|마도서|컴플리트 언더컨트롤/, label: "칠흑의 보스", score: 100 },
+    { re: /에테르넬/, label: "에테르넬", score: 90 },
+    { re: /제네시스|데스티니|창세/, label: "제네시스 무기", score: 75 },
+    { re: /여명의|트와일라이트 마크|에스텔라 이어링|데이브레이크 펜던트/, label: "여명의 보스", score: 55 },
+    { re: /아케인셰이드/, label: "아케인셰이드", score: 45 }
+  ];
+  var EQUIP_EVENT_NAME_RE = /도전자|챌린저스|테네브리스\s*원정대|리스트레인트|컨티뉴어스|글로리온|이터널\s*플레임/;
+  var EQUIP_BOUND_RE = /교불|귀속|엠블렘|파워소스|기계\s*심장|하트|훈장|뱃지|포켓/;
+
+  function equipRarityInfo(e) {
+    var name = String(e.name || "");
+    var slot = String(e.slot || "");
+    var part = String(e.part || "");
+    var txt = name + " " + slot;
+    var tier = null;
+    for (var i = 0; i < RARE_TIER.length; i++) { if (RARE_TIER[i].re.test(txt)) { tier = RARE_TIER[i]; break; } }
+    var isEvent = EQUIP_EVENT_NAME_RE.test(name);
+    var isBound = EQUIP_BOUND_RE.test(slot + " " + part);
+    return { tier: tier, isEvent: isEvent, isBound: isBound, tradeable: !isEvent && !isBound };
+  }
 
   function scoreEquip(e) {
     if (!e) return 0;
-    var score = 0;
-    var name = String(e.name || "");
-    RARE_KEYWORDS_S.forEach(function (k) { if (name.indexOf(k) >= 0) score += 60; });
-    RARE_KEYWORDS_A.forEach(function (k) { if (name.indexOf(k) >= 0) score += 30; });
-    var potScore = { L: 18, U: 10, E: 4, R: 0, N: 0 };
-    var adiScore = { L: 20, U: 12, E: 5, R: 0, N: 0 };
-    score += potScore[e.pot] || 0;
-    score += adiScore[e.adi] || 0;
-    var potText = String(e.potText || "") + " " + String(e.adiText || "");
-    if (/보공/.test(potText)) score += 6;
-    if (/공격력\s*%|공\s*\d+(?:\.\d+)?\s*%/.test(potText)) score += 4;
-    if (/마력\s*%|마력\s*\d+(?:\.\d+)?\s*%/.test(potText)) score += 4;
-    if (/크리티컬\s*데미지|크뎀/.test(potText)) score += 4;
-    if (/쿨타임\s*감소|쿨감/.test(potText)) score += 4;
-    if (/방무/.test(potText)) score += 3;
+    var info = equipRarityInfo(e);
+    var s = 0;
+    if (info.tier) s += info.tier.score;
+    s += ({ L: 24, U: 14, E: 6, R: 2, N: 0 })[e.pot] || 0;
+    s += ({ L: 26, U: 16, E: 7, R: 2, N: 0 })[e.adi] || 0;
     var star = Number(e.star) || 0;
-    score += star * 1.5;
-    if (star >= 22) score += 15;
-    else if (star >= 18) score += 8;
-    var text = [e.valueNote, e.badge, e.advice].join(" ");
-    var m = text.match(/(\d+(?:\.\d+)?)\s*억/);
-    if (m) score += Math.min(40, parseFloat(m[1]) * 0.8);
-    return score;
+    if (star >= 22) s += 45; else if (star === 21) s += 38; else if (star === 20) s += 30;
+    else if (star === 19) s += 22; else if (star === 18) s += 15; else if (star === 17) s += 8;
+    else if (star >= 15) s += 3; else s += star * 0.4;
+    var opt = String(e.potText || "") + " " + String(e.adiText || "");
+    if (/보스 몬스터 데미지|보공/.test(opt)) s += 8;
+    if (/공격력\s*\+?\s*\d+(?:\.\d+)?\s*%|공\s*\d+(?:\.\d+)?\s*%/.test(opt)) s += 4;
+    if (/크리티컬\s*데미지|크뎀/.test(opt)) s += 4;
+    if (/쿨타임\s*감소|쿨감/.test(opt)) s += 4;
+    if (/방어율\s*무시|방무/.test(opt)) s += 3;
+    if (info.tradeable) s += 20;
+    if (info.isEvent) s *= 0.45;
+    else if (!info.tradeable) s *= 0.9; // 엠블렘·하트처럼 상시 귀속인 부위는 약한 감점만
+    return Math.round(s * 10) / 10;
   }
 
   function pickRarestEquip(equips) {
@@ -4171,6 +4072,144 @@ noscript .wrap { padding-top: 40px; }
     return out;
   }
 
+  /* ------------------------------------------------------------------ *
+   *  주간 보스 결정석 (v16)
+   *  가격: KMS 1인 격파 기준 · 2026.10.22 패치(1.2.420) 조정가 그대로 · 2026.12.26 교차 확인
+   *  출처: 넥슨 업데이트 공지 정리글(겜지식 g-knowledge.com, PD호토 pdhoto.tistory.com),
+   *        메이플 스캐너(maplescanner.com/boss/crystal) · 12.17 패치(1.2.422)는 가격 변동 없음
+   *  주간 보스는 캐릭터당 주 12마리까지 결정석을 주므로, 솔플 가능한 보스 중 비싼 상위 12종을 추천합니다.
+   * ------------------------------------------------------------------ */
+  var CRYSTAL_BASIS = "2026.10.22 조정가 기준 · 2026.12.26 확인 · KMS 1인 격파";
+  var CRYSTAL_PRICE = {
+    "카오스 자쿰": 4040000,
+    "하드 매그너스": 4280000,
+    "카오스 벨룸": 4640000,
+    "카오스 파풀라투스": 6550000,
+    "노멀 가디언 엔젤 슬라임": 12700000,
+    "이지 루시드": 14900000,
+    "이지 윌": 16100000,
+    "노멀 루시드": 17800000,
+    "노멀 윌": 20500000,
+    "노멀 더스크": 22000000,
+    "노멀 듄켈": 23700000,
+    "하드 데미안": 46400000,
+    "하드 스우": 48900000,
+    "하드 루시드": 59700000,
+    "카오스 더스크": 66300000,
+    "노멀 진 힐라": 67600000,
+    "카오스 가디언 엔젤 슬라임": 71300000,
+    "하드 윌": 73200000,
+    "하드 듄켈": 89600000,
+    "하드 진 힐라": 100000000,
+    "노멀 세렌": 167000000,
+    "이지 칼로스": 238000000,
+    "이지 대적자": 261000000,
+    "하드 세렌": 302000000,
+    "이지 카링": 320000000,
+    "노멀 칼로스": 479000000,
+    "노멀 대적자": 532000000,
+    "익스트림 스우": 545000000,
+    "노멀 카링": 593000000,
+    "노멀 림보": 995000000,
+    "카오스 칼로스": 1230000000,
+    "하드 대적자": 1390000000,
+    "하드 카링": 1560000000,
+    "익스트림 세렌": 1840000000,
+    "하드 림보": 2385000000
+  };
+  /* 주간 결정석이 없는 보스 (주간 12마리 계산에서 제외) */
+  var CRYSTAL_NONE = {
+    "카오스 핑크빈": "일간 보스 · 주간 12마리 제외",
+    "카오스 시그너스": "주간 결정석 없음",
+    "노멀 힐데": "결정석 없음 · 주간 12마리 제외",
+    "하드 검은 마법사": "월간 보스 · 주간 12마리 제외"
+  };
+
+  function fmtMesoShort(n) {
+    n = Math.round(Number(n) || 0);
+    var eok = Math.floor(n / 100000000);
+    var man = Math.round((n - eok * 100000000) / 10000);
+    if (man >= 10000) { eok += Math.floor(man / 10000); man = man % 10000; }
+    var out = "";
+    if (eok > 0) out += grpNum(eok) + "억";
+    if (man > 0) out += (out ? " " : "") + grpNum(man) + "만";
+    return out || "0";
+  }
+
+  function crystalTierLabel(pct) {
+    if (pct >= 350) return { label: "졸업", tone: "tag-mint" };
+    if (pct > 200) return { label: "여유컷", tone: "tag-gold" };
+    if (pct >= 141) return { label: "솔플 가능", tone: "tag-maple" };
+    if (pct >= 95) return { label: "솔플 최소컷", tone: "tag-sky" };
+    return { label: "도전 준비", tone: "tag-sky" };
+  }
+
+  /* 내 전투력 기준: 솔플 가능(배율 95% 이상) 주간 보스 중 결정석이 비싼 상위 12종 + 합계 */
+  function weeklyCrystalPlan(combatPower) {
+    var cp = Number(combatPower);
+    var out = { picks: [], next: [], soloCount: 0, total: 0, basis: CRYSTAL_BASIS };
+    if (!isFinite(cp) || cp <= 0) return out;
+    var all = [];
+    BOSS_CP_BENCHMARKS.forEach(function (b) {
+      var price = CRYSTAL_PRICE[b.name];
+      if (!price) return;
+      var pct = clamp(Math.round((cp / b.cp) * 1000) / 10, 0, 999);
+      all.push({ name: b.name, price: price, pct: pct });
+    });
+    var solo = all.filter(function (x) { return x.pct >= 95; }).sort(function (a, b) { return b.price - a.price; });
+    out.soloCount = solo.length;
+    out.picks = solo.slice(0, 12);
+    out.picks.forEach(function (x) { out.total += x.price; });
+    if (out.picks.length < 12) {
+      out.next = all.filter(function (x) { return x.pct < 95; }).sort(function (a, b) { return b.pct - a.pct; }).slice(0, 12 - out.picks.length);
+    }
+    return out;
+  }
+
+  function currentCombatPower() {
+    var cp = (DATA && DATA.stats) ? parseCombatPowerNumber(DATA.stats) : null;
+    if (!cp) return null;
+    if (cp < 1000000) cp = cp * 10000; // '만' 단위로 저장된 값 보정
+    return cp;
+  }
+
+  function weeklyCrystalHtml() {
+    var plan = weeklyCrystalPlan(currentCombatPower());
+    var head = '<div class="wc-head"><div><h3 class="card-title pixel">💎 주간 보스 결정석 추천</h3>' +
+      '<p class="card-sub">내 전투력 기준 솔플 가능한 주간 보스 중 결정석이 비싼 순 · 주간 보스는 캐릭터당 주 12마리까지</p></div>';
+    if (!plan.picks.length) {
+      return head + '</div><div class="empty-note small">솔플 가능한 주간 보스가 아직 없어요. 실시간 캐릭터를 불러오면 결정석 수익을 계산해 줄게요.</div>';
+    }
+    var rows = plan.picks.map(function (x, i) {
+      var tier = crystalTierLabel(x.pct);
+      var pctText = x.pct >= 999 ? "999%+" : x.pct.toFixed(1) + "%";
+      return '<div class="wc-row">' +
+        '<span class="wc-rank pixel">' + (i + 1) + '</span>' +
+        '<span class="wc-name">' + esc(x.name) + '</span>' +
+        '<span class="tag ' + tier.tone + ' wc-tier">' + tier.label + '</span>' +
+        '<span class="wc-pct">' + pctText + '</span>' +
+        '<span class="wc-price">' + esc(fmtMesoShort(x.price)) + '</span>' +
+        '</div>';
+    }).join("");
+    var nextHtml = "";
+    if (plan.next.length) {
+      nextHtml = '<div class="wc-next"><strong>다음 도전 후보</strong>' + plan.next.map(function (x) {
+        return esc(x.name) + " " + x.pct.toFixed(1) + "%(" + esc(fmtMesoShort(x.price)) + ")";
+      }).join(" · ") + '</div>';
+    }
+    return head +
+      '<div class="wc-total"><span>추천 ' + plan.picks.length + '마리' + (plan.soloCount < 12 ? ' · 솔플 가능 ' + plan.soloCount + '종 전부' : '') + ' · 주간 결정석 합계</span>' +
+      '<strong>' + esc(fmtMesoShort(plan.total)) + ' 메소</strong></div></div>' +
+      '<div class="wc-list">' + rows + '</div>' + nextHtml +
+      '<p class="wc-basis">결정석 가격: ' + esc(plan.basis) + ' · 파티로 잡으면 인원수로 나눈 몫만 받아요.</p>';
+  }
+
+  function renderWeeklyCrystal() {
+    var box = el("weeklyCrystalCard");
+    if (!box) return;
+    box.innerHTML = weeklyCrystalHtml();
+  }
+
   function hasEstimatedBosses() {
     var all = [].concat(DATA.bosses.active || [], DATA.bosses.graduated || [], DATA.bosses.next || []);
     return all.some(function (b) { return b.estimated; });
@@ -4196,6 +4235,10 @@ noscript .wrap { padding-top: 40px; }
       ? "100% 기준 전투력 " + esc(fmtMan(b.cpNeed || 0)) + " → 추정 배율 " + pctText
       : "어제 " + b.prev.toFixed(1) + "% → 오늘 " + pctText + " (" + sign + diff + "%p)";
     var noteLine = (!isEst && b.note) ? '<span class="boss-sub-note">' + esc(b.note) + "</span>" : "";
+    var crystal = CRYSTAL_PRICE[b.name];
+    var crystalHtml = crystal
+      ? '<div class="boss-crystal"><span aria-hidden="true">💎</span> 주간 결정석 <strong>' + esc(fmtMesoShort(crystal)) + '</strong> 메소</div>'
+      : (CRYSTAL_NONE[b.name] ? '<div class="boss-crystal is-none"><span aria-hidden="true">💎</span> ' + esc(CRYSTAL_NONE[b.name]) + "</div>" : "");
     var aria = b.name + " 배율 " + pctText + " · " + tier.label;
     return '<article class="boss-card" aria-label="' + esc(aria) + '">' +
       '<div class="boss-top">' +
@@ -4211,6 +4254,7 @@ noscript .wrap { padding-top: 40px; }
         '<div class="boss-scale" aria-hidden="true"><span style="left:37.5%">150%</span><span style="left:87.5%">350%</span></div>' +
       "</div>" +
       '<div class="boss-sub"><span class="boss-sub-main">' + mainLine + "</span>" + noteLine + "</div>" +
+      crystalHtml +
       "</article>";
   }
 
@@ -4289,250 +4333,309 @@ noscript .wrap { padding-top: 40px; }
   }
 
   /* ------------------------------------------------------------------ *
-   *  6차 코어 (HEXA): 렌더 + 계산기
+   *  v16 — 캐릭터 요약 카드 PNG 저장 / 공유
+   *  외형 · 닉네임 · 전투력 · 생성 D+N일 · 해방 여부 · 대표 희귀 장비 1개를
+   *  Canvas 한 장으로 그려 PNG로 저장하거나 공유 시트로 띄워요.
    * ------------------------------------------------------------------ */
-  function hexaCoresList() {
-    if (!DATA) return [];
-    if (!Array.isArray(DATA.hexaCores)) DATA.hexaCores = [];
-    return DATA.hexaCores;
-  }
+  var CARD_FONT_PIXEL = '"Galmuri11", "Pretendard", sans-serif';
+  var CARD_FONT_BODY = '"Pretendard", system-ui, -apple-system, sans-serif';
 
-  function parseMesoPrice(raw) {
-    var s = String(raw || "").replace(/,/g, "").replace(/\s+/g, "").trim();
-    if (!s) return 0;
-    var mul = 1;
-    if (/억원?$/.test(s)) { mul = 100000000; s = s.replace(/억원?$/, ""); }
-    else if (/만원?$/.test(s)) { mul = 10000; s = s.replace(/만원?$/, ""); }
-    var n = parseFloat(s);
-    if (!isFinite(n) || n <= 0) return 0;
-    return Math.round(n * mul);
-  }
-
-  function fmtMeso(n) {
-    n = Math.round(toNum(n, 0));
-    if (n >= 100000000) {
-      var eok = Math.floor(n / 100000000);
-      var man = Math.round((n % 100000000) / 10000);
-      return "약 " + eok.toLocaleString() + "억" + (man > 0 ? " " + man.toLocaleString() + "만" : "") + " 메소";
-    }
-    if (n >= 10000) return "약 " + Math.round(n / 10000).toLocaleString() + "만 메소";
-    return n.toLocaleString() + " 메소";
-  }
-
-  function hexaTotals(cores) {
-    var t = { unlocked: 0, total: cores.length, levels: 0, inv: [0, 0], rem: [0, 0], targetDist: {} };
-    cores.forEach(function (c) {
-      var ct = hexaCostType(c.type, c.name);
-      if (c.level > 0) t.unlocked++;
-      t.levels += c.level;
-      var inv = hexaCumCost(ct, c.level);
-      var rem = hexaRangeCost(ct, c.level, c.target);
-      t.inv[0] += inv[0]; t.inv[1] += inv[1];
-      t.rem[0] += rem[0]; t.rem[1] += rem[1];
-      t.targetDist[c.target] = (t.targetDist[c.target] || 0) + 1;
+  function loadCardImage(src, timeoutMs) {
+    return new Promise(function (resolve) {
+      if (!src || !/^https?:\/\//i.test(src)) { resolve(null); return; }
+      var done = false;
+      var img = new Image();
+      var timer = window.setTimeout(function () { if (!done) { done = true; resolve(null); } }, timeoutMs || 6000);
+      img.crossOrigin = "anonymous";
+      img.referrerPolicy = "no-referrer";
+      img.onload = function () { if (done) return; done = true; window.clearTimeout(timer); resolve(img); };
+      img.onerror = function () { if (done) return; done = true; window.clearTimeout(timer); resolve(null); };
+      img.src = src;
     });
-    return t;
   }
 
-  function renderHexaView() {
-    if (!el("panel-hexa")) return;
-    var cores = hexaCoresList();
-    var notice = el("hexaNotice");
-    var noticeHtml = "";
-    if (source === "user" && (hexaLiveSupported === false || (hexaLiveSupported === null && !cores.length))) {
-      noticeHtml = "<span aria-hidden=\"true\">ℹ️</span><span><strong>실제 캐릭터의 6차 코어를 자동으로 불러오려면 Worker v2.2 코드를 한 번 배포해 주세요</strong> — 지금은 직접 레벨 입력으로 바로 계산할 수 있어요!</span>";
-    } else if (source === "user" && hexaLiveSupported === true && !cores.length) {
-      noticeHtml = "<span aria-hidden=\"true\">ℹ️</span><span>이 캐릭터에서 불러온 6차 코어가 없어요. 6차 전직 전이거나 코어 정보가 비어 있어요 — 아래 <strong>코어 직접 추가</strong>로 바로 계산할 수 있어요.</span>";
-    }
-    if (notice) { notice.innerHTML = noticeHtml; notice.hidden = !noticeHtml; }
-    renderHexaSummary();
-    renderHexaGrid();
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
   }
 
-  function renderHexaSummary() {
-    var cores = hexaCoresList();
-    var t = hexaTotals(cores);
-    var stats = el("hexaStats");
-    if (stats) {
-      stats.innerHTML =
-        '<div class="hexa-stat"><div class="hl">개방 코어</div><div class="hv">' + t.unlocked + ' <small>/ ' + t.total + '개</small></div><div class="hs">레벨 1 이상 기준</div></div>' +
-        '<div class="hexa-stat"><div class="hl">코어 레벨 합</div><div class="hv">' + t.levels + ' <small>/ ' + (t.total * 30) + '</small></div><div class="hs">코어당 최대 Lv.30</div></div>' +
-        '<div class="hexa-stat"><div class="hl">지금까지 투자한 재화</div><div class="hv">솔 에르다 ' + t.inv[0].toLocaleString() + ' <small>개</small></div><div class="hs">조각 ' + t.inv[1].toLocaleString() + '개</div></div>' +
-        '<div class="hexa-stat is-remain"><div class="hl">목표까지 남은 재화</div><div class="hv">솔 에르다 ' + t.rem[0].toLocaleString() + ' <small>개</small></div><div class="hs">조각 ' + t.rem[1].toLocaleString() + '개' + (parseMesoPrice(hexaMesoRaw) > 0 ? ' · ' + fmtMeso(t.rem[1] * parseMesoPrice(hexaMesoRaw)) : '') + '</div></div>';
-    }
-    var countNote = el("hexaCoreCount");
-    if (countNote) countNote.textContent = cores.length ? ("코어 " + cores.length + "개 · 레벨 합 " + t.levels) : "";
-    var targetNote = el("hexaTargetNote");
-    if (targetNote) {
-      var keys = Object.keys(t.targetDist).map(Number).sort(function (a, b) { return a - b; });
-      targetNote.textContent = keys.length ? "목표: " + keys.map(function (k) { return "Lv." + k + " " + t.targetDist[k] + "개"; }).join(" · ") : "";
-    }
-    var inp = el("hexaMesoInput");
-    if (inp && document.activeElement !== inp && inp.value !== hexaMesoRaw) inp.value = hexaMesoRaw;
-    updateHexaMesoOut(t.rem[1]);
+  function cardFitText(ctx, text, maxW) {
+    text = String(text === null || text === undefined ? "" : text);
+    if (ctx.measureText(text).width <= maxW) return text;
+    var t = text;
+    while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return t + "…";
   }
 
-  function updateHexaMesoOut(remFragments) {
-    var out = el("hexaMesoOut");
-    if (!out) return;
-    var price = parseMesoPrice(hexaMesoRaw);
-    if (remFragments <= 0) {
-      out.textContent = "목표까지 남은 조각이 없어요 🎉";
-      out.classList.remove("is-muted");
-      return;
-    }
-    if (!price) {
-      out.textContent = "부족한 조각 " + remFragments.toLocaleString() + "개";
-      out.classList.add("is-muted");
-      return;
-    }
-    out.textContent = "부족한 조각 " + remFragments.toLocaleString() + "개 × 시세 = " + fmtMeso(remFragments * price) + " (직접 입력 시세 기준)";
-    out.classList.remove("is-muted");
+  function drawCardLeaf(ctx, cx, cy, r) {
+    ctx.save();
+    var g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    g.addColorStop(0, "#ff9947"); g.addColorStop(1, "#e04637");
+    ctx.fillStyle = g;
+    drawRoundedRect(ctx, cx - r, cy - r, r * 2, r * 2, r * 0.34); ctx.fill();
+    ctx.translate(cx, cy); ctx.scale(r / 12, r / 12); ctx.translate(-12, -12);
+    ctx.fillStyle = "#FFF7E8";
+    ctx.beginPath();
+    ctx.moveTo(12, 2); ctx.lineTo(14.2, 7.2); ctx.lineTo(19, 5.5); ctx.lineTo(16.8, 10.6); ctx.lineTo(21, 12.2);
+    ctx.lineTo(16.1, 14.5); ctx.lineTo(16.7, 17.5); ctx.lineTo(12.7, 16); ctx.lineTo(12, 22); ctx.lineTo(11.3, 16);
+    ctx.lineTo(7.3, 17.5); ctx.lineTo(7.9, 14.5); ctx.lineTo(3, 12.2); ctx.lineTo(7.2, 10.6); ctx.lineTo(5, 5.5);
+    ctx.lineTo(9.8, 7.2); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
 
-  function renderHexaGrid() {
-    var wrap = el("hexaGrid");
-    if (!wrap) return;
-    var cores = hexaCoresList();
-    if (!cores.length) {
-      wrap.innerHTML = '<div class="hexa-empty">아직 불러오거나 추가한 6차 코어가 없어요.<br>위의 <strong>코어 직접 추가</strong>에서 종류를 골라 코어를 넣으면 남은 솔 에르다·조각을 바로 계산해 드려요.</div>';
-      return;
-    }
-    var html = cores.map(function (c, i) {
-      var ct = hexaCostType(c.type, c.name);
-      var lv = c.level, tg = c.target;
-      var pct = Math.round((lv / 30) * 100);
-      var rem = hexaRangeCost(ct, lv, tg);
-      var done = lv >= tg;
-      var isMax = lv >= 30;
-      var nextHtml;
-      if (isMax) {
-        nextHtml = '<span class="hexa-next is-none">Lv.30 만렙 달성 🎉</span>';
+  function drawCardCrown(ctx, x, y, w) {
+    var h = w * 0.78;
+    ctx.save();
+    ctx.fillStyle = "#ffc857";
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x + w * 0.06, y + h * 0.18);
+    ctx.lineTo(x + w * 0.32, y + h * 0.56);
+    ctx.lineTo(x + w * 0.5, y);
+    ctx.lineTo(x + w * 0.68, y + h * 0.56);
+    ctx.lineTo(x + w * 0.94, y + h * 0.18);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#e9573f";
+    ctx.beginPath(); ctx.arc(x + w * 0.5, y + h * 0.74, w * 0.07, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  /* 알파 영역(bbox)을 재서 스프라이트가 프레임에 꽉 차게 그려요. CORS로 못 읽으면 통째로 그려요. */
+  function drawFittedSprite(ctx, img, frame) {
+    var sw0 = img.naturalWidth || img.width, sh0 = img.naturalHeight || img.height;
+    if (!sw0 || !sh0) return;
+    var sx = 0, sy = 0, sw = sw0, sh = sh0;
+    try {
+      var c = document.createElement("canvas");
+      c.width = sw0; c.height = sh0;
+      var cx = c.getContext("2d", { willReadFrequently: true });
+      cx.drawImage(img, 0, 0);
+      var data = cx.getImageData(0, 0, sw0, sh0).data;
+      var minX = sw0, minY = sh0, maxX = -1, maxY = -1;
+      for (var y = 0; y < sh0; y++) {
+        var row = y * sw0 * 4;
+        for (var x = 0; x < sw0; x++) {
+          if (data[row + x * 4 + 3] > 24) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX >= minX && maxY >= minY) { sx = minX; sy = minY; sw = maxX - minX + 1; sh = maxY - minY + 1; }
+    } catch (e) { /* CORS 등으로 측정 불가 → 원본 전체 사용 */ }
+    var scale = Math.min(frame.w / sw, frame.h / sh);
+    var dw = sw * scale, dh = sh * scale;
+    ctx.drawImage(img, sx, sy, sw, sh, frame.x + (frame.w - dw) / 2, frame.y + (frame.h - dh) / 2, dw, dh);
+  }
+
+  /* 캐릭터 외형을 Canvas에 그릴 수 있는 상태로 불러와요.
+   * 1) Nexon look 이미지는 CORS는 열려 있지만 빈 안내 이미지(256×256)로 오는 경우가 있어 크기가 256×256이면 건너뜀
+   * 2) 예전 avatar CDN은 CORS를 허용하지 않아 canvas에 그리면 오염돼서(내보내기 불가) 시도하지 않아요
+   * 3) 대신 같은 출처의 단풍버섯 마스코트로 깔끔하게 대체해요. */
+  function loadCardCharacter() {
+    return loadCardImage(DATA.character.characterImage || "", 6000).then(function (im) {
+      if (im && !(im.naturalWidth === 256 && im.naturalHeight === 256)) return im;
+      var localUrl = "";
+      try { localUrl = new URL(bossImgUrl("bosses/orange_mushroom.png"), location.href).href; } catch (e) { localUrl = ""; }
+      return loadCardImage(localUrl, 4000);
+    });
+  }
+
+  function buildSummaryCardCanvas() {
+    return new Promise(function (resolve, reject) {
+      try {
+        var c = DATA.character;
+        var W = 1080, H = 1350;
+        var canvas = document.createElement("canvas");
+        canvas.width = W; canvas.height = H;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) { reject(new Error("no-canvas")); return; }
+        var cp = findCombatPowerStat();
+        var cpValue = cp && cp.value && cp.value !== "-" ? cp.value : "-";
+        var ei = heroExpInfo();
+        var ci = mobileCreationInfo();
+        var li = mobileLibInfo(c.liberationClear);
+        var sigIdx = pickRarestEquip(DATA.equips || []);
+        var sig = sigIdx >= 0 ? DATA.equips[sigIdx] : null;
+        var imgPromise = loadCardCharacter();
+        var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready.catch(function () { return null; }) : Promise.resolve(null);
+        Promise.all([imgPromise, fontsReady]).then(function (res) {
+          var img = res[0];
+          // 배경
+          var bg = ctx.createLinearGradient(0, 0, W, H);
+          bg.addColorStop(0, "#1b1a2e"); bg.addColorStop(0.55, "#141521"); bg.addColorStop(1, "#231a26");
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+          var glow = ctx.createRadialGradient(900, 40, 10, 900, 40, 560);
+          glow.addColorStop(0, "rgba(255,138,61,0.30)"); glow.addColorStop(1, "rgba(255,138,61,0)");
+          ctx.fillStyle = glow; ctx.fillRect(0, 0, W, 640);
+          var glow2 = ctx.createRadialGradient(80, 700, 10, 80, 700, 520);
+          glow2.addColorStop(0, "rgba(233,87,63,0.16)"); glow2.addColorStop(1, "rgba(233,87,63,0)");
+          ctx.fillStyle = glow2; ctx.fillRect(0, 300, 620, 900);
+          ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 3;
+          drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 44); ctx.stroke();
+
+          // 상단 브랜드
+          ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+          ctx.fillStyle = "#ffc857"; ctx.font = "700 46px " + CARD_FONT_PIXEL;
+          ctx.fillText("메생이", 72, 112);
+          ctx.fillStyle = "#a6acc9"; ctx.font = "600 26px " + CARD_FONT_BODY;
+          ctx.fillText("캐릭터 성장 카드", 72 + 164, 112);
+          ctx.textAlign = "right"; ctx.fillStyle = "#8f96b9"; ctx.font = "500 26px " + CARD_FONT_BODY;
+          ctx.fillText(c.updatedDate.replace(/-/g, ".") + " " + c.updatedTime + " 기준", W - 72, 112);
+          ctx.textAlign = "left";
+
+          // 캐릭터 프레임
+          var frame = { x: 72, y: 168, w: 430, h: 470 };
+          var fg = ctx.createLinearGradient(frame.x, frame.y, frame.x + frame.w, frame.y + frame.h);
+          fg.addColorStop(0, "rgba(255,255,255,0.08)"); fg.addColorStop(1, "rgba(255,255,255,0.02)");
+          ctx.fillStyle = fg; drawRoundedRect(ctx, frame.x, frame.y, frame.w, frame.h, 36); ctx.fill();
+          ctx.strokeStyle = "rgba(255,200,87,0.35)"; ctx.lineWidth = 3; drawRoundedRect(ctx, frame.x, frame.y, frame.w, frame.h, 36); ctx.stroke();
+          ctx.fillStyle = "rgba(0,0,0,0.35)";
+          ctx.beginPath(); ctx.ellipse(frame.x + frame.w / 2, frame.y + frame.h - 46, 150, 24, 0, 0, Math.PI * 2); ctx.fill();
+          if (img) {
+            ctx.save(); drawRoundedRect(ctx, frame.x + 10, frame.y + 10, frame.w - 20, frame.h - 22, 28); ctx.clip();
+            drawFittedSprite(ctx, img, { x: frame.x + 22, y: frame.y + 22, w: frame.w - 44, h: frame.h - 64 });
+            ctx.restore();
+          } else {
+            drawCardLeaf(ctx, frame.x + frame.w / 2, frame.y + frame.h / 2 - 20, 120);
+            ctx.fillStyle = "#8f96b9"; ctx.font = "500 24px " + CARD_FONT_BODY; ctx.textAlign = "center";
+            ctx.fillText("외형 이미지 없음", frame.x + frame.w / 2, frame.y + frame.h - 40);
+            ctx.textAlign = "left";
+          }
+
+          // 이름 · 레벨
+          var tx = 560, ty = 232;
+          var nameText = c.name || "캐릭터";
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 66px " + CARD_FONT_PIXEL;
+          nameText = cardFitText(ctx, nameText, 400);
+          ctx.fillText(nameText, tx, ty);
+          var nameW = ctx.measureText(nameText).width;
+          var lvText = c.level > 0 ? "Lv." + c.level : "Lv.-";
+          ctx.font = "700 34px " + CARD_FONT_PIXEL;
+          var lvW = ctx.measureText(lvText).width + 36;
+          ctx.fillStyle = "#ffc857";
+          drawRoundedRect(ctx, tx + nameW + 20, ty - 46, lvW, 54, 27); ctx.fill();
+          ctx.fillStyle = "#141521";
+          ctx.fillText(lvText, tx + nameW + 38, ty - 6);
+          ctx.fillStyle = "#a6acc9"; ctx.font = "500 27px " + CARD_FONT_BODY;
+          var metaText = [c.server, c.job, c.guild && c.guild !== "-" ? "길드 " + c.guild : ""].filter(Boolean).join("  ·  ");
+          ctx.fillText(cardFitText(ctx, metaText, W - tx - 56), tx, ty + 52);
+
+          // 경험치 바
+          var barY = ty + 96, barW = W - tx - 72, barH = 28;
+          ctx.fillStyle = "#0e101a"; drawRoundedRect(ctx, tx, barY, barW, barH, 14); ctx.fill();
+          var p = clamp(c.expPct, 0, 100) / 100;
+          if (p > 0) {
+            var eg = ctx.createLinearGradient(tx, 0, tx + barW, 0);
+            eg.addColorStop(0, "#ff6d3f"); eg.addColorStop(0.7, "#ffb84d"); eg.addColorStop(1, "#ffe28a");
+            ctx.fillStyle = eg; drawRoundedRect(ctx, tx, barY, Math.max(28, barW * p), barH, 14); ctx.fill();
+          }
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 32px " + CARD_FONT_PIXEL;
+          ctx.fillText(c.expPct.toFixed(3) + "%", tx, barY + 78);
+          if (ei.deltaKnown) {
+            ctx.fillStyle = ei.deltaPctp >= 0 ? "#4be3a1" : "#ff6b81"; ctx.font = "700 28px " + CARD_FONT_BODY;
+            ctx.fillText((ei.deltaPctp >= 0 ? "▲ +" : "▼ ") + ei.deltaPctp.toFixed(3) + "%p", tx + 220, barY + 76);
+          }
+
+          // 핵심 지표 3개 (전투력 · 생성 경과 · 해방)
+          var cards = [
+            { label: "전투력", value: cpValue, sub: (ei.dod && ei.dod.cpDelta !== null) ? ((ei.dod.cpDelta >= 0 ? "▲ +" : "▼ -") + fmtMan(Math.abs(ei.dod.cpDelta)) + " 전일 대비") : "" },
+            { label: "생성 경과", value: ci.createdAt ? "D+" + (ci.days === null ? 0 : ci.days) + "일" : "-", sub: ci.createdAt ? "생성 " + fmtDot(ci.createdAt) : "" },
+            { label: "해방 여부", value: li.label, sub: li.sub || "" }
+          ];
+          var cy = 716, cw = (W - 72 * 2 - 24 * 2) / 3, ch = 176;
+          cards.forEach(function (item, i) {
+            var x = 72 + i * (cw + 24);
+            ctx.fillStyle = "rgba(255,255,255,0.05)"; drawRoundedRect(ctx, x, cy, cw, ch, 28); ctx.fill();
+            ctx.strokeStyle = i === 0 ? "rgba(255,138,61,0.55)" : "rgba(255,255,255,0.10)"; ctx.lineWidth = 2.5; drawRoundedRect(ctx, x, cy, cw, ch, 28); ctx.stroke();
+            ctx.fillStyle = "#a6acc9"; ctx.font = "600 24px " + CARD_FONT_BODY;
+            ctx.fillText(item.label, x + 26, cy + 48);
+            ctx.fillStyle = i === 0 ? "#ffd98a" : "#ffffff"; ctx.font = "700 38px " + CARD_FONT_PIXEL;
+            ctx.fillText(cardFitText(ctx, item.value, cw - 52), x + 26, cy + 112);
+            if (item.sub) { ctx.fillStyle = i === 0 ? "#4be3a1" : "#8f96b9"; ctx.font = "500 21px " + CARD_FONT_BODY; ctx.fillText(cardFitText(ctx, item.sub, cw - 52), x + 26, cy + 152); }
+          });
+
+          // 대표 희귀 장비
+          var gy = 930, gh = 300, gx = 72, gw = W - 144;
+          var ggrad = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+          ggrad.addColorStop(0, "rgba(255,200,87,0.22)"); ggrad.addColorStop(1, "rgba(255,138,61,0.05)");
+          ctx.fillStyle = ggrad; drawRoundedRect(ctx, gx, gy, gw, gh, 32); ctx.fill();
+          ctx.strokeStyle = "rgba(255,200,87,0.55)"; ctx.lineWidth = 3; drawRoundedRect(ctx, gx, gy, gw, gh, 32); ctx.stroke();
+          drawCardCrown(ctx, gx + 34, gy + 28, 34);
+          ctx.fillStyle = "#ffc857"; ctx.font = "700 28px " + CARD_FONT_BODY;
+          ctx.fillText("대표 희귀 장비", gx + 82, gy + 56);
+          if (sig) {
+            var ri = equipRarityInfo(sig);
+            ctx.fillStyle = "#ffffff"; ctx.font = "700 46px " + CARD_FONT_PIXEL;
+            ctx.fillText(cardFitText(ctx, sig.name + (sig.star > 0 ? " ★" + sig.star : ""), gw - 76), gx + 36, gy + 128);
+            ctx.fillStyle = "#dfe3ff"; ctx.font = "500 27px " + CARD_FONT_BODY;
+            ctx.fillText(cardFitText(ctx, (sig.slot || "장비") + (ri.tier ? " · " + ri.tier.label : ""), gw - 76), gx + 36, gy + 178);
+            ctx.fillStyle = "#c9cee9"; ctx.font = "500 25px " + CARD_FONT_BODY;
+            ctx.fillText(cardFitText(ctx, "[" + (TIER_NAME[sig.pot] || "없음") + "] " + (sig.potText || ""), gw - 76), gx + 36, gy + 224);
+            if (sig.valueNote && !/^※/.test(sig.valueNote)) { ctx.fillStyle = "#ffd98a"; ctx.font = "600 23px " + CARD_FONT_BODY; ctx.fillText(cardFitText(ctx, sig.valueNote, gw - 76), gx + 36, gy + 266); }
+          } else {
+            ctx.fillStyle = "#a6acc9"; ctx.font = "500 28px " + CARD_FONT_BODY;
+            ctx.fillText("장착 장비 정보가 아직 없어요", gx + 36, gy + 128);
+          }
+
+          // 푸터
+          ctx.fillStyle = "#8f96b9"; ctx.font = "500 24px " + CARD_FONT_BODY;
+          ctx.fillText("비공식 팬메이드 · NEXON Open API", 72, H - 58);
+          ctx.textAlign = "right";
+          ctx.fillText("메생이", W - 72, H - 58);
+          ctx.textAlign = "left";
+          resolve(canvas);
+        }).catch(reject);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function summaryCardFileName() {
+    var n = String(DATA.character.name || "캐릭터").replace(/[\\/:*?"<>|\s]+/g, "_");
+    return "메생이-" + n + "-" + (DATA.character.updatedDate || todayYMD()) + ".png";
+  }
+
+  function saveSummaryCard() {
+    if (!hasCharacterData(DATA)) { toast("캐릭터를 먼저 불러와 주세요"); return; }
+    buildSummaryCardCanvas().then(function (canvas) {
+      var fileName = summaryCardFileName();
+      function downloadBlob(blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = fileName; a.rel = "noopener";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        toast("요약 카드 PNG를 저장했어요");
+      }
+      if (canvas.toBlob) {
+        canvas.toBlob(function (blob) {
+          if (!blob) { toast("요약 카드 이미지를 만들지 못했어요"); return; }
+          var file = null;
+          try { file = new File([blob], fileName, { type: "image/png" }); } catch (e) { file = null; }
+          if (file && navigator.share && navigator.canShare) {
+            var can = false;
+            try { can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+            if (can) {
+              navigator.share({ files: [file], title: "메생이 캐릭터 카드" }).then(function () { toast("요약 카드를 공유했어요"); }).catch(function () { /* 공유 취소 */ });
+              return;
+            }
+          }
+          downloadBlob(blob);
+        }, "image/png");
       } else {
-        var nl = lv + 1;
-        var nextCost = HEXA_COST[ct][nl - 1];
-        var jump = !!HEXA_JUMP_LEVELS[nl];
-        nextHtml = '<span class="hexa-next' + (jump ? ' is-jump' : '') + '">' + (jump ? '⚡ 급증 구간 · ' : '') + '다음 Lv.' + lv + '→' + nl + ': <strong>솔 에르다 ' + nextCost[0] + ' · 조각 ' + nextCost[1].toLocaleString() + '</strong></span>';
+        var bin = atob(canvas.toDataURL("image/png").split(",")[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        downloadBlob(new Blob([arr], { type: "image/png" }));
       }
-      var opts = '';
-      for (var k = 1; k <= 30; k++) opts += '<option value="' + k + '"' + (k === tg ? ' selected' : '') + '>Lv.' + k + '</option>';
-      var remainLabel = isMax ? 'Lv.30 만렙' : done ? 'Lv.' + tg + ' 목표 달성 🎉' : 'Lv.' + tg + '까지 남은 비용';
-      var remainStrong = (isMax || done) ? '남은 비용 없음' : ('솔 에르다 ' + rem[0].toLocaleString() + '개 · 조각 ' + rem[1].toLocaleString() + '개');
-      return '<article class="hexa-core' + (isMax ? ' is-max' : '') + '" data-hexa-idx="' + i + '">' +
-        '<div class="hexa-core-top">' +
-          '<div class="hexa-core-name"><strong>' + esc(c.name) + '</strong><span class="tag ' + HEXA_TYPE_TONE[ct] + '">' + HEXA_TYPE_LABEL[ct] + '</span></div>' +
-          '<button class="hexa-del" data-hexa-del="' + i + '" type="button" aria-label="' + esc(c.name) + ' 코어 삭제">✕</button>' +
-        '</div>' +
-        '<div class="hexa-level-row">' +
-          '<span class="hexa-lv pixel">Lv.' + lv + '</span><span class="hexa-lv-max">/ 30</span>' +
-          '<span class="hexa-step-ctrl">' +
-            '<button type="button" data-hexa-step="' + i + ':-1" aria-label="레벨 내리기">−</button>' +
-            '<input type="number" inputmode="numeric" min="0" max="30" step="1" value="' + lv + '" data-hexa-level="' + i + '" aria-label="' + esc(c.name) + ' 현재 레벨" />' +
-            '<button type="button" data-hexa-step="' + i + ':1" aria-label="레벨 올리기">+</button>' +
-          '</span>' +
-        '</div>' +
-        '<div class="hexa-bar"><div class="hexa-bar-fill' + (isMax ? ' is-max' : '') + '" style="width:' + pct + '%"></div></div>' +
-        '<div class="hexa-core-row">' +
-          '<label class="hexa-target-box">목표 <select data-hexa-target="' + i + '" aria-label="' + esc(c.name) + ' 목표 레벨">' + opts + '</select></label>' +
-          nextHtml +
-        '</div>' +
-        '<div class="hexa-remain' + (done || isMax ? ' is-done' : '') + '">' +
-          '<span>' + remainLabel + '</span>' +
-          '<strong>' + remainStrong + '</strong>' +
-        '</div>' +
-      '</article>';
-    }).join("");
-    wrap.innerHTML = html;
-  }
-
-  function addHexaCoreFromPicker() {
-    var sel = el("hexaAddType");
-    var ct = sel ? String(sel.value || "skill") : "skill";
-    if (HEXA_TYPE_ORDER.indexOf(ct) < 0) ct = "skill";
-    var list = hexaCoresList();
-    var base = HEXA_TYPE_NAME[ct];
-    var names = {};
-    list.forEach(function (c) { names[c.name] = 1; });
-    var nm = base, n = 1;
-    while (names[nm]) { n++; nm = base + " " + n; }
-    list.push({ name: nm, level: 0, type: base, linkedSkills: [], target: 10 });
-    persist();
-    renderHexaView();
-    toast(nm + " 추가했어요 — 레벨을 입력해 보세요");
-  }
-
-  function bindHexaEvents() {
-    var panel = el("panel-hexa");
-    if (!panel) return;
-    panel.addEventListener("click", function (ev) {
-      var t = ev.target instanceof Element ? ev.target : null;
-      if (!t) return;
-      var presetBtn = t.closest("[data-hexa-preset]");
-      if (presetBtn) {
-        var pv = presetBtn.getAttribute("data-hexa-preset");
-        var cores = hexaCoresList();
-        cores.forEach(function (c) {
-          c.target = pv === "next" ? hexaNextTier(c.level) : clamp(parseInt(pv, 10) || 10, 1, 30);
-        });
-        persist();
-        renderHexaView();
-        toast(pv === "next" ? "목표를 코어별 다음 구간으로 맞췄어요" : "모든 코어 목표를 Lv." + pv + "로 맞췄어요");
-        return;
-      }
-      var stepBtn = t.closest("[data-hexa-step]");
-      if (stepBtn) {
-        var parts = String(stepBtn.getAttribute("data-hexa-step") || "").split(":");
-        var idx = parseInt(parts[0], 10), d = parseInt(parts[1], 10);
-        var list = hexaCoresList();
-        if (!list[idx] || !isFinite(d)) return;
-        list[idx].level = clamp(list[idx].level + d, 0, 30);
-        persist();
-        renderHexaView();
-        return;
-      }
-      var delBtn = t.closest("[data-hexa-del]");
-      if (delBtn) {
-        var di = parseInt(delBtn.getAttribute("data-hexa-del"), 10);
-        var arr = hexaCoresList();
-        if (!arr[di]) return;
-        var removed = arr.splice(di, 1)[0];
-        persist();
-        renderHexaView();
-        toast((removed && removed.name ? removed.name : "코어") + " 삭제했어요");
-        return;
-      }
-      if (t.closest("#hexaAddBtn")) { addHexaCoreFromPicker(); return; }
-    });
-    panel.addEventListener("change", function (ev) {
-      var t = ev.target instanceof Element ? ev.target : null;
-      if (!t) return;
-      var lvAttr = t.getAttribute("data-hexa-level");
-      if (lvAttr !== null) {
-        var li = parseInt(lvAttr, 10);
-        var list = hexaCoresList();
-        if (!list[li]) return;
-        list[li].level = clamp(Math.round(toNum(t.value, list[li].level)), 0, 30);
-        persist();
-        renderHexaView();
-        return;
-      }
-      var tgAttr = t.getAttribute("data-hexa-target");
-      if (tgAttr !== null) {
-        var ti = parseInt(tgAttr, 10);
-        var arr2 = hexaCoresList();
-        if (!arr2[ti]) return;
-        arr2[ti].target = clamp(Math.round(toNum(t.value, arr2[ti].target)), 1, 30);
-        persist();
-        renderHexaView();
-      }
-    });
-    panel.addEventListener("input", function (ev) {
-      var t = ev.target instanceof Element ? ev.target : null;
-      if (!t || t.id !== "hexaMesoInput") return;
-      hexaMesoRaw = t.value;
-      try { localStorage.setItem(HEXA_MESO_KEY, hexaMesoRaw); } catch (e) { /* ignore */ }
-      renderHexaSummary();
-    });
+    }).catch(function () { toast("요약 카드 이미지를 만들지 못했어요"); });
   }
 
   function renderAll() {
@@ -4542,10 +4645,10 @@ noscript .wrap { padding-top: 40px; }
     renderHighlights();
     renderEquips();
     renderBosses();
+    renderWeeklyCrystal();
     renderHistory();
     renderChart();
     renderGrowthTimeline();
-    renderHexaView();
   }
 
   /* ------------------------------------------------------------------ *
@@ -4703,19 +4806,6 @@ noscript .wrap { padding-top: 40px; }
     toast("기본 조회 서버로 되돌렸어요");
   }
 
-  function mergeHexaTargets(list, oldList) {
-    var map = {};
-    (oldList || []).forEach(function (c) { if (c && c.name) map[c.name] = c.target; });
-    return (list || []).map(function (c) {
-      var copy = {};
-      Object.keys(c || {}).forEach(function (k) { copy[k] = c[k]; });
-      if (copy.target === undefined || copy.target === null || copy.target === "") {
-        if (map[copy.name] !== undefined) copy.target = map[copy.name];
-      }
-      return copy;
-    });
-  }
-
   function applyLivePayload(payload) {
     var src = payload;
     if (src && typeof src === "object" && !src.character && src.data && typeof src.data === "object") src = src.data;
@@ -4726,18 +4816,13 @@ noscript .wrap { padding-top: 40px; }
     // Keep the user's own highlights/bosses/growth history only when refreshing the same saved character.
     // Sample data (or another character's records) must not leak into a live lookup result.
     var sameCharacter = source === "user" && !!srcName && srcName === DATA.character.name;
-    var hadHexaField = Array.isArray(src.hexaCores);
-    hexaLiveSupported = hadHexaField;
-    var oldHexa = (sameCharacter && Array.isArray(DATA.hexaCores)) ? DATA.hexaCores : [];
-    var nextHexa = hadHexaField ? mergeHexaTargets(src.hexaCores, oldHexa) : oldHexa;
     var next = normalizeInput({
       character: src.character,
       stats: src.stats || [],
       highlights: sameCharacter ? DATA.highlights : [],
       bosses: sameCharacter ? DATA.bosses : { active: [], graduated: [], next: [] },
       equips: src.equips || [],
-      history: sameCharacter ? DATA.history : [],
-      hexaCores: nextHexa
+      history: sameCharacter ? DATA.history : []
     }, true);
     var c = next.character;
     // 실시간 캐릭터의 전투력으로 보스 배율을 즉시 계산해 반영 (전투력 기준 추정치)
@@ -4858,8 +4943,10 @@ noscript .wrap { padding-top: 40px; }
       computeHistoryIndex();
       renderChart();
       renderGrowthTimeline();
+      renderHero();
       renderHeroBadges();
       renderStats();
+      renderWeeklyCrystal();
       if (rangeState.preset !== "all") maybeFetchRange();
     }).catch(function (err) {
       clearTimer();
@@ -5122,8 +5209,7 @@ noscript .wrap { padding-top: 40px; }
       highlights: DATA.highlights,
       bosses: DATA.bosses,
       equips: DATA.equips,
-      history: DATA.history,
-      hexaCores: DATA.hexaCores || []
+      history: DATA.history
     };
   }
 
@@ -5228,7 +5314,6 @@ noscript .wrap { padding-top: 40px; }
     var sample = buildSampleData();
     DATA = normalizeInput(sample, false);
     source = "sample";
-    hexaLiveSupported = null;
     growthHistory = sample.growthHistory ? normGrowthHistory(sample.growthHistory) : null;
     if (growthHistory) {
       growthHistory.source = "sample";
@@ -5274,7 +5359,7 @@ noscript .wrap { padding-top: 40px; }
    *  Events
    * ------------------------------------------------------------------ */
   function bindEvents() {
-    bindHexaEvents();
+    if (el("saveCardTop")) el("saveCardTop").addEventListener("click", saveSummaryCard);
     // Tabs
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
