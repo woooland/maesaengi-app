@@ -12,7 +12,10 @@
  * v2.2 변경
  *   - /character/ability 병렬 호출 추가(실패 시 null, 비차단) → abilityPresets (프리셋 1·2·3 등급·줄·자동 라벨)
  *   - item-equipment 의 preset_no · item_equipment_preset_1·2·3 수집 → equipPresets
- *     (프리셋 1·2·3 아이템 목록 · 드메 합계 · 경험치 유틸/특수 스킬링/특수 슬롯 수 · 자동 라벨)
+ *     (프리셋 1·2·3 아이템 목록 · 드메 합계 · 경험치 유틸/시드링/안드로이드 수 · 자동 라벨)
+ *   - 장비 분류는 앱 v21 KMS 규칙과 동일: 특수·유틸 제외는 경험치 유틸(정령의 펜던트·혈맹의 반지 등),
+ *     특수 옵션(그리드 펜던트), 드메 사냥템, 안드로이드(하트 발동용)만.
+ *     시드링·훈장·메달·뱃지·포켓·기계 심장·하트는 정상 스펙업 장비(시드링은 specialRings 카운트로만 집계)
  *   - mapEquip: special_ring_level · date_expire 포함
  *   - features: ["equipIcons", "growthRange", "presets", "ability"]
  *
@@ -106,10 +109,11 @@ function json(body, status, headers) {
 
 /** KST 기준 오늘 날짜/시각 (예: 2026-12-26, 16:20) */
 function kstNow() {
+  // hourCycle "h23" — hour12:false 만 쓰면 자정(00시대)이 "24:xx" 로 나오는 엔진이 있어 고정
   const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
     year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hour12: false
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
   });
   const parts = {};
   fmt.formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
@@ -120,7 +124,11 @@ function kstNow() {
 }
 
 function isYMD(s) {
-  return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const p = s.split("-");
+  const y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
 /** "YYYY-MM-DD" → UTC 자정 epoch ms (날짜 차이 계산 전용) */
@@ -247,6 +255,7 @@ async function nexonGet(path, params, apiKey) {
 }
 
 function mapEquip(it) {
+  it = it || {};
   const slot = it.item_equipment_slot || it.item_equipment_part || "";
   const pot = GRADE_CODE[it.potential_option_grade] || "N";
   const adi = GRADE_CODE[it.additional_potential_option_grade] || "N";
@@ -255,6 +264,7 @@ function mapEquip(it) {
   let star = parseInt(it.starforce, 10);
   if (!isFinite(star)) star = 0;
   star = Math.max(0, Math.min(30, star));
+  const srl = Number(it.special_ring_level);
   return {
     name: it.item_name || "장비",
     slot: slot,
@@ -268,7 +278,7 @@ function mapEquip(it) {
     potText: pot === "N" ? "잠재 정보 없음" : (potLines || "잠재 정보 없음"),
     adi: adi,
     adiText: adi === "N" ? "에디셔널 잠재 없음" : (adiLines || "에디셔널 잠재 없음"),
-    specialRingLevel: Number(it.special_ring_level) || 0,
+    specialRingLevel: (isFinite(srl) && srl > 0) ? Math.round(srl) : 0,
     expireDate: (typeof it.date_expire === "string" && it.date_expire) ? it.date_expire : null,
     action: "유지",
     advice: "",
@@ -277,16 +287,20 @@ function mapEquip(it) {
 }
 
 /* ================================================================== *
- * v2.2 — 장비·어빌리티 프리셋 자동 분류 (보스용 / 사냥용 / 혼합)
- *   장비: 경험치·드메·특수 스킬링·특수 슬롯 비중이 높으면 사냥용,
- *         보공·방무·딜링 잠재·특수 스킬링 비중이 높으면 보스용, 섞이면 혼합
+ * v2.2 — 장비·어빌리티 프리셋 자동 분류 (보스용 / 사냥용 / 혼합) — 앱 v21 KMS 규칙 동기화
+ *   장비 특수·유틸(비전투/사냥용) 제외 대상은 아래 4가지만:
+ *     · 경험치 유틸(정령의 펜던트·혈맹의 반지·경험치 부스트 링 등) · 특수 옵션(그리드 펜던트)
+ *     · 드메 사냥템(아이템 드롭률/메소 획득량 잠재) · 안드로이드(하트 발동용)
+ *   시드링(리스트레인트·컨티뉴어스 등)·훈장·메달·뱃지·포켓·기계 심장·하트는 정상 스펙업 장비로 유지하고,
+ *   시드링은 specialRings 카운트(보스용 판정)에만 집계합니다. (www/index.html · pc/index.html v21과 동일)
+ *   장비: 경험치 유틸·드메 비중이 높으면 사냥용, 보공·방무·딜링 잠재·시드링이 있으면 보스용, 섞이면 혼합
  *   어빌리티: 메소 획득량·아이템 드롭률 등이면 사냥용,
  *             보스/상태이상 데미지·크확·버프지속·공속·패시브 등이면 보스용, 섞이면 혼합
  * ================================================================== */
 const SPECIAL_RING_RE = /리스트레인트|컨티뉴어스|웨폰퍼프|링\s*오브\s*썸|리스크테이커|얼티메이텀|크라이시스|리플렉티브|리미트\s*링|오버패스|듀러빌리티|버든\s*리프트|헬스컷|크리티컬\s*데미지\s*링|크리데미지\s*링/;
 const EXP_NAME_RE = /정령의\s*펜던트|혈맹의\s*반지|경험치\s*부스트\s*링|부스트\s*링/;
 const UTIL_NAME_RE = /그리드\s*펜던트/;
-const SPECIAL_SLOT_RE = /훈장|메달|뱃지|포켓|안드로이드|기계\s*심장|하트|칭호/;
+const ANDROID_SLOT_RE = /안드로이드/;
 
 function equipKindOf(e) {
   const s = String((e && e.slot) || "") + " " + String((e && e.part) || "") + " " + String((e && e.name) || "");
@@ -294,8 +308,8 @@ function equipKindOf(e) {
   if (/기계\s*심장|하트/.test(s)) return "heart";
   if (/보조\s*무기|보조무기|화살깃|방패/.test(s)) return "subweapon";
   if (/반지|링/.test(s)) return "ring";
-  if (/무기|활|보우|스태프|완드|대검|소드|도끼|창|클로|너클|건|아대|튜너|소울|캐논|건틀릿/.test(s)) return "weapon";
-  if (/모자|상의|하의|한벌옷|전신|신발|장갑|망토|어깨/.test(s)) return "armor";
+  if (/모자|상의|하의|한벌옷|전신|신발|장갑|건틀릿|망토|어깨/.test(s)) return "armor";
+  if (/무기|활|보우|스태프|완드|대검|소드|도끼|창|클로|너클|건|아대|튜너|소울|캐논/.test(s)) return "weapon";
   if (/얼굴|눈\s*장식|안경|안대|귀고리|귀걸이|이어링|펜던트|목걸이|벨트|포켓|뱃지|훈장|메달/.test(s)) return "accessory";
   return "other";
 }
@@ -316,39 +330,59 @@ function equipDmeStats(e) {
   return { drop: drop, meso: meso, total: drop + meso, lines: lines };
 }
 function equipDealStats(e) {
-  let boss = 0, ied = 0, atkPct = 0, critDmg = 0, cd = 0;
+  let boss = 0, ied = 0, atkPct = 0, critDmg = 0, cd = 0, dealLines = 0;
   const statSum = { STR: 0, DEX: 0, INT: 0, LUK: 0, ALL: 0, HP: 0 };
   equipOptSegments(e).forEach(function (s) {
-    if (/보스\s*몬스터.*데미지|보공/.test(s)) boss++;
-    if (/방어율\s*무시|방무/.test(s)) ied++;
-    if (/(?:공격력|마력)\s*\+?\s*\d+(?:\.\d+)?\s*%/.test(s)) atkPct++;
-    if (/크리티컬\s*데미지|크뎀/.test(s)) critDmg++;
-    if (/재사용\s*대기시간\s*감소|쿨타임\s*감소|쿨감/.test(s)) cd++;
+    let hit = false;
+    if (/보스\s*몬스터.*데미지|보공/.test(s)) { boss++; hit = true; }
+    if (/방어율\s*무시|방무/.test(s)) { ied++; hit = true; }
+    if (/(?:공격력|마력)\s*\+?\s*\d+(?:\.\d+)?\s*%/.test(s)) { atkPct++; hit = true; }
+    if (/크리티컬\s*데미지|크뎀/.test(s)) { critDmg++; hit = true; }
+    if (/재사용\s*대기시간\s*감소|쿨타임\s*감소|쿨감/.test(s)) { cd++; hit = true; }
     const ms = s.match(/(STR|DEX|INT|LUK|올스탯|HP)\s*\+?\s*(\d+(?:\.\d+)?)\s*%/);
-    if (ms) statSum[ms[1] === "올스탯" ? "ALL" : ms[1]] += parseFloat(ms[2]);
+    if (ms) {
+      statSum[ms[1] === "올스탯" ? "ALL" : ms[1]] += parseFloat(ms[2]);
+      hit = true;
+    }
+    if (hit) dealLines++;
   });
   const mainStat = Math.max(statSum.STR + statSum.ALL, statSum.DEX + statSum.ALL, statSum.INT + statSum.ALL, statSum.LUK + statSum.ALL, statSum.HP);
-  return { boss: boss, ied: ied, atkPct: atkPct, critDmg: critDmg, cd: cd, mainStat: mainStat };
+  return { boss: boss, ied: ied, atkPct: atkPct, critDmg: critDmg, cd: cd, mainStat: mainStat, dealLines: dealLines };
+}
+function isSeedRingEquip(e) {
+  if (!e) return false;
+  const name = String(e.name || "");
+  const slot = String(e.slot || "");
+  return SPECIAL_RING_RE.test(name) || /특수\s*(스킬\s*)?반지|예비\s*특수\s*반지/.test(slot) || !!e.ring_special || !!e.ringSpecial || Number(e.specialRingLevel) > 0;
 }
 function equipMetaInfo(e) {
-  const info = { special: false, reasonKey: "", kind: equipKindOf(e) };
+  const info = { special: false, reasonKey: "", reason: "", badge: "", kind: equipKindOf(e || {}) };
   if (!e) return info;
   const name = String(e.name || "");
   const slot = String(e.slot || "");
   const part = String(e.part || "");
   const opt = String(e.potText || "") + " " + String(e.adiText || "");
-  if (SPECIAL_RING_RE.test(name) || /특수\s*(스킬\s*)?반지|예비\s*특수\s*반지/.test(slot) || Number(e.specialRingLevel) > 0) {
-    info.special = true; info.reasonKey = "skillring"; return info;
+  if (EXP_NAME_RE.test(name) || /경험치\s*(?:획득량|추가)/.test(opt)) {
+    info.special = true; info.reasonKey = "exp"; info.reason = "경험치 유틸"; info.badge = "특수/유틸";
+    return info;
   }
-  if (EXP_NAME_RE.test(name) || /경험치\s*(?:획득량|추가)/.test(opt)) { info.special = true; info.reasonKey = "exp"; return info; }
-  if (UTIL_NAME_RE.test(name)) { info.special = true; info.reasonKey = "util"; return info; }
-  if (SPECIAL_SLOT_RE.test(slot + " " + part) || info.kind === "heart") { info.special = true; info.reasonKey = "slot"; return info; }
+  if (UTIL_NAME_RE.test(name)) {
+    info.special = true; info.reasonKey = "util"; info.reason = "특수 옵션"; info.badge = "특수/유틸";
+    return info;
+  }
+  if (ANDROID_SLOT_RE.test(slot + " " + part)) {
+    info.special = true; info.reasonKey = "android"; info.reason = "안드로이드(하트 발동용)"; info.badge = "";
+    return info;
+  }
   if (info.kind === "ring" || info.kind === "accessory") {
     const dme = equipDmeStats(e);
     if (dme.lines >= 2 || dme.total >= 20) {
       const deal = equipDealStats(e);
       const dealPrimary = dme.lines < 2 && (deal.mainStat >= 21 || deal.boss >= 1 || deal.ied >= 1 || deal.atkPct >= 1 || deal.critDmg >= 1 || deal.cd >= 1);
-      if (!dealPrimary) { info.special = true; info.reasonKey = "dme"; return info; }
+      if (!dealPrimary) {
+        info.special = true; info.reasonKey = "dme"; info.reason = "드메 사냥템"; info.badge = "특수/유틸";
+        return info;
+      }
     }
   }
   return info;
@@ -360,8 +394,8 @@ function summarizeEquipPreset(items) {
     const dme = equipDmeStats(e);
     dmeTotal += dme.total;
     if (m.reasonKey === "exp" || m.reasonKey === "util") expUtil++;
-    if (m.reasonKey === "skillring") specialRings++;
-    if (m.reasonKey === "slot") specialSlots++;
+    if (isSeedRingEquip(e)) specialRings++;
+    if (m.reasonKey === "android") specialSlots++; // v21: 특수 슬롯으로 따로 빼는 건 안드로이드뿐
     const deal = equipDealStats(e);
     if (deal.boss >= 1) bossLines += deal.boss;
     if (deal.boss >= 1 || deal.ied >= 1 || deal.atkPct >= 1 || deal.critDmg >= 1 || deal.mainStat >= 15) damageItems++;
@@ -372,7 +406,7 @@ function summarizeEquipPreset(items) {
   let label = "혼합";
   if (hunt && !boss) label = "사냥용";
   else if (boss && !hunt) label = "보스용";
-  else if (hunt && boss) label = (expUtil > 0 || dmeTotal >= 40) && specialRings === 0 ? "사냥용" : "혼합";
+  else if (hunt && boss) label = (huntHeavy && specialRings === 0) ? "사냥용" : "혼합";
   return { dmeTotal: dmeTotal, expUtil: expUtil, specialRings: specialRings, specialSlots: specialSlots, damageItems: damageItems, label: label };
 }
 const ABILITY_HUNT_RE = /메소\s*획득량|아이템\s*(?:드롭률|획득률)|일반\s*몬스터.*데미지|경험치\s*획득량/;
@@ -390,22 +424,30 @@ function classifyAbilityLines(lines) {
 }
 function mapAbilityLines(arr) {
   return (Array.isArray(arr) ? arr : []).map(function (a, i) {
+    const no = (a && a.ability_no !== undefined && a.ability_no !== null && String(a.ability_no) !== "") ? String(a.ability_no) : String(i + 1);
     return {
-      no: String((a && a.ability_no) || (i + 1)),
+      no: no,
       grade: String((a && a.ability_grade) || ""),
       gradeCode: GRADE_CODE[a && a.ability_grade] || "N",
       value: String((a && a.ability_value) || "")
     };
   }).filter(function (x) { return x.value; }).slice(0, 3);
 }
+/** 프리셋 번호는 1~3만 유효 (누락·범위 밖이면 1) */
+function clampPresetNo(v) {
+  const n = Math.round(Number(v));
+  return (isFinite(n) && n >= 1 && n <= 3) ? n : 1;
+}
 function buildAbilityPresets(ability) {
   if (!ability) return null;
-  const presetNo = Number(ability.preset_no) || 1;
+  const presetNo = clampPresetNo(ability.preset_no);
   const activeInfo = mapAbilityLines(ability.ability_info);
   const activeGrade = String(ability.ability_grade || "");
-  const hasPresets = [1, 2, 3].some(function (n) { return ability["ability_preset_" + n] != null; });
-  const nums = hasPresets ? [1, 2, 3] : [presetNo];
-  const presets = nums.map(function (n) {
+  const nums = [1, 2, 3].filter(function (n) {
+    return ability["ability_preset_" + n] != null || (n === presetNo && (activeInfo.length > 0 || activeGrade));
+  });
+  const list = nums.length ? nums : [presetNo];
+  const presets = list.map(function (n) {
     const raw = ability["ability_preset_" + n];
     let lines = raw ? mapAbilityLines(raw.ability_info) : [];
     if (n === presetNo && !lines.length) lines = activeInfo;
@@ -419,22 +461,29 @@ function buildAbilityPresets(ability) {
       label: classifyAbilityLines(lines)
     };
   });
+  const remainFameNum = Number(ability.remain_fame);
   return {
     presetNo: presetNo,
     activeGrade: activeGrade,
-    remainFame: (ability.remain_fame !== undefined && ability.remain_fame !== null) ? Number(ability.remain_fame) : null,
+    remainFame: (ability.remain_fame !== undefined && ability.remain_fame !== null && isFinite(remainFameNum)) ? remainFameNum : null,
     presets: presets
   };
 }
 function buildEquipPresets(equip, activeItems) {
   if (!equip) return null;
-  const presetNo = Number(equip.preset_no) || 1;
-  const hasPresets = [1, 2, 3].some(function (n) { return Array.isArray(equip["item_equipment_preset_" + n]); });
-  const nums = hasPresets ? [1, 2, 3] : [presetNo];
-  const presets = nums.map(function (n) {
-    let rawList = hasPresets ? equip["item_equipment_preset_" + n] : null;
-    if (!Array.isArray(rawList) && n === presetNo) rawList = equip.item_equipment || null;
-    const items = Array.isArray(rawList) ? rawList.map(mapEquip).slice(0, 30) : (n === presetNo && Array.isArray(activeItems) ? activeItems : []);
+  const presetNo = clampPresetNo(equip.preset_no);
+  const activeRaw = Array.isArray(equip.item_equipment) ? equip.item_equipment : null;
+  const nums = [1, 2, 3].filter(function (n) {
+    return Array.isArray(equip["item_equipment_preset_" + n]) || (n === presetNo && (activeRaw || Array.isArray(activeItems)));
+  });
+  const list = nums.length ? nums : [presetNo];
+  const presets = list.map(function (n) {
+    let rawList = equip["item_equipment_preset_" + n];
+    if (!Array.isArray(rawList) && n === presetNo) rawList = activeRaw;
+    let items;
+    if (Array.isArray(rawList)) items = rawList.map(mapEquip).slice(0, 30);
+    else if (n === presetNo && Array.isArray(activeItems)) items = activeItems.slice(0, 30);
+    else items = [];
     const s = summarizeEquipPreset(items);
     return {
       presetNo: n,
@@ -465,6 +514,7 @@ function pickSampleDates(startDate, endDate, todayKST, maxSamples) {
 
   const picked = [];
   function add(dateStr, minGapDays) {
+    if (picked.length >= maxN) return false;
     if (!isYMD(dateStr) || dateStr < startDate || dateStr > endDate) return false;
     if (picked.indexOf(dateStr) >= 0) return false;
     if (minGapDays > 0) {
@@ -635,7 +685,7 @@ async function handleCharacter(url, apiKey, cors) {
       const hit = stats.find(function (s) { return s && s.key === key; });
       if (!hit) return null;
       const n = parseFloat(String(hit.value).replace(/,/g, ""));
-      return isFinite(n) && n > 0 ? Math.round(n) : null;
+      return isFinite(n) && n >= 0 ? Math.round(n) : null;
     };
     const arcaneForce = forceNum("arcane");
     const authenticForce = forceNum("authentic");
