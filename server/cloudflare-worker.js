@@ -324,8 +324,14 @@ function json(body, status, headers) {
   });
 }
 
+/** v2.8 — Intl.DateTimeFormat 생성 비용 절감: 같은 isolate 에서 15초 동안 KST 날짜/시각 재사용 */
+let kstMemo = null;
 /** KST 기준 오늘 날짜/시각 (예: 2026-12-26, 16:20) */
 function kstNow() {
+  const nowMs = Date.now();
+  if (kstMemo && nowMs >= kstMemo.at && (nowMs - kstMemo.at) < 15000) {
+    return { date: kstMemo.date, time: kstMemo.time };
+  }
   // hourCycle "h23" — hour12:false 만 쓰면 자정(00시대)이 "24:xx" 로 나오는 엔진이 있어 고정
   const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
@@ -334,10 +340,10 @@ function kstNow() {
   });
   const parts = {};
   fmt.formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
-  return {
-    date: parts.year + "-" + parts.month + "-" + parts.day,
-    time: parts.hour + ":" + parts.minute
-  };
+  const date = parts.year + "-" + parts.month + "-" + parts.day;
+  const time = parts.hour + ":" + parts.minute;
+  kstMemo = { at: nowMs, date: date, time: time };
+  return { date: date, time: time };
 }
 
 function isYMD(s) {
