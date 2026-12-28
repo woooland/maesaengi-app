@@ -1,15 +1,32 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.6
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.7
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
  *                                            + 장비 프리셋(1·2·3) · 어빌리티 프리셋(1·2·3) 자동 분류
- *                                            + 하이퍼스탯 프리셋 1·2·3 (투자량 · 보스용 최고 프리셋)
+ *                                            + 하이퍼스탯 프리셋 1·2·3 (투자량 · 공식 비율 기반 추정 전투력 · 최고 프리셋)
  *                                            + 전투력 변동 원인(cpChangeReason — 직전 유효 날짜 스냅샷과 전면 비교)
  *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.7 변경 — 하이퍼스탯 프리셋 전투력 공식 비율 추정(hyperStatEstCP)
+ *   - KMS 전투력 공식의 핵심 인자만으로 프리셋별 추정 전투력을 직접 계산:
+ *       CP ∝ (4 × 주스탯 + 부스탯) × 공마 × (1 + (데미지% + 보공%) / 100) × (1.35 + 크뎀% / 100)
+ *     · 방무·크확·경험치·일몹뎀·드롭·메소·스탠스·상태이상 내성·방어력·DF/TF·아케인포스는 전투력 계산에서 제외
+ *     · 현재 활성 프리셋의 final_stat 값(주스탯·부스탯·공마·데미지·보공·크뎀)에
+ *       프리셋별 하이퍼스탯 증가량 차이(Δ)를 더해 비율을 계산:
+ *       estimatedCP = round(현재 전투력 × factor(프리셋) / factor(활성 프리셋))
+ *     · 하이퍼스탯 주스탯/부스탯 증가량은 % 미적용 고정 스탯 → (4×주스탯 + 부스탯)에 직접 더함
+ *     · 하이퍼스탯 공마(+3/lv)는 고정 공마로 현재 공격력/마력에 직접 더함 (% 적용 여부는 세부 보정 제외)
+ *     · 제논·데몬어벤져 등 특수 직업이거나 필요한 스탯이 없으면 cpMethod = "level-sum-fallback"
+ *       (v2.6 투자 레벨 합 기준 bestPresetNo 유지, estimatedCP = null)
+ *   - hyperStatPresets 확장: cpMethod("formula-ratio"|"level-sum-fallback") · cpFormulaNote ·
+ *     각 프리셋에 estimatedCP(정수) · estimatedDelta(현재 활성 프리셋 대비) · estimatedRatio(활성 대비 비율, 소수 4자리)
+ *   - bestPresetNo 는 estimatedCP 가 가장 높은 프리셋 (fallback 시 기존 bossLevels 합 기준)
+ *   - 추가 subrequest 없음 (현재 스냅샷의 stat · hyper-stat 응답을 그대로 재사용)
+ *   - /health version 2.7, features 에 "hyperStatEstCP" 추가
  *
  * v2.6 변경 — 하이퍼스탯 최고 기준(hyperStatPresets)
  *   - /api/character 응답에 hyperStatPresets 추가 (기존 필드 그대로 유지 · v2.5 하위 호환):
@@ -95,7 +112,7 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.6";
+const WORKER_VERSION = "2.7";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
@@ -900,18 +917,102 @@ function diffHyperStat(prev, cur) {
 }
 
 /**
- * v2.6 — 하이퍼스탯 프리셋 1·2·3 요약
- *   보스용 스탯(보공·크뎀·방무·크확·데미지·공마·주스탯 등) 레벨 합이 가장 큰 프리셋을
- *   "보스용 최고 프리셋(bestPresetNo)"로 판별한다. 경험치·일반몬스터 데미지·드롭·메소 획득량은
- *   사냥용 스탯으로 분리해 보스 투자량에서 제외한다. API가 준 값만 사용하며 추정 전투력은 만들지 않는다.
+ * v2.7 — 하이퍼스탯 프리셋 1·2·3 요약 + 공식 전투력 비율 추정(hyperStatEstCP)
+ *   · 프리셋별 추정 전투력은 KMS 전투력 공식의 핵심 인자만으로 계산한다:
+ *       CP ∝ (4 × 주스탯 + 부스탯) × 공마 × (1 + (데미지% + 보공%) / 100) × (1.35 + 크뎀% / 100)
+ *     방무·크확·경험치·일몹뎀·드롭·메소·스탠스·상태이상 내성·방어력·DF/TF·아케인포스는 제외.
+ *   · 활성 프리셋의 final_stat 값에 프리셋별 하이퍼스탯 증가량 차이(Δ)를 더해 비율을 만들고
+ *       estimatedCP = round(현재 전투력 × factor(프리셋) / factor(활성 프리셋))
+ *     로 환산한다. (추정치이며 NEXON Open API 실측 전투력이 아니다)
+ *   · 주스탯·부스탯 하이퍼스탯 증가량은 % 미적용 고정 스탯이므로 (4×주스탯 + 부스탯)에 직접 더하고,
+ *     하이퍼스탯 공마(+3/lv)도 고정 공마로 현재 공격력/마력에 직접 더한다(% 적용 여부는 세부 보정 제외).
+ *   · 제논·데몬어벤져 등 특수 직업이거나 필요한 스탯이 없으면 cpMethod = "level-sum-fallback":
+ *     v2.6 처럼 보스용 스탯 투자 레벨 합(bossLevels)이 가장 큰 프리셋을 bestPresetNo 로 쓰고
+ *     estimatedCP / estimatedDelta / estimatedRatio 는 null.
  */
+const HYPER_CP_FORMULA_NOTE = "주스탯·공마·데미지·보공·크뎀 비율 추정 (방무·크확·%미적용 세부 보정 제외)";
+const HYPER_CP_SPECIAL_JOB_RE = /제논|데몬어벤져/;
+const HYPER_CP_JOB_RULES = [
+  { re: /아크메이지|비숍|플레임위자드|에반|루미너스|일리움|라라|키네시스|배틀메이지/, main: "INT", sub: "LUK", atk: "마력" },
+  { re: /보우마스터|신궁|패스파인더|메르세데스|윈드브레이커|와일드헌터|엔젤릭버스터|카인/, main: "DEX", sub: "STR", atk: "공격력" },
+  { re: /나이트로드|섀도어|듀얼블레이더|호영|카데나|칼리|팬텀|나이트워커/, main: "LUK", sub: "DEX", atk: "공격력" },
+  { re: /히어로|팔라딘|다크나이트|소울마스터|미하일|블래스터|카이저|제로|아란|데몬슬레이어|아델|스트라이커|바이퍼|캐논마스터|메카닉|아크|렌/, main: "STR", sub: "DEX", atk: "공격력" }
+];
+const HYPER_CP_SUB_BY_MAIN = { STR: "DEX", DEX: "STR", INT: "LUK", LUK: "DEX" };
+const HYPER_CP_STAT_KEYS = ["STR", "DEX", "INT", "LUK"];
+
+function hyperCpJobStats(job, statMap) {
+  const name = String(job || "");
+  if (HYPER_CP_SPECIAL_JOB_RE.test(name)) return null;
+  for (let i = 0; i < HYPER_CP_JOB_RULES.length; i++) {
+    if (HYPER_CP_JOB_RULES[i].re.test(name)) {
+      return { main: HYPER_CP_JOB_RULES[i].main, sub: HYPER_CP_JOB_RULES[i].sub, atk: HYPER_CP_JOB_RULES[i].atk };
+    }
+  }
+  // 직업 매핑이 없는 직업: final_stat 에서 가장 큰 주스탯을 주스탯으로 본다
+  let bestKey = "", bestVal = -1;
+  HYPER_CP_STAT_KEYS.forEach(function (k) {
+    const v = parseStatNum(statMap[k]);
+    if (v !== null && v > bestVal) { bestVal = v; bestKey = k; }
+  });
+  if (!bestKey) return null;
+  return { main: bestKey, sub: HYPER_CP_SUB_BY_MAIN[bestKey] || "DEX", atk: bestKey === "INT" ? "마력" : "공격력" };
+}
+
+/** final_stat 에서 하이퍼스탯 프리셋 추정 전투력 계산에 필요한 현재 값(활성 프리셋 기준)을 읽는다 */
+function buildHyperCpContext(stat, basic) {
+  if (!stat || !Array.isArray(stat.final_stat)) return null;
+  const currentCP = extractCombatPower(stat);
+  if (!(currentCP > 0)) return null;
+  const statMap = mapFinalStat(stat);
+  const js = hyperCpJobStats(basic && basic.character_class, statMap);
+  if (!js) return null;
+  const main = parseStatNum(statMap[js.main]);
+  const sub = parseStatNum(statMap[js.sub]);
+  const atk = parseStatNum(statMap[js.atk]);
+  const dmg = parseStatNum(statMap["데미지"]);
+  const boss = parseStatNum(statMap["보스 몬스터 공격 시 데미지"]);
+  const critDmg = parseStatNum(statMap["크리티컬 데미지"]);
+  if (!(main > 0) || sub === null || !(atk > 0) || dmg === null || boss === null || critDmg === null) return null;
+  return { currentCP: currentCP, mainKey: js.main, subKey: js.sub, atkKey: js.atk, main: main, sub: sub, atk: atk, dmg: dmg, boss: boss, critDmg: critDmg };
+}
+
+/** 하이퍼스탯 한 프리셋의 전투력 관련 증가량 (주스탯·부스탯·공마·데미지·보공·크뎀) */
+function hyperCpContrib(presetStats, ctx) {
+  const out = { main: 0, sub: 0, atk: 0, dmg: 0, boss: 0, critDmg: 0 };
+  (Array.isArray(presetStats) ? presetStats : []).forEach(function (st) {
+    if (!st) return;
+    const key = String(st.key || "");
+    const lv = Number(st.level) || 0;
+    if (lv <= 0) return;
+    const inc = parseIncreaseText(st.increase);
+    if (!inc) return;
+    if (key === ctx.mainKey) out.main += inc.value;
+    else if (key === ctx.subKey) out.sub += inc.value;
+    else if (key === "공마") out.atk += inc.value;
+    else if (key === "데미지") out.dmg += inc.value;
+    else if (key === "보공") out.boss += inc.value;
+    else if (key === "크뎀") out.critDmg += inc.value;
+  });
+  return out;
+}
+
+function hyperCpFactor(v) {
+  const statTerm = 4 * v.main + v.sub;
+  if (!(statTerm > 0) || !(v.atk > 0)) return 0;
+  const dmgTerm = 1 + (v.dmg + v.boss) / 100;
+  const critTerm = 1.35 + v.critDmg / 100;
+  if (!(dmgTerm > 0) || !(critTerm > 0)) return 0;
+  return statTerm * v.atk * dmgTerm * critTerm;
+}
+
 function isHuntHyperKey(key, statType) {
   const k = String(key || "");
   const t = String(statType || "");
   return /^(경험치|일반몬스터 데미지|아이템 드롭률|메소 획득량)$/.test(k)
     || /경험치|일반\s*몬스터|드롭률|메소\s*획득/.test(t);
 }
-function buildHyperStatPresets(hs) {
+function buildHyperStatPresets(hs, stat, basic) {
   if (!hasObj(hs)) return null;
   const rawActive = hs.use_preset_no;
   const activeNo = clampPresetTo(rawActive, 3);
@@ -946,11 +1047,70 @@ function buildHyperStatPresets(hs) {
     });
   }
   if (!presets.length) return null;
+
+  // v2.7 — 공식 전투력 비율 추정 (추가 subrequest 없음: 현재 stat · hyper-stat 응답만 사용)
+  let cpMethod = "level-sum-fallback";
+  const estCtx = stat ? buildHyperCpContext(stat, basic) : null;
+  if (estCtx) {
+    const contribs = {};
+    presets.forEach(function (p) { contribs[p.presetNo] = hyperCpContrib(p.stats, estCtx); });
+    const activeP = presets.filter(function (p) { return p.presetNo === activeNo; })[0];
+    const activeC = activeP ? contribs[activeP.presetNo] : null;
+    if (activeP && activeC) {
+      const fActive = hyperCpFactor(estCtx);
+      if (fActive > 0) {
+        let estOk = true;
+        const est = {};
+        presets.forEach(function (p) {
+          const c = contribs[p.presetNo];
+          const v = {
+            main: estCtx.main + (c.main - activeC.main),
+            sub: estCtx.sub + (c.sub - activeC.sub),
+            atk: estCtx.atk + (c.atk - activeC.atk),
+            dmg: estCtx.dmg + (c.dmg - activeC.dmg),
+            boss: estCtx.boss + (c.boss - activeC.boss),
+            critDmg: estCtx.critDmg + (c.critDmg - activeC.critDmg)
+          };
+          const f = hyperCpFactor(v);
+          if (!(f > 0)) { estOk = false; return; }
+          est[p.presetNo] = {
+            estimatedCP: Math.round(estCtx.currentCP * f / fActive),
+            estimatedRatio: roundTo(f / fActive, 4)
+          };
+        });
+        if (estOk) {
+          cpMethod = "formula-ratio";
+          presets.forEach(function (p) {
+            const e = est[p.presetNo];
+            p.estimatedCP = e.estimatedCP;
+            p.estimatedDelta = e.estimatedCP - estCtx.currentCP;
+            p.estimatedRatio = e.estimatedRatio;
+          });
+        }
+      }
+    }
+  }
+
   let best = null;
-  presets.forEach(function (p) {
-    if (!best || p.bossLevels > best.bossLevels) best = p;
-  });
-  const bestPresetNo = (best && best.bossLevels > 0) ? best.presetNo : activeNo;
+  if (cpMethod === "formula-ratio") {
+    // bestPresetNo — 추정 전투력(estimatedCP)이 가장 높은 프리셋
+    presets.forEach(function (p) {
+      if (!best || p.estimatedCP > best.estimatedCP) best = p;
+    });
+  } else {
+    // fallback — v2.6 그대로 보스용 스탯 투자 레벨 합(bossLevels)이 가장 큰 프리셋
+    presets.forEach(function (p) {
+      if (!best || p.bossLevels > best.bossLevels) best = p;
+    });
+    presets.forEach(function (p) {
+      p.estimatedCP = null;
+      p.estimatedDelta = null;
+      p.estimatedRatio = null;
+    });
+  }
+  const bestPresetNo = (cpMethod === "formula-ratio")
+    ? (best ? best.presetNo : activeNo)
+    : ((best && best.bossLevels > 0) ? best.presetNo : activeNo);
   const bestBoss = best ? best.bossLevels : 0;
   presets.forEach(function (p) {
     p.isBest = p.presetNo === bestPresetNo;
@@ -964,6 +1124,8 @@ function buildHyperStatPresets(hs) {
   return {
     presetNo: activeNo,
     bestPresetNo: bestPresetNo,
+    cpMethod: cpMethod,
+    cpFormulaNote: HYPER_CP_FORMULA_NOTE,
     presets: presets
   };
 }
@@ -2076,7 +2238,7 @@ async function handleCharacter(url, apiKey, cors) {
       equips: equips,
       equipPresets: buildEquipPresets(equip, equips),
       abilityPresets: buildAbilityPresets(ability),
-      hyperStatPresets: buildHyperStatPresets(curExtra.hyper),
+      hyperStatPresets: buildHyperStatPresets(curExtra.hyper, stat, basic),
       cpChangeReason: cpChangeReason
     }, 200, cors);
   } catch (e) {
@@ -2299,7 +2461,7 @@ export default {
         version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP"]
       }, 200, cors);
     }
 

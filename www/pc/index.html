@@ -1798,6 +1798,21 @@ textarea {
 .cp-basis-cur:focus-visible { outline: 2px solid var(--gold, #f5c542); outline-offset: 2px; }
 .cp-basis .cp-reason-detail { margin-top: 4px; }
 .cp-basis-empty { font-size: 10.5px; color: var(--muted); }
+
+.cp-val-kind { display: inline-block; font-size: 9px; font-weight: 800; line-height: 1.45; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+.cp-val-kind.is-real { border: 1px solid rgba(75,227,161,0.5); background: rgba(75,227,161,0.14); color: #b8ffe0; }
+.cp-val-kind.is-est { border: 1px solid rgba(122,168,255,0.5); background: rgba(122,168,255,0.15); color: #cfe0ff; }
+.cp-cmp-rows { display: grid; gap: 3px; }
+.cp-cmp-row { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; font-size: 10px; line-height: 1.5; padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,0.035); }
+.cp-cmp-row.is-best { background: rgba(255,200,87,0.09); }
+.cp-cmp-no { font-weight: 800; color: #ffe6a8; font-size: 9.5px; min-width: 17px; }
+.cp-cmp-role { color: #cfd5f0; font-weight: 600; font-size: 9.5px; }
+.cp-cmp-val { font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.cp-cmp-tag { font-size: 8.5px; font-weight: 700; padding: 0 5px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); color: #cfd5f0; white-space: nowrap; }
+.cp-cmp-tag.is-cur { color: #b8ffe0; border-color: rgba(75,227,161,0.4); }
+.cp-cmp-tag.is-best { color: #ffe6a8; border-color: rgba(255,200,87,0.45); background: rgba(255,200,87,0.12); }
+.cp-cmp-sub { font-size: 8.5px; color: var(--muted, #9aa3c0); white-space: nowrap; }
+.cp-cmp-note { margin-top: 3px; font-size: 8.5px; line-height: 1.45; color: var(--muted, #9aa3c0); }
 .boss-basis-chip { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px; padding: 3px 10px; font-size: 10.5px; font-weight: 700; line-height: 1.45; border-radius: 999px; border: 1px solid rgba(255,200,87,0.4); background: rgba(255,200,87,0.12); color: #ffe6a8; }
 .boss-basis-chip strong { color: #fff; font-weight: 800; }
 .boss-basis-chip[hidden] { display: none; }
@@ -3571,12 +3586,19 @@ function normEquips(arr) {
           hunt: !!st.hunt
         });
       });
+      /* v27 — 공식 비율 기반 추정 전투력 (Worker v2.7 · 없으면 null) */
+      var estN = (p.estimatedCP !== undefined && p.estimatedCP !== null && isFinite(Number(p.estimatedCP)) && Number(p.estimatedCP) > 0) ? Math.round(Number(p.estimatedCP)) : null;
+      var deltaN = (p.estimatedDelta !== undefined && p.estimatedDelta !== null && isFinite(Number(p.estimatedDelta))) ? Math.round(Number(p.estimatedDelta)) : null;
+      var ratioN = (p.estimatedRatio !== undefined && p.estimatedRatio !== null && isFinite(Number(p.estimatedRatio))) ? Number(p.estimatedRatio) : null;
       presets.push({
         presetNo: Math.round(toNum(p.presetNo, idx + 1)) || (idx + 1),
         active: !!p.active,
         bossLevels: Number(p.bossLevels) || 0,
         huntLevels: Number(p.huntLevels) || 0,
         role: String(p.role || "mixed"),
+        estimatedCP: estN,
+        estimatedDelta: deltaN,
+        estimatedRatio: ratioN,
         stats: stats
       });
     });
@@ -3584,12 +3606,30 @@ function normEquips(arr) {
     presets.sort(function (a, b) { return a.presetNo - b.presetNo; });
     var activeNo = Math.round(toNum(raw.presetNo, 1)) || 1;
     var bestNo = Math.round(toNum(raw.bestPresetNo, 0)) || 0;
+    var cpMethod = String(raw.cpMethod || "");
+    var cpFormulaNote = String(raw.cpFormulaNote || "");
+    var estAll = presets.every(function (q) { return q.estimatedCP > 0; });
+    if (cpMethod === "formula-ratio" && !estAll) cpMethod = "level-sum-fallback";
     var computedBest = null;
-    presets.forEach(function (p) { if (!computedBest || p.bossLevels > computedBest.bossLevels) computedBest = p; });
-    var hasBest = presets.some(function (p) { return p.presetNo === bestNo; });
-    if (computedBest && computedBest.bossLevels > 0 && (!hasBest || !bestNo)) bestNo = computedBest.presetNo;
+    if (cpMethod === "formula-ratio" && estAll) {
+      presets.forEach(function (p) { if (!computedBest || p.estimatedCP > computedBest.estimatedCP) computedBest = p; });
+      if (computedBest) bestNo = computedBest.presetNo;
+    } else {
+      presets.forEach(function (p) { if (!computedBest || p.bossLevels > computedBest.bossLevels) computedBest = p; });
+      var hasBest = presets.some(function (p) { return p.presetNo === bestNo; });
+      if (computedBest && computedBest.bossLevels > 0 && (!hasBest || !bestNo)) bestNo = computedBest.presetNo;
+    }
     if (!bestNo) bestNo = activeNo;
-    return { presetNo: activeNo, bestPresetNo: bestNo, presets: presets };
+    return { presetNo: activeNo, bestPresetNo: bestNo, cpMethod: cpMethod, cpFormulaNote: cpFormulaNote, presets: presets };
+  }
+  /* v27 — Worker v2.7 공식 비율 추정 전투력이 모든 프리셋에 있을 때만 추정 기준을 쓴다 (v2.6 이하면 false → 기존 v26 동작) */
+  function cpEstReady() {
+    return !!(hyperStatPresets && hyperStatPresets.cpMethod === "formula-ratio" && Array.isArray(hyperStatPresets.presets) && hyperStatPresets.presets.length &&
+      hyperStatPresets.presets.every(function (p) { return p && p.estimatedCP > 0; }));
+  }
+  function cpEstPresetLabel(p) {
+    var l = cpPresetRoleLabel(p && p.role);
+    return (l && l !== "빈") ? l : "프리셋";
   }
   function saveHyperStatPresets(name) {
     try {
@@ -3759,6 +3799,36 @@ function normEquips(arr) {
     var name = String(DATA.character.name || "");
     var today = String(DATA.character.updatedDate || "");
 
+    /* v2.7 — 공식 비율 기반 추정 전투력이 있으면 estimatedCP 가 가장 높은 프리셋을 기준으로 본다.
+        · 최고 프리셋의 실측 기록(프리셋 전환까지 확인된 prevCombatPower)이 있으면 실측값을 우선 쓰고 '실측' 배지
+        · 실측 기록이 없으면 추정값을 쓰고 반드시 '추정' 배지를 붙인다
+        · Worker v2.6 이하(cpEstReady false)에서는 이 분기를 건너뛰어 기존 v26 동작 그대로 */
+    if (cpEstReady() && hyperStatPresetsName === name) {
+      var eActiveNo = hyperStatPresets.presetNo;
+      var eBestNo = hyperStatPresets.bestPresetNo;
+      var eAp = null, eBp = null;
+      hyperStatPresets.presets.forEach(function (p) { if (p.presetNo === eActiveNo) eAp = p; if (p.presetNo === eBestNo) eBp = p; });
+      if (eAp && eBp && eBp.estimatedCP > 0) {
+        var eActLabel = (eAp.role === "hunt" || (eAp.huntLevels >= 10 && eAp.bossLevels < eBp.bossLevels)) ? "사냥용" : cpEstPresetLabel(eAp);
+        var eBestLabel = cpEstPresetLabel(eBp);
+        if (eActiveNo === eBestNo) {
+          return { mode: "estimate-basis", value: currentCp, valueKind: "실측", currentCp: currentCp,
+            activePresetNo: eActiveNo, bestPresetNo: eBestNo, activeLabel: eActLabel, bestLabel: eBestLabel,
+            bestDate: "", verifiedPreset: true, bestRecord: null, estCP: eBp.estimatedCP, estimated: false, source: "worker-hyper-est" };
+        }
+        var eRec = cpBasisFindRecord(currentCp, today, eBestNo, eActiveNo);
+        if (eRec && eRec.cp > 0) {
+          return { mode: "estimate-basis", value: eRec.cp, valueKind: "실측", currentCp: currentCp,
+            activePresetNo: eActiveNo, bestPresetNo: eBestNo, activeLabel: eActLabel, bestLabel: eBestLabel,
+            bestDate: eRec.date || "", verifiedPreset: !!eRec.verifiedPreset, bestRecord: { date: eRec.date || "", cp: eRec.cp, verifiedPreset: !!eRec.verifiedPreset },
+            estCP: eBp.estimatedCP, estimated: false, source: "worker-hyper-est" };
+        }
+        return { mode: "estimate-basis", value: eBp.estimatedCP, valueKind: "추정", currentCp: currentCp,
+          activePresetNo: eActiveNo, bestPresetNo: eBestNo, activeLabel: eActLabel, bestLabel: eBestLabel,
+          bestDate: "", verifiedPreset: false, bestRecord: null, estCP: eBp.estimatedCP, estimated: true, source: "worker-hyper-est" };
+      }
+    }
+
     if (hyperStatPresets && hyperStatPresets.presets && hyperStatPresets.presets.length && hyperStatPresetsName === name) {
       var activeNo = hyperStatPresets.presetNo;
       var bestNo = hyperStatPresets.bestPresetNo;
@@ -3807,6 +3877,11 @@ function normEquips(arr) {
 
   function cpBasisBadgeText(basis) {
     if (!basis) return "";
+    if (basis.mode === "estimate-basis") {
+      var dTxtE = "";
+      if (basis.valueKind === "실측" && basis.bestDate && basis.activePresetNo !== basis.bestPresetNo && parseYMD(basis.bestDate)) dTxtE = " · " + fmtMD(parseYMD(basis.bestDate));
+      return basis.bestLabel + " 프리셋 " + basis.bestPresetNo + "번 최고" + dTxtE;
+    }
     if (basis.mode === "boss-basis") {
       var dateTxt = "";
       if (basis.bestDate && parseYMD(basis.bestDate)) dateTxt = " · " + fmtMD(parseYMD(basis.bestDate)) + (basis.verifiedPreset ? " 실측" : " 최고 실측");
@@ -3844,8 +3919,53 @@ function normEquips(arr) {
     return out.slice(0, 12);
   }
 
+  /* v2.7 — 프리셋 1·2·3 추정 전투력 비교표 (조그맣게) */
+  function cpEstMan(v) { return grpNum(Math.floor(Number(v) / 10000)) + "만"; }
+  function cpEstCmpRowHtml(p, basis) {
+    var isActive = p.presetNo === basis.activePresetNo;
+    var isBest = p.presetNo === basis.bestPresetNo;
+    var val = isActive ? basis.currentCp : p.estimatedCP;
+    var valTxt = isActive ? cpEstMan(val) : ("약 " + cpEstMan(val));
+    var tags = "";
+    if (isActive) tags += ' <span class="cp-cmp-tag is-cur">현재</span>';
+    if (isBest && !isActive) tags += ' <span class="cp-cmp-tag is-best">최고·추정</span>';
+    else if (isBest && isActive) tags += ' <span class="cp-cmp-tag is-best">최고</span>';
+    var sub = "";
+    if (isBest && basis.bestRecord && basis.bestRecord.cp > 0) {
+      var dt = (basis.bestRecord.date && parseYMD(basis.bestRecord.date)) ? " · " + fmtMD(parseYMD(basis.bestRecord.date)) : "";
+      sub = ' <span class="cp-cmp-sub">실측 ' + esc(cpFmtComma(basis.bestRecord.cp)) + dt + "</span>";
+    }
+    return '<div class="cp-cmp-row' + (isBest ? " is-best" : "") + (isActive ? " is-active" : "") + '">' +
+      '<span class="cp-cmp-no">P' + p.presetNo + '</span> <span class="cp-cmp-role">' + esc(cpEstPresetLabel(p)) + '</span> ' +
+      '<span class="cp-cmp-val">' + esc(valTxt) + '</span>' + tags + sub + "</div>";
+  }
+
+  function cpEstBasisHtml(basis) {
+    var caret = '<span class="cp-reason-caret" aria-hidden="true">' + (cpReasonOpen ? "▴" : "▾") + "</span>";
+    var detail = "";
+    if (cpReasonOpen) {
+      var list = (hyperStatPresets && Array.isArray(hyperStatPresets.presets)) ? hyperStatPresets.presets : [];
+      var rows = list.map(function (p) { return cpEstCmpRowHtml(p, basis); }).join("");
+      var note = (hyperStatPresets && hyperStatPresets.cpFormulaNote) ? String(hyperStatPresets.cpFormulaNote) : "";
+      detail = '<div class="cp-reason-detail cp-basis-detail cp-cmp-detail" role="region" aria-label="하이퍼스탯 프리셋 1·2·3 추정 전투력 비교">' +
+        '<div class="cp-cmp-rows">' + rows + "</div>" +
+        (note ? '<div class="cp-cmp-note">' + esc(note) + "</div>" : "") +
+        "</div>";
+    }
+    var isReal = basis.valueKind === "실측";
+    var kindCls = isReal ? "is-real" : "is-est";
+    var kindTxt = isReal ? "실측" : "추정";
+    var icon = isReal ? "⚔️" : "📐";
+    return '<div class="cp-reason cp-basis is-boss-basis is-est-basis' + (cpReasonOpen ? " is-open" : "") + '">' +
+      '<div class="cp-basis-head"><span class="cp-basis-badge">' + icon + " " + esc(cpBasisBadgeText(basis)) + "</span>" +
+      '<span class="cp-val-kind ' + kindCls + '">' + kindTxt + "</span>" +
+      '<button type="button" class="cp-basis-cur" data-cp-reason-toggle aria-expanded="' + (cpReasonOpen ? "true" : "false") + '" aria-label="프리셋 1·2·3 추정 전투력 비교 ' + (cpReasonOpen ? "접기" : "자세히 보기") + '">현재 ' + esc(basis.activeLabel) + " " + basis.activePresetNo + "번: " + esc(cpFmtComma(basis.currentCp)) + " " + caret + "</button></div>" +
+      detail + "</div>";
+  }
+
   function cpBasisHtml(basis) {
     if (!basis) return "";
+    if (basis.mode === "estimate-basis") return cpEstBasisHtml(basis);
     if (basis.mode !== "boss-basis") return "";
     var caret = '<span class="cp-reason-caret" aria-hidden="true">' + (cpReasonOpen ? "▴" : "▾") + "</span>";
     var detail = "";
@@ -3869,10 +3989,16 @@ function normEquips(arr) {
     var chip = el("bossBasisChip");
     if (!chip) return;
     var b = computeCpBasis();
-    if (!b || b.mode !== "boss-basis") { chip.hidden = true; chip.innerHTML = ""; return; }
+    var showEst = b && b.mode === "estimate-basis" && b.activePresetNo !== b.bestPresetNo;
+    if (!b || (b.mode !== "boss-basis" && !showEst)) { chip.hidden = true; chip.innerHTML = ""; return; }
     chip.hidden = false;
-    chip.innerHTML = "⚔️ " + esc(cpBasisBadgeText(b)) + " · <strong>" + esc(cpFmtComma(b.value)) + "</strong>";
-    chip.title = "현재 " + b.activeLabel + " 프리셋 " + b.activePresetNo + "번(" + cpFmtComma(b.currentCp) + ") 대신 보스용 " + b.bestPresetNo + "번 기준 실측으로 보스 배율을 계산했어요.";
+    if (b.mode === "estimate-basis") {
+      chip.innerHTML = (b.valueKind === "실측" ? "⚔️ " : "📐 ") + esc(cpBasisBadgeText(b)) + " · " + esc(b.valueKind) + " · <strong>" + esc(cpFmtComma(b.value)) + "</strong>";
+      chip.title = "현재 " + b.activeLabel + " 프리셋 " + b.activePresetNo + "번(" + cpFmtComma(b.currentCp) + ") 대신 추정 전투력이 가장 높은 " + b.bestPresetNo + "번 기준(" + b.valueKind + ")으로 보스 배율을 계산했어요.";
+    } else {
+      chip.innerHTML = "⚔️ " + esc(cpBasisBadgeText(b)) + " · <strong>" + esc(cpFmtComma(b.value)) + "</strong>";
+      chip.title = "현재 " + b.activeLabel + " 프리셋 " + b.activePresetNo + "번(" + cpFmtComma(b.currentCp) + ") 대신 보스용 " + b.bestPresetNo + "번 기준 실측으로 보스 배율을 계산했어요.";
+    }
   }
 
   function normCpReason(raw, name) {
@@ -4935,7 +5061,12 @@ function normEquips(arr) {
     var cpDelta = cp && cp.delta ? cp.delta : "";
     if (!cpDelta) cpDelta = statCpDeltaFallback();
     if (cpBasisInfo) {
-      if (cpBasisInfo.mode === "boss-basis") cpDelta = cpBasisInfo.activeLabel + " 프리셋 " + cpBasisInfo.activePresetNo + "번 적용 중 (보스용 " + cpBasisInfo.bestPresetNo + "번 기준 유지)";
+      if (cpBasisInfo.mode === "estimate-basis") {
+        if (cpBasisInfo.activePresetNo !== cpBasisInfo.bestPresetNo) {
+          cpDelta = cpBasisInfo.activeLabel + " 프리셋 " + cpBasisInfo.activePresetNo + "번 적용 중 (" + cpBasisInfo.bestLabel + " " + cpBasisInfo.bestPresetNo + "번 " + cpBasisInfo.valueKind + " 기준)";
+        }
+      }
+      else if (cpBasisInfo.mode === "boss-basis") cpDelta = cpBasisInfo.activeLabel + " 프리셋 " + cpBasisInfo.activePresetNo + "번 적용 중 (보스용 " + cpBasisInfo.bestPresetNo + "번 기준 유지)";
       else cpDelta = cpBasisInfo.activeLabel + " 프리셋 " + cpBasisInfo.activePresetNo + "번 기준 (보스용 " + cpBasisInfo.bestPresetNo + "번 기록 없음)";
     }
     var cpSub = cp && cp.sub ? cp.sub : (cp ? "" : "전투력 정보 없음");
@@ -5597,9 +5728,12 @@ function normEquips(arr) {
     }
     var sub = el("bossPreviewSub");
     var previewBasis = (typeof computeCpBasis === "function") ? computeCpBasis() : null;
-    var previewBasisTxt = (previewBasis && previewBasis.mode === "boss-basis")
-      ? " · ⚔️ 보스용 기준 (" + fmtMD(parseYMD(previewBasis.bestDate)) + (previewBasis.verifiedPreset ? " 실측)" : " 최고 실측)")
-      : "";
+    var previewBasisTxt = "";
+    if (previewBasis && previewBasis.mode === "boss-basis") {
+      previewBasisTxt = " · ⚔️ 보스용 기준 (" + fmtMD(parseYMD(previewBasis.bestDate)) + (previewBasis.verifiedPreset ? " 실측)" : " 최고 실측)");
+    } else if (previewBasis && previewBasis.mode === "estimate-basis" && previewBasis.activePresetNo !== previewBasis.bestPresetNo) {
+      previewBasisTxt = " · " + (previewBasis.valueKind === "실측" ? "⚔️ " : "📐 ") + previewBasis.bestLabel + " 프리셋 " + previewBasis.bestPresetNo + "번 최고 (" + previewBasis.valueKind + ")";
+    }
     if (sub) sub.textContent = (fallback ? "적정 구간(150~350%) 보스가 없어 가장 가까운 도전 보스 3종" : "150~350% 주력 구간 대표 보스 3종") + previewBasisTxt;
     if (!picks.length) {
       grid.innerHTML = '<div class="empty-note" style="grid-column:1/-1;">보스 배율 기록이 아직 없어요.</div>';
