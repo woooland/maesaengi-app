@@ -1,15 +1,33 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.7
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.8
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
- *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
+ *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
+ *                                            캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
  *                                            + 장비 프리셋(1·2·3) · 어빌리티 프리셋(1·2·3) 자동 분류
  *                                            + 하이퍼스탯 프리셋 1·2·3 (투자량 · 공식 비율 기반 추정 전투력 · 최고 프리셋)
  *                                            + 전투력 변동 원인(cpChangeReason — 직전 유효 날짜 스냅샷과 전면 비교)
- *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD]
+ *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD][&fresh=1|&nocache=1]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.8 변경 — 속도 최적화 · Cloudflare Cache API(caches.default) 엣지 캐싱(edgeCache)
+ *   · 캐시 키 = 정규화된 URL(경로 + 정렬된 파라미터) + 날짜 + Worker 버전.
+ *     NEXON_API_KEY · Origin · 요청 헤더는 캐시 키/응답에 절대 포함하지 않습니다.
+ *     caches.default 가 없는 환경(로컬/테스트)에서는 모든 캐시 함수가 안전한 no-op.
+ *   · TTL
+ *       - /id (닉네임 → ocid): 7일 (사실상 불변)
+ *       - 과거 날짜(date < 오늘 KST) Nexon 응답: 7일 (이미 끝난 날짜는 절대 안 바뀜)
+ *       - 과거 날짜 데이터 없음(400/404/빈 응답): 6시간 (일시적 5xx·429 는 캐시하지 않음)
+ *       - 현재 날짜(date 생략/오늘) Nexon 응답: 90초
+ *       - 길드(/guild/id · /guild/basic): 6시간
+ *       - /api/character 응답: 90초 · /api/growth-history 응답: 300초
+ *   · fresh=1 또는 nocache=1 이면 현재(비과거) 캐시를 건너뛰고 새로 조회해 캐시를 갱신.
+ *     과거 날짜 · ocid · 길드 캐시는 그대로 재사용합니다.
+ *   · 응답 헤더 X-Cache: HIT|MISS, 본문 meta.cache("hit"|"miss") · growth-history edgeCache("hit"|"miss")
+ *   · 같은 isolate 안에서 동시에 같은 Nexon URL 을 부르면 1회 fetch 로 합칩니다(in-flight dedupe).
+ *   · /health version 2.8, features 에 "edgeCache" 추가 (기존 features 전부 유지)
  *
  * v2.7 변경 — 하이퍼스탯 프리셋 전투력 공식 비율 추정(hyperStatEstCP)
  *   - KMS 전투력 공식의 핵심 인자만으로 프리셋별 추정 전투력을 직접 계산:
@@ -112,8 +130,140 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.7";
+const WORKER_VERSION = "2.8";
 const MAX_NAME_LEN = 24;
+
+/* ================================================================== *
+ * v2.8 — 엣지 캐시(caches.default) 상수 · 헬퍼
+ *   캐시 키는 정규화된 URL(경로 + 정렬된 파라미터) + 날짜 + Worker 버전으로만 만듭니다.
+ *   API 키 · Origin · 요청 헤더 · 개인정보는 캐시 키에 넣지 않습니다.
+ * ================================================================== */
+const EDGE_CACHE_PREFIX = "https://maesaengi-edge.invalid/v" + WORKER_VERSION;
+const EDGE_TTL = {
+  OCID: 604800,           // 7일 — 닉네임 → ocid
+  PAST_NEXON: 604800,     // 7일 — 과거 날짜 Nexon 응답 (불변)
+  PAST_MISSING: 21600,    // 6시간 — 과거 날짜 데이터 없음(400/404/빈 응답)
+  CURRENT_NEXON: 90,      // 90초 — 현재 날짜 Nexon 응답
+  GUILD: 21600,           // 6시간 — 길드 id/basic
+  CHARACTER_RESPONSE: 90, // 90초 — /api/character 응답
+  GROWTH_RESPONSE: 300    // 5분 — /api/growth-history 응답
+};
+const EDGE_MISS_MARK = "__maesaengiEdgeMiss";
+const NEXON_INFLIGHT = {};
+
+function getEdgeCache() {
+  try {
+    if (typeof caches !== "undefined" && caches && caches.default) return caches.default;
+  } catch (e) { /* 캐시 미지원 환경 → no-op */ }
+  return null;
+}
+
+/** 정규화 캐시 키 URL: 경로 + 정렬된 파라미터(빈 값 제외) + Worker 버전 */
+function edgeCacheKey(kind, path, params) {
+  const clean = {};
+  const src = params || {};
+  Object.keys(src).sort().forEach(function (k) {
+    const v = src[k];
+    if (v === undefined || v === null || v === "") return;
+    clean[k] = String(v);
+  });
+  const qs = Object.keys(clean).map(function (k) {
+    return encodeURIComponent(k) + "=" + encodeURIComponent(clean[k]);
+  }).join("&");
+  const p = String(path).replace(/^\/+/, "");
+  return EDGE_CACHE_PREFIX + "/" + kind + "/" + p + (qs ? "?" + qs : "");
+}
+
+function edgeKeyRequest(keyUrl) {
+  try {
+    if (typeof Request !== "undefined") return new Request(keyUrl);
+  } catch (e) { /* Request 미지원 → 문자열 키 사용 */ }
+  return keyUrl;
+}
+
+async function edgeGetJson(keyUrl) {
+  const cache = getEdgeCache();
+  if (!cache) return null;
+  try {
+    const res = await cache.match(edgeKeyRequest(keyUrl));
+    if (!res) return null;
+    const text = await res.text();
+    if (!text) return null;
+    return JSON.parse(text);
+  } catch (e) { return null; }
+}
+
+async function edgePutJson(keyUrl, value, ttl, kind) {
+  const cache = getEdgeCache();
+  if (!cache) return false;
+  try {
+    const res = new Response(JSON.stringify(value), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "max-age=" + Math.max(1, Math.floor(ttl || 1)),
+        "X-Edge-Cache-Kind": String(kind || "data")
+      }
+    });
+    await cache.put(edgeKeyRequest(keyUrl), res);
+    return true;
+  } catch (e) { return false; }
+}
+
+async function edgeGetText(keyUrl) {
+  const cache = getEdgeCache();
+  if (!cache) return null;
+  try {
+    const res = await cache.match(edgeKeyRequest(keyUrl));
+    if (!res) return null;
+    const text = await res.text();
+    return text || null;
+  } catch (e) { return null; }
+}
+
+async function edgePutText(keyUrl, text, ttl, kind) {
+  const cache = getEdgeCache();
+  if (!cache) return false;
+  try {
+    const res = new Response(text, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "max-age=" + Math.max(1, Math.floor(ttl || 1)),
+        "X-Edge-Cache-Kind": String(kind || "response")
+      }
+    });
+    await cache.put(edgeKeyRequest(keyUrl), res);
+    return true;
+  } catch (e) { return false; }
+}
+
+function isEmptyNexonData(v) {
+  if (!v || typeof v !== "object") return true;
+  return Object.keys(v).length === 0;
+}
+
+/** Nexon 요청별 캐시 정책 — 키 · TTL · 실패(데이터 없음) 캐시 여부 · fresh 시 우회 여부 */
+function nexonCachePolicy(path, params, todayKST) {
+  const px = params || {};
+  const dated = px.date !== undefined && px.date !== null && px.date !== "";
+  const past = dated && String(px.date) < todayKST;
+  const key = edgeCacheKey("nexon", path, px);
+  if (path === "/maplestory/v1/id") {
+    return { key: key, ttl: EDGE_TTL.OCID, negativeTtl: 0, past: false, bypassOnFresh: false, kind: "ocid" };
+  }
+  if (path === "/maplestory/v1/guild/id" || path === "/maplestory/v1/guild/basic") {
+    return { key: key, ttl: EDGE_TTL.GUILD, negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0, past: past, bypassOnFresh: false, kind: "guild" };
+  }
+  return {
+    key: key,
+    ttl: past ? EDGE_TTL.PAST_NEXON : EDGE_TTL.CURRENT_NEXON,
+    negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0,
+    past: past,
+    bypassOnFresh: !past, // 과거 날짜는 fresh 여도 불변 캐시를 그대로 사용
+    kind: past ? "past" : "current"
+  };
+}
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
 const HISTORY_FLOOR_DATE = "2023-12-21";
@@ -298,7 +448,7 @@ function formatStatValue(raw, suffix) {
   return out;
 }
 
-async function nexonGet(path, params, apiKey) {
+async function nexonFetchRaw(path, params, apiKey) {
   const url = NEXON_BASE + path + "?" + new URLSearchParams(params).toString();
   const res = await fetch(url, {
     method: "GET",
@@ -310,15 +460,71 @@ async function nexonGet(path, params, apiKey) {
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+  return { res: res, text: text, data: data };
+}
+
+function nexonErrorFrom(res, text, data, edgeMiss) {
+  const name = (data && data.error && data.error.name) || (edgeMiss && edgeMiss.name) || ("HTTP_" + res.status);
+  const message = (data && data.error && data.error.message) || (edgeMiss && edgeMiss.message) || (text || res.statusText || "Nexon API error");
+  const err = new Error(message);
+  err.nexonStatus = res.status;
+  err.nexonName = name;
+  return err;
+}
+
+/**
+ * v2.8 — Nexon API 호출 + 엣지 캐시(ocid 7일 · 과거 날짜 7일 · 현재 90초 · 길드 6시간)
+ *   · fresh(opts.fresh) 이면 현재(비과거) 캐시 읽기를 건너뛰고 새로 조회해 캐시를 갱신
+ *   · 과거 날짜(dated & past)의 400/404/빈 응답은 6시간 실패 캐시 (5xx·429 는 캐시 안 함)
+ *   · 같은 isolate 안에서 같은 URL 동시 호출은 1회 fetch 로 합침(in-flight dedupe)
+ */
+async function nexonGet(path, params, apiKey, opts) {
+  const fresh = !!(opts && opts.fresh);
+  const todayKST = kstNow().date;
+  const policy = nexonCachePolicy(path, params, todayKST);
+  const cacheOn = !!getEdgeCache();
+  const bypassRead = fresh && policy.bypassOnFresh;
+  if (cacheOn && !bypassRead) {
+    const hit = await edgeGetJson(policy.key);
+    if (hit) {
+      if (hit[EDGE_MISS_MARK]) {
+        const missRes = { status: hit.status || 404, statusText: hit.name || "EMPTY" };
+        const eMiss = nexonErrorFrom(missRes, "", null, hit);
+        eMiss.edgeCached = true;
+        throw eMiss;
+      }
+      return hit;
+    }
+  }
+  let pending = NEXON_INFLIGHT[policy.key];
+  if (!pending) {
+    pending = nexonFetchRaw(path, params, apiKey);
+    NEXON_INFLIGHT[policy.key] = pending;
+    const clear = function () { delete NEXON_INFLIGHT[policy.key]; };
+    pending.then(clear, clear);
+  }
+  const raw = await pending;
+  const res = raw.res, text = raw.text, data = raw.data;
   if (!res.ok) {
-    const name = data && data.error && data.error.name ? data.error.name : ("HTTP_" + res.status);
-    const message = data && data.error && data.error.message ? data.error.message : (text || res.statusText || "Nexon API error");
-    const err = new Error(message);
-    err.nexonStatus = res.status;
-    err.nexonName = name;
+    const err = nexonErrorFrom(res, text, data, null);
+    if (cacheOn && policy.negativeTtl > 0 && (res.status === 400 || res.status === 404)) {
+      await edgePutJson(policy.key, {
+        [EDGE_MISS_MARK]: true, status: res.status, name: err.nexonName, message: err.message
+      }, policy.negativeTtl, "missing");
+    }
     throw err;
   }
-  return data || {};
+  const out = data || {};
+  if (cacheOn) {
+    if (policy.negativeTtl > 0 && isEmptyNexonData(out)) {
+      await edgePutJson(policy.key, {
+        [EDGE_MISS_MARK]: true, status: 404, name: "EMPTY_RESPONSE", message: "empty response"
+      }, policy.negativeTtl, "missing");
+    } else if (policy.ttl > 0) {
+      await edgePutJson(policy.key, out, policy.ttl, policy.kind);
+    }
+  }
+  return out;
 }
 
 function mapEquip(it) {
@@ -2037,11 +2243,11 @@ const CP_EXTRA_ENDPOINTS = [
 ];
 
 /** date(없으면 현재) 기준으로 12개 엔드포인트를 병렬 조회. 실패한 항목은 null (비차단) */
-async function fetchExtraForDate(ocid, apiKey, date) {
+async function fetchExtraForDate(ocid, apiKey, date, opts) {
   const params = { ocid: ocid };
   if (date) params.date = date;
   const res = await Promise.all(CP_EXTRA_ENDPOINTS.map(function (ep) {
-    return nexonGet(ep.path, params, apiKey).catch(function () { return null; });
+    return nexonGet(ep.path, params, apiKey, opts).catch(function () { return null; });
   }));
   const out = {};
   CP_EXTRA_ENDPOINTS.forEach(function (ep, i) { out[ep.key] = res[i]; });
@@ -2055,14 +2261,14 @@ async function fetchExtraForDate(ocid, apiKey, date) {
  *   2) 확정한 날짜의 나머지 12개 엔드포인트를 병렬 조회 (12 subrequest)
  *   → 최대 15 subrequest (id 1 + 현재 13 + 직전 15 + 길드 3 = 최대 32 ≤ 50)
  */
-async function fetchPrevSnapshot(ocid, apiKey, todayKST, createdAt) {
+async function fetchPrevSnapshot(ocid, apiKey, todayKST, createdAt, opts) {
   for (let i = 1; i <= CP_REASON_LOOKBACK_DAYS; i++) {
     const d = addDaysYMD(todayKST, -i);
     if (createdAt && d < createdAt) break; // 캐릭터 생성 전 날짜는 조회하지 않음
-    const prevBasic = await nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey)
+    const prevBasic = await nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey, opts)
       .catch(function () { return null; });
     if (prevBasic && Number(prevBasic.character_level) > 0) {
-      const extra = await fetchExtraForDate(ocid, apiKey, d);
+      const extra = await fetchExtraForDate(ocid, apiKey, d, opts);
       return {
         date: d, basic: prevBasic,
         stat: extra.stat, equip: extra.equip, ability: extra.ability,
@@ -2075,10 +2281,10 @@ async function fetchPrevSnapshot(ocid, apiKey, todayKST, createdAt) {
 }
 
 /** 1) 닉네임 → OCID. 400/404 면 null (호출부에서 character_not_found 응답) */
-async function resolveOcid(name, apiKey) {
+async function resolveOcid(name, apiKey, opts) {
   let ocidData;
   try {
-    ocidData = await nexonGet("/maplestory/v1/id", { character_name: name }, apiKey);
+    ocidData = await nexonGet("/maplestory/v1/id", { character_name: name }, apiKey, opts);
   } catch (e) {
     if (e.nexonStatus === 400 || e.nexonStatus === 404) return null;
     throw e;
@@ -2086,14 +2292,14 @@ async function resolveOcid(name, apiKey) {
   return (ocidData && ocidData.ocid) || null;
 }
 
-async function handleCharacter(url, apiKey, cors) {
+async function handleCharacter(url, apiKey, cors, opts) {
   const name = String(url.searchParams.get("name") || "").trim();
   if (!name || name.length > MAX_NAME_LEN) {
     return json({ ok: false, error: "invalid_name", message: "캐릭터 닉네임(name)을 1~24자로 입력해 주세요." }, 400, cors);
   }
   try {
     // 1) 닉네임 → OCID
-    const ocid = await resolveOcid(name, apiKey);
+    const ocid = await resolveOcid(name, apiKey, opts);
     if (!ocid) {
       return json({ ok: false, error: "character_not_found", message: "해당 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요." }, 404, cors);
     }
@@ -2101,8 +2307,8 @@ async function handleCharacter(url, apiKey, cors) {
     // 2) 기본 정보 · 스탯 · 장착 장비(+프리셋) · 어빌리티(+프리셋) · v2.5 확장 스냅샷 9종
     //    (date 생략 → KST 전일 기준) — basic 1 + 나머지 12 = 13 subrequest
     const results = await Promise.all([
-      nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey),
-      fetchExtraForDate(ocid, apiKey, null)
+      nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey, opts),
+      fetchExtraForDate(ocid, apiKey, null, opts)
     ]);
     const basic = results[0] || {};
     const curExtra = results[1] || {};
@@ -2148,7 +2354,7 @@ async function handleCharacter(url, apiKey, cors) {
     //    subrequest: id 1 + 현재 13 + 직전 탐색 최대 3 + 직전 12 + 길드 3 = 최대 32 (무료 한도 50 이내)
     let cpChangeReason = null;
     try {
-      const prevSnap = await fetchPrevSnapshot(ocid, apiKey, now.date, creation.createdAt);
+      const prevSnap = await fetchPrevSnapshot(ocid, apiKey, now.date, creation.createdAt, opts);
       if (prevSnap) {
         const prevEquips = (prevSnap.equip && Array.isArray(prevSnap.equip.item_equipment))
           ? prevSnap.equip.item_equipment.map(mapEquip).slice(0, 30)
@@ -2161,13 +2367,13 @@ async function handleCharacter(url, apiKey, cors) {
           const guildWorld = String(basic.world_name || "").trim();
           try {
             const gid = guildWorld
-              ? await nexonGet("/maplestory/v1/guild/id", { guild_name: curGuildName, world_name: guildWorld }, apiKey)
+              ? await nexonGet("/maplestory/v1/guild/id", { guild_name: curGuildName, world_name: guildWorld }, apiKey, opts)
               : null;
             const ogid = gid && gid.oguild_id;
             if (ogid) {
               const gpair = await Promise.all([
-                nexonGet("/maplestory/v1/guild/basic", { oguild_id: ogid }, apiKey).catch(function () { return null; }),
-                nexonGet("/maplestory/v1/guild/basic", { oguild_id: ogid, date: prevSnap.date }, apiKey).catch(function () { return null; })
+                nexonGet("/maplestory/v1/guild/basic", { oguild_id: ogid }, apiKey, opts).catch(function () { return null; }),
+                nexonGet("/maplestory/v1/guild/basic", { oguild_id: ogid, date: prevSnap.date }, apiKey, opts).catch(function () { return null; })
               ]);
               curGuildBasic = gpair[0];
               prevGuildBasic = gpair[1];
@@ -2251,7 +2457,7 @@ async function handleCharacter(url, apiKey, cors) {
   }
 }
 
-async function handleGrowthHistory(url, apiKey, cors) {
+async function handleGrowthHistory(url, apiKey, cors, opts) {
   const name = String(url.searchParams.get("name") || "").trim();
   if (!name || name.length > MAX_NAME_LEN) {
     return json({ ok: false, error: "invalid_name", message: "캐릭터 닉네임(name)을 1~24자로 입력해 주세요." }, 400, cors);
@@ -2269,15 +2475,15 @@ async function handleGrowthHistory(url, apiKey, cors) {
   const rangeMode = (rawFrom !== null || rawTo !== null);
   try {
     // 1) 닉네임 → OCID
-    const ocid = await resolveOcid(name, apiKey);
+    const ocid = await resolveOcid(name, apiKey, opts);
     if (!ocid) {
       return json({ ok: false, error: "character_not_found", message: "해당 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요." }, 404, cors);
     }
 
     // 2) 현재(최신) basic + stat — 날짜 없이 호출
     const currentPair = await Promise.all([
-      nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey),
-      nexonGet("/maplestory/v1/character/stat", { ocid: ocid }, apiKey).catch(function () { return null; })
+      nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey, opts),
+      nexonGet("/maplestory/v1/character/stat", { ocid: ocid }, apiKey, opts).catch(function () { return null; })
     ]);
     const basic = currentPair[0] || {};
     const stat = currentPair[1];
@@ -2332,8 +2538,8 @@ async function handleGrowthHistory(url, apiKey, cors) {
       const batch = sampleDates.slice(i, i + GROWTH_BATCH_SIZE);
       const results = await Promise.all(batch.map(function (d) {
         return Promise.all([
-          nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey).catch(function () { return null; }),
-          nexonGet("/maplestory/v1/character/stat", { ocid: ocid, date: d }, apiKey).catch(function () { return null; })
+          nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey, opts).catch(function () { return null; }),
+          nexonGet("/maplestory/v1/character/stat", { ocid: ocid, date: d }, apiKey, opts).catch(function () { return null; })
         ]).then(function (pair) {
           return { date: d, basic: pair[0], stat: pair[1] };
         });
@@ -2442,6 +2648,97 @@ async function handleGrowthHistory(url, apiKey, cors) {
   }
 }
 
+/* ================================================================== *
+ * v2.8 — API 응답 엣지 캐시 래퍼
+ *   · /api/character 응답 90초 · /api/growth-history 응답 300초
+ *   · 정규화된 요청 파라미터(닉네임 · from · to)만 캐시 키에 사용(fresh/nocache 미포함)
+ *   · CORS 헤더는 캐시 본문에 넣지 않고 매 요청의 cors 헤더로 새로 붙임
+ *   · 성공(200 ok) 응답만 캐시 · 실패 응답은 캐시하지 않음
+ *   · fresh=1 / nocache=1 이면 응답 캐시를 건너뛰고 새로 조회해 캐시를 갱신
+ * ================================================================== */
+function responseWithCacheHeader(text, status, cors, cacheState) {
+  return new Response(text, {
+    status: status || 200,
+    headers: Object.assign({ "Content-Type": "application/json; charset=utf-8" }, cors || {}, {
+      "X-Cache": cacheState || "MISS"
+    })
+  });
+}
+
+function isFreshRequest(url) {
+  const f = String(url.searchParams.get("fresh") || "").trim().toLowerCase();
+  const n = String(url.searchParams.get("nocache") || "").trim().toLowerCase();
+  return f === "1" || f === "true" || f === "yes" || n === "1" || n === "true" || n === "yes";
+}
+
+async function serveCharacterCached(url, apiKey, cors, opts) {
+  const name = String(url.searchParams.get("name") || "").trim();
+  if (!name || name.length > MAX_NAME_LEN) return handleCharacter(url, apiKey, cors, opts);
+  const cacheKey = edgeCacheKey("response", "/api/character", { name: name });
+  const cacheOn = !!getEdgeCache();
+  if (cacheOn && !opts.fresh) {
+    const hitText = await edgeGetText(cacheKey);
+    if (hitText) {
+      try {
+        const hitBody = JSON.parse(hitText);
+        if (hitBody && hitBody.ok) {
+          hitBody.meta = hitBody.meta || {};
+          hitBody.meta.cache = "hit";
+          hitBody.workerVersion = WORKER_VERSION;
+          return responseWithCacheHeader(JSON.stringify(hitBody), 200, cors, "HIT");
+        }
+      } catch (e) { /* 깨진 캐시는 무시하고 새로 조회 */ }
+    }
+  }
+  const res = await handleCharacter(url, apiKey, cors, opts);
+  const text = await res.text();
+  if (res.status !== 200) return responseWithCacheHeader(text, res.status, cors, "MISS");
+  let body = null;
+  try { body = JSON.parse(text); } catch (e) { body = null; }
+  if (!body || !body.ok) return responseWithCacheHeader(text, res.status || 200, cors, "MISS");
+  body.meta = body.meta || {};
+  body.meta.cache = "miss";
+  const outText = JSON.stringify(body);
+  if (cacheOn) await edgePutText(cacheKey, outText, EDGE_TTL.CHARACTER_RESPONSE, "character");
+  return responseWithCacheHeader(outText, 200, cors, "MISS");
+}
+
+async function serveGrowthHistoryCached(url, apiKey, cors, opts) {
+  const name = String(url.searchParams.get("name") || "").trim();
+  if (!name || name.length > MAX_NAME_LEN) return handleGrowthHistory(url, apiKey, cors, opts);
+  const keyParams = { name: name };
+  const rawFrom = url.searchParams.get("from");
+  const rawTo = url.searchParams.get("to");
+  if (rawFrom) keyParams.from = rawFrom;
+  if (rawTo) keyParams.to = rawTo;
+  const cacheKey = edgeCacheKey("response", "/api/growth-history", keyParams);
+  const cacheOn = !!getEdgeCache();
+  if (cacheOn && !opts.fresh) {
+    const hitText = await edgeGetText(cacheKey);
+    if (hitText) {
+      try {
+        const hitBody = JSON.parse(hitText);
+        if (hitBody && hitBody.ok) {
+          hitBody.edgeCache = "hit";
+          hitBody.workerVersion = WORKER_VERSION;
+          return responseWithCacheHeader(JSON.stringify(hitBody), 200, cors, "HIT");
+        }
+      } catch (e) { /* 깨진 캐시는 무시하고 새로 조회 */ }
+    }
+  }
+  const res = await handleGrowthHistory(url, apiKey, cors, opts);
+  const text = await res.text();
+  if (res.status !== 200) return responseWithCacheHeader(text, res.status, cors, "MISS");
+  let body = null;
+  try { body = JSON.parse(text); } catch (e) { body = null; }
+  if (!body || !body.ok) return responseWithCacheHeader(text, res.status || 200, cors, "MISS");
+  body.edgeCache = "miss";
+  body.workerVersion = WORKER_VERSION;
+  const outText = JSON.stringify(body);
+  if (cacheOn) await edgePutText(cacheKey, outText, EDGE_TTL.GROWTH_RESPONSE, "growth");
+  return responseWithCacheHeader(outText, 200, cors, "MISS");
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
@@ -2461,7 +2758,7 @@ export default {
         version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache"]
       }, 200, cors);
     }
 
@@ -2476,9 +2773,10 @@ export default {
       return json({ ok: false, error: "missing_api_key", message: "서버에 NEXON_API_KEY Secret 이 설정되어 있지 않습니다." }, 500, cors);
     }
 
+    const opts = { fresh: isFreshRequest(url) };
     if (isGrowthHistory) {
-      return handleGrowthHistory(url, apiKey, cors);
+      return serveGrowthHistoryCached(url, apiKey, cors, opts);
     }
-    return handleCharacter(url, apiKey, cors);
+    return serveCharacterCached(url, apiKey, cors, opts);
   }
 };

@@ -98,7 +98,7 @@ body {
     radial-gradient(700px 360px at 4% 4%, rgba(233,87,63,0.10), transparent 65%);
   background-repeat: no-repeat;
 }
-body.modal-open, body.drawer-open { overflow: hidden; }
+body.modal-open { overflow: hidden; }
 a { color: var(--sky); }
 button { font-family: inherit; }
 :focus-visible { outline: 2px solid rgba(255,138,61,0.8); outline-offset: 2px; }
@@ -652,7 +652,6 @@ button { font-family: inherit; }
 }
 .btn.primary:hover { filter: brightness(1.07); }
 .btn.danger { color: var(--danger); border-color: rgba(255,107,129,0.4); }
-.btn.ghost { background: transparent; }
 .btn-ghost { background: var(--bg-elev-2); }
 
 /* ================================================================
@@ -1093,7 +1092,6 @@ button { font-family: inherit; }
 .sig-meta { margin-top: 3px; font-size: 12px; color: #e8dcb8; }
 .sig-pot { margin-top: 4px; font-size: 12px; color: #d9dcef; }
 .sig-foot { display: flex; align-items: center; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
-.sig-value { font-size: 11.5px; color: #ffe2b8; }
 @keyframes goldShimmer {
   0% { background-position: 160% 0; }
   100% { background-position: -60% 0; }
@@ -1173,7 +1171,6 @@ button { font-family: inherit; }
 .tl-metric-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
 .tl-metric-val { margin-top: 5px; font-size: 28px; font-weight: 700; color: #fff; line-height: 1.15; word-break: keep-all; }
 .tl-metric-val.accent-orange { color: var(--maple); }
-.tl-metric-val.accent-mint { color: var(--mint); }
 .tl-metric-sub { margin-top: 5px; font-size: 12px; color: var(--muted-2); line-height: 1.4; }
 .tl-speed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
 .speed-pill {
@@ -1491,17 +1488,6 @@ button { font-family: inherit; }
 .drawer-pot { font-size: 14px; color: #eef0ff; line-height: 1.55; background: rgba(14,16,26,0.5); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; }
 .drawer-advice { font-size: 14.5px; color: #e9ecff; line-height: 1.75; }
 .drawer-advice strong { color: #ffe28a; }
-.drawer-value {
-  margin-top: 16px;
-  display: inline-block;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #ffe2b8;
-  background: rgba(255,138,61,0.14);
-  border: 1px solid rgba(255,138,61,0.4);
-  border-radius: 999px;
-  padding: 5px 12px;
-}
 .drawer-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
 .drawer-foot { margin-top: 20px; padding-top: 12px; border-top: 1px dashed #343958; font-size: 11.5px; color: var(--muted-2); line-height: 1.55; }
 
@@ -1725,7 +1711,6 @@ textarea {
 .boss-chips { margin-top: 8px; }
 .boss-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; line-height: 1.4; white-space: normal; word-break: keep-all; }
 .boss-chip.is-ok { background: rgba(75,227,161,0.14); color: #a5f2cf; border-color: rgba(75,227,161,0.36); }
-.boss-chip.is-over { background: rgba(108,184,255,0.16); color: #cfe6ff; border-color: rgba(108,184,255,0.4); }
 .boss-chip.is-mid { background: rgba(255,200,87,0.14); color: #ffe6a8; border-color: rgba(255,200,87,0.4); }
 .boss-chip.is-short { background: rgba(255,107,129,0.16); color: #ffc2cc; border-color: rgba(255,107,129,0.45); }
 .boss-chip.is-pending { background: rgba(255,255,255,0.06); color: var(--muted); border-color: var(--line); }
@@ -1828,7 +1813,7 @@ textarea {
   <form class="start-card" id="startForm" novalidate>
     <span class="start-pill">🖥️ PC 전용 와이드 에디션 · 1440+ 데스크톱 대시보드</span>
     <div class="start-mascot" aria-hidden="true">
-      <img src="../bosses/orange_mushroom.png" alt="" width="84" height="84" />
+      <img src="../bosses/orange_mushroom.png" alt="" width="84" height="84" loading="lazy" decoding="async" />
     </div>
     <h1 class="start-title pixel">메생이 <span class="pc-chip">PC</span></h1>
     <p class="start-sub">메이플 캐릭터 닉네임을 입력하면 <strong>전투력 · 레벨 · 경험치</strong>와 <strong>성장 타임라인 · 보스 배율 · 장착 장비</strong>를 와이드 화면 한 판에 펼쳐 보여줘요.</p>
@@ -1866,7 +1851,7 @@ textarea {
 <div class="app" id="appShell" hidden>
   <aside class="sidebar" aria-label="사이드바">
     <div class="side-brand">
-      <img class="brand-mascot" src="../bosses/orange_mushroom.png" alt="" width="40" height="40" />
+      <img class="brand-mascot" src="../bosses/orange_mushroom.png" alt="" width="40" height="40" loading="lazy" decoding="async" />
       <div>
         <div class="brand-name pixel">메생이 <span>PC</span></div>
         <div class="brand-sub">메이플 성장 대시보드</div>
@@ -2370,7 +2355,6 @@ textarea {
   var TIER_NAME = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
   var ALLOWED_TONES = ["tag-gold", "tag-mint", "tag-maple", "tag-sky"];
   var EQUIP_TAG_LABEL = { upgrade: "강화 추천", swap: "교체 고려", event: "이벤트·교불" };
-  var EQUIP_TAG_TONE = { upgrade: "tag-gold", swap: "tag-sky", event: "tag-maple" };
   var MUSHROOM_IMG = bossImgUrl("bosses/orange_mushroom.png");
   var WORKER_RANGE_VERSION = "2.1";
   var POT_ORDER = { L: 5, U: 4, E: 3, R: 2, N: 1 };
@@ -2469,7 +2453,6 @@ textarea {
   function diffDaysYMD(a, b) { return Math.floor((dateUTC(a) - dateUTC(b)) / 86400000); }
   function fmtDot(ymd) { return String(ymd).replace(/-/g, "."); }
   function grpNum(n) { return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-  function fmtInt(n) { return grpNum(n); }
   function fmtMan(v) {
     if (v === null || v === undefined || !isFinite(v)) return "-";
     var sign = v < 0 ? "-" : "";
@@ -3196,7 +3179,6 @@ textarea {
 function normEquips(arr) {
     if (!Array.isArray(arr)) return [];
     var tiers = ["L", "U", "E", "R", "N"];
-    var allowedTags = ["upgrade", "swap", "event"];
     return arr.filter(function (e) { return e && typeof e === "object"; }).map(function (e) {
       var out = {
         name: toStr(e.name, "장비"),
@@ -3280,21 +3262,6 @@ function normEquips(arr) {
     var file = s.replace(/\\/g, "/").replace(/^.*\/bosses\//i, "").replace(/^bosses\//i, "").replace(/^\.\.\//, "").replace(/^\.?\//, "");
     return bossAssetBase() + file;
   }
-  /* 보스 객체의 img 가 비어 있거나 이름이 다르면 기준표(BOSS_CP_BENCHMARKS)에서 이름으로 찾아 보완해요. */
-  function bossImgFor(b) {
-    var raw = b && b.img ? String(b.img) : "";
-    if (!raw && b && b.name) {
-      var nm = String(b.name).replace(/\s*\(.*?\)\s*/g, "").replace(/\s+/g, "");
-      for (var i = 0; i < BOSS_CP_BENCHMARKS.length; i++) {
-        var bn = BOSS_CP_BENCHMARKS[i].name.replace(/\s+/g, "");
-        if (bn === nm || nm.indexOf(bn) >= 0 || bn.indexOf(nm) >= 0) { raw = BOSS_CP_BENCHMARKS[i].img; break; }
-      }
-    }
-    if (!raw) raw = "bosses/orange_mushroom.png";
-    return bossImgUrl(raw);
-  }
-
-
   /* ------------------------------------------------------------------ *
    *  Full growth history (since creation) — own localStorage key
    * ------------------------------------------------------------------ */
@@ -4491,9 +4458,11 @@ function normEquips(arr) {
     return true;
   }
 
+  var healthInflight = {};
   function ensureWorkerVersion(server) {
     if (serverVersions[server]) return Promise.resolve(serverVersions[server]);
-    return fetch(server + "/health", { method: "GET", headers: { "Accept": "application/json" } }).then(function (res) {
+    if (healthInflight[server]) return healthInflight[server];
+    var p = fetch(server + "/health", { method: "GET", headers: { "Accept": "application/json" } }).then(function (res) {
       return res.text().then(function (text) {
         var data = null;
         try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
@@ -4502,6 +4471,10 @@ function normEquips(arr) {
         return v || "0";
       });
     }).catch(function () { return serverVersions[server] || "0"; });
+    healthInflight[server] = p;
+    var clear = function () { delete healthInflight[server]; };
+    p.then(clear, clear);
+    return p;
   }
 
   function fetchRangeHistory(server, name, from, to) {
@@ -6554,7 +6527,7 @@ function normEquips(arr) {
       var potKey = (POT_ORDER[e.adi] || 0) > (POT_ORDER[e.pot] || 0) ? e.adi : e.pot;
       var dim = !matchesFilter(e);
       var iconHtml = e.icon
-        ? '<img class="slot-icon" src="' + esc(e.icon) + '" alt="" loading="lazy" referrerpolicy="no-referrer" />'
+        ? '<img class="slot-icon" src="' + esc(e.icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />'
         : '<span class="slot-glyph" aria-hidden="true">' + cell.glyph + '</span>';
       var starHtml = e.star > 0 ? '<span class="slot-star">★' + e.star + '</span>' : '';
       var crownHtml = sig ? '<span class="slot-crown" aria-hidden="true">👑</span>' : '';
@@ -6695,7 +6668,7 @@ function normEquips(arr) {
    *  그대로 상세 패널로 써서 슬롯을 누르면 즉시 교체 표시합니다. */
   function equipDetailIconHtml(e, potKey) {
     if (e && e.icon) {
-      return '<span class="detail-icon-box pot-' + potKey + '"><img class="detail-icon" src="' + esc(e.icon) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /></span>';
+      return '<span class="detail-icon-box pot-' + potKey + '"><img class="detail-icon" src="' + esc(e.icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>';
     }
     return '<span class="detail-icon-box detail-icon-empty pot-' + potKey + '" aria-hidden="true">📦</span>';
   }
@@ -7408,11 +7381,18 @@ function normEquips(arr) {
     if (source !== "user" || !hasCharacterData(DATA)) return;
     var server = getApiServer();
     var name = DATA.character.name;
-    requestLiveCharacter(server, name).then(function (data) {
-      if (!DATA.character || DATA.character.name !== name) return;
+    // v28 — 저장된 스냅샷은 이미 즉시 그려져 있고, /api/character 와 /api/growth-history 를 병렬로 조용히 갱신
+    var charP = requestLiveCharacter(server, name).then(function (data) {
+      if (!DATA.character || DATA.character.name !== name) return null;
       applyLivePayload(data);
-      startGrowthFetch(server, name);
-    }).catch(function () { /* 저장된 기록 유지 */ });
+      return data;
+    }).catch(function () { return null; /* 저장된 기록 유지 */ });
+    var growthP = startGrowthFetch(server, name, { silent: true }).catch(function () { return null; });
+    if (typeof Promise.allSettled === "function") {
+      Promise.allSettled([charP, growthP]);
+    } else {
+      Promise.all([charP, growthP]);
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -7480,19 +7460,18 @@ function normEquips(arr) {
     }).catch(function () { return 0; });
   }
 
-  /* Background fetch of GET <server>/api/growth-history?name=<nickname>.
-   * Never blocks the dashboard; v1 Workers (404 not_found) are handled calmly as "unsupported". */
-  function startGrowthFetch(server, name) {
-    if (!server || !name) return;
-    growthStatus = "loading";
-    renderOverviewTimeline();
-    renderGrowthView();
-    renderHero();
-    renderStats();
+  /* Background fetch of GET <server>/api/growth-history?name=<nickname>[&fresh=1].
+   * v28 — 같은 서버·캐릭터·fresh 조건의 동시 요청은 하나로 합칩니다(in-flight dedupe). */
+  var growthInflight = {};
+  function requestGrowthHistory(server, name, opts) {
+    if (!server || !name) return Promise.resolve(null);
+    var fresh = !!(opts && opts.fresh);
+    var key = server + "|" + name + "|" + (fresh ? "1" : "0");
+    if (growthInflight[key]) return growthInflight[key];
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 30000) : null;
     function clearTimer() { if (timer) window.clearTimeout(timer); }
-    fetch(server + "/api/growth-history?name=" + encodeURIComponent(name), {
+    var p = fetch(server + "/api/growth-history?name=" + encodeURIComponent(name) + (fresh ? "&fresh=1" : ""), {
       method: "GET",
       headers: { "Accept": "application/json" },
       signal: ctrl ? ctrl.signal : undefined
@@ -7510,33 +7489,58 @@ function normEquips(arr) {
           e2.kind = "error";
           throw e2;
         }
+        if (data.workerVersion) serverVersions[server] = String(data.workerVersion);
         return data;
       });
-    }).then(function (data) {
-      clearTimer();
-      if (DATA.character.name !== name) return; // 응답 도착 전 다른 캐릭터로 바뀌면 무시
-      if (data && data.workerVersion) serverVersions[server] = String(data.workerVersion);
-      var gh = normGrowthHistory(data);
-      if (!gh || !gh.points.length) { throw { kind: "error" }; }
-      gh.name = gh.name || name;
-      gh.source = "live";
-      gh.summary = computeGrowthSummary(gh);
-      growthHistory = gh;
-      growthStatus = "ready";
-      rangeState.server = null;
+    }).then(function (data) { clearTimer(); return data; }, function (err) { clearTimer(); throw err; });
+    growthInflight[key] = p;
+    var clear = function () { delete growthInflight[key]; };
+    p.then(clear, clear);
+    return p;
+  }
+
+  function applyGrowthData(server, name, data) {
+    if (!DATA.character || DATA.character.name !== name) return false; // 응답 도착 전 다른 캐릭터로 바뀌면 무시
+    var gh = normGrowthHistory(data);
+    if (!gh || !gh.points.length) { throw { kind: "error" }; }
+    gh.name = gh.name || name;
+    gh.source = "live";
+    gh.summary = computeGrowthSummary(gh);
+    growthHistory = gh;
+    growthStatus = "ready";
+    rangeState.server = null;
+    saveStoredGrowth();
+    renderAll();
+    if (rangeState.preset !== "all") maybeFetchRange();
+    // v22 — 짧은 기록에서 빠진 날짜(예: 12/26)를 단일 날짜 조회로 채운 뒤 다시 렌더
+    fillMissingGrowthDates(server, name, gh).then(function (added) {
+      if (!added || !DATA.character || DATA.character.name !== name) return;
       saveStoredGrowth();
       renderAll();
       if (rangeState.preset !== "all") maybeFetchRange();
-      // v22 — 짧은 기록에서 빠진 날짜(예: 12/26)를 단일 날짜 조회로 채운 뒤 다시 렌더
-      fillMissingGrowthDates(server, name, gh).then(function (added) {
-        if (!added || !DATA.character || DATA.character.name !== name) return;
-        saveStoredGrowth();
-        renderAll();
-        if (rangeState.preset !== "all") maybeFetchRange();
-      });
+    });
+    return true;
+  }
+
+  /* Never blocks the dashboard; v1 Workers (404 not_found) are handled calmly as "unsupported".
+   * v28 — 저장된 타임라인이 이미 있으면 로딩으로 덮지 않고 조용히(silent) 갱신합니다. */
+  function startGrowthFetch(server, name, opts) {
+    if (!server || !name) return Promise.resolve();
+    var hasShown = !!(growthHistory && growthHistory.name === name && growthHistory.points && growthHistory.points.length);
+    var silent = !!(opts && opts.silent) || hasShown;
+    if (!silent) {
+      growthStatus = "loading";
+      renderOverviewTimeline();
+      renderGrowthView();
+      renderHero();
+      renderStats();
+    }
+    var req = (opts && opts.prefetch) ? opts.prefetch : requestGrowthHistory(server, name, opts);
+    return req.then(function (data) {
+      if (!data) return;
+      applyGrowthData(server, name, data);
     }).catch(function (err) {
-      clearTimer();
-      if (DATA.character.name !== name) return;
+      if (!DATA.character || DATA.character.name !== name) return;
       if (growthHistory && growthHistory.points && growthHistory.points.length) {
         growthStatus = "ready"; // 이미 보고 있던 타임라인이 있으면 그대로 유지
         renderAll();
@@ -7550,12 +7554,25 @@ function normEquips(arr) {
     });
   }
 
-  /* Shared fetch for GET <server>/api/character?name=<nickname>. */
-  function requestLiveCharacter(server, name) {
+  /* Shared fetch for GET <server>/api/character?name=<nickname>[&fresh=1].
+   * v28 — 같은 서버·캐릭터·fresh 조건의 동시 요청은 하나로 합칩니다(in-flight dedupe). */
+  var liveCharInflight = {};
+  function requestLiveCharacter(server, name, opts) {
+    var fresh = !!(opts && opts.fresh);
+    var key = server + "|" + name + "|" + (fresh ? "1" : "0");
+    if (liveCharInflight[key]) return liveCharInflight[key];
+    var p = requestLiveCharacterRaw(server, name, fresh);
+    liveCharInflight[key] = p;
+    var clear = function () { delete liveCharInflight[key]; };
+    p.then(clear, clear);
+    return p;
+  }
+
+  function requestLiveCharacterRaw(server, name, fresh) {
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 20000) : null;
     function clearTimer() { if (timer) window.clearTimeout(timer); }
-    return fetch(server + "/api/character?name=" + encodeURIComponent(name), {
+    return fetch(server + "/api/character?name=" + encodeURIComponent(name) + (fresh ? "&fresh=1" : ""), {
       method: "GET",
       headers: { "Accept": "application/json" },
       signal: ctrl ? ctrl.signal : undefined
@@ -7644,12 +7661,14 @@ function normEquips(arr) {
     var btn = el("liveFetchBtn");
     if (btn) btn.disabled = true;
     setApiStatus("'" + name + "' 캐릭터 정보를 불러오는 중…", "");
+    // v28 — 성장 타임라인도 캐릭터 조회와 동시에 병렬로 시작
+    var growthPrefetch = requestGrowthHistory(server, name).catch(function () { return null; });
     requestLiveCharacter(server, name).then(function (data) {
       applyLivePayload(data);
       var c = DATA.character;
       setApiStatus("불러오기 완료! " + c.name + " · Lv." + c.level + " · " + c.server + " · " + c.job + " (장비 " + DATA.equips.length + "개)", "ok");
       toast("실시간 조회로 캐릭터 정보를 불러왔어요");
-      startGrowthFetch(server, c.name);
+      startGrowthFetch(server, c.name, { prefetch: growthPrefetch });
     }).catch(function (err) {
       setApiStatus(liveErrorMessage(err), "error");
     }).then(function () {
@@ -7752,7 +7771,10 @@ function normEquips(arr) {
     if (name.length > 24) name = name.slice(0, 24);
     setSearchBusy(true);
     setStartStatus("'" + name + "' 캐릭터 정보를 불러오는 중…", "");
-    requestLiveCharacter(getApiServer(), name).then(function (data) {
+    // v28 — 성장 타임라인도 캐릭터 조회와 동시에 병렬로 시작
+    var preServer = getApiServer();
+    var growthPrefetch = requestGrowthHistory(preServer, name).catch(function () { return null; });
+    requestLiveCharacter(preServer, name).then(function (data) {
       applyLivePayload(data);
       var c = DATA.character;
       setStartStatus("불러오기 완료! " + c.name + " · Lv." + c.level + " · " + c.server, "ok");
@@ -7760,7 +7782,7 @@ function normEquips(arr) {
       state.view = "overview";
       showAppShell();
       toast(c.name + " 캐릭터를 불러왔어요");
-      startGrowthFetch(getApiServer(), c.name);
+      startGrowthFetch(preServer, c.name, { prefetch: growthPrefetch });
     }).catch(function (err) {
       setSearchBusy(false);
       setStartStatus(searchErrorMessage(err), "error");
@@ -7779,7 +7801,10 @@ function normEquips(arr) {
     if (name.length > 24) name = name.slice(0, 24);
     setSearchBusy(true);
     setSideSearchStatus("'" + name + "' 불러오는 중…", "");
-    requestLiveCharacter(getApiServer(), name).then(function (data) {
+    // v28 — 성장 타임라인도 캐릭터 조회와 동시에 병렬로 시작
+    var preServer = getApiServer();
+    var growthPrefetch = requestGrowthHistory(preServer, name).catch(function () { return null; });
+    requestLiveCharacter(preServer, name).then(function (data) {
       applyLivePayload(data);
       var c = DATA.character;
       setSearchBusy(false);
@@ -7788,7 +7813,7 @@ function normEquips(arr) {
       state.view = "overview";
       showAppShell();
       toast(c.name + " 캐릭터를 불러왔어요");
-      startGrowthFetch(getApiServer(), c.name);
+      startGrowthFetch(preServer, c.name, { prefetch: growthPrefetch });
     }).catch(function (err) {
       setSearchBusy(false);
       setSideSearchStatus(searchErrorMessage(err), "error");
@@ -7807,10 +7832,12 @@ function normEquips(arr) {
     if (btn) { btn.disabled = true; btn.textContent = "↻ 불러오는 중…"; }
     var server = getApiServer();
     var name = DATA.character.name;
-    requestLiveCharacter(server, name).then(function (data) {
+    // v28 — 새로고침 버튼에서만 fresh=1 · 캐릭터와 성장 타임라인을 병렬로 강제 최신 조회
+    var growthPrefetch = requestGrowthHistory(server, name, { fresh: true }).catch(function () { return null; });
+    requestLiveCharacter(server, name, { fresh: true }).then(function (data) {
       applyLivePayload(data);
       toast(DATA.character.name + " 최신 정보로 새로고침했어요");
-      startGrowthFetch(server, DATA.character.name);
+      startGrowthFetch(server, DATA.character.name, { fresh: true, prefetch: growthPrefetch });
     }).catch(function (err) {
       toast(liveErrorMessage(err));
     }).then(function () {
