@@ -1760,7 +1760,9 @@ textarea {
 .harmony-special-chip { font-size: 10.5px; font-weight: 700; color: #cfe6ff; background: rgba(108,184,255,0.08); border: 1px solid rgba(108,184,255,0.32); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .harmony-foot { font-size: 10px; color: #7f86a8; }
 
-
+/* v22 — 전일 대비 증감 색상: 하락(▼)은 빨강, 변동 없음은 중립 */
+.stat-delta.is-neg { color: #ff8a9a; }
+.stat-delta.is-flat { color: var(--muted); }
 
 </style>
 </head>
@@ -3399,7 +3401,9 @@ function normEquips(arr) {
       var expPair = dod.levelDiff > 0
         ? "Lv." + dod.prev.level + " " + fmtExpPct2(dod.prev.expPct) + " → Lv." + dod.cur.level + " " + fmtExpPct2(dod.cur.expPct)
         : fmtExpPct2(dod.prev.expPct) + " → " + fmtExpPct2(dod.cur.expPct);
-      gain = (dod.expDeltaPctp >= 0 ? "+" : "") + dod.expDeltaPctp.toFixed(3) + "%p (" + expPair + ")";
+      // v22 — 직전 기록이 어제가 아니면(결측일을 건너뛴 경우) 비교 기준 날짜를 함께 표시
+      var expBasis = dod.days > 1 ? fmtMD(parseYMD(dod.prev.date)) + " 대비 " : "";
+      gain = (dod.expDeltaPctp >= 0 ? "+" : "") + dod.expDeltaPctp.toFixed(3) + "%p (" + expBasis + expPair + ")";
       gainKnown = true;
     }
     var eta = String(c.levelUpEta || "").trim();
@@ -3412,10 +3416,23 @@ function normEquips(arr) {
     return { deltaPctp: delta, deltaKnown: deltaKnown, gainText: gainKnown ? gain : "-", etaText: eta, dod: dod };
   }
 
-  function statCpDeltaFallback() {
-    var dod = growthDayOverDay();
+  function dodBasisLabel(dod) {
+    if (dod && dod.days > 1) return fmtMD(parseYMD(dod.prev.date)) + " 대비";
+    return "전일 대비";
+  }
+
+  /* v22 — 전일 대비 전투력 증감 문구.
+   *  값이 같으면 '▲ +0'이 아니라 '변동 없음'으로, 직전 기록이 어제가 아니면 '12/27 대비'로 표시 */
+  function dodCpDeltaText(dod, withParen) {
     if (!dod || dod.cpDelta === null || dod.cpDelta === undefined) return "";
-    return (dod.cpDelta >= 0 ? "▲ +" : "▼ -") + fmtMan(Math.abs(dod.cpDelta)) + " (전일 대비)";
+    var basis = dodBasisLabel(dod);
+    if (dod.cpDelta === 0) return withParen ? "변동 없음 (" + basis + ")" : "변동 없음 " + basis;
+    var mid = (dod.cpDelta > 0 ? "▲ +" : "▼ -") + fmtMan(Math.abs(dod.cpDelta));
+    return withParen ? mid + " (" + basis + ")" : mid + " " + basis;
+  }
+
+  function statCpDeltaFallback() {
+    return dodCpDeltaText(growthDayOverDay(), true);
   }
 
   function loadStoredGrowth() {
@@ -3910,7 +3927,7 @@ function normEquips(arr) {
   /* ------------------------------------------------------------------ *
    *  State
    * ------------------------------------------------------------------ */
-  var state = { view: "overview", metric: "bossCp", weekMon: null, bossTier: "all", equipFilter: "all", equipView: "slots", eqTab: "current", equipPresetRole: "all", abilityPresetRole: "all", bossGroupOpen: { graduated: false, next: false } };
+  var state = { view: "overview", metric: "bossCp", weekMon: null, weekUserPicked: false, bossTier: "all", equipFilter: "all", equipView: "slots", eqTab: "current", equipPresetRole: "all", abilityPresetRole: "all", bossGroupOpen: { graduated: false, next: false } };
   var historyMap = new Map();
   var growthRowMap = new Map();
   var weekBounds = { min: null, max: null };
@@ -3948,13 +3965,17 @@ function normEquips(arr) {
     var updated = parseYMD(DATA.character.updatedDate) || new Date();
     var first = dates.length ? new Date(Math.min(dates[0].getTime(), updated.getTime())) : updated;
     var last = dates.length ? new Date(Math.max(dates[dates.length - 1].getTime(), updated.getTime())) : updated;
+    var thisMon = getMonday(new Date());
+    var lastMon = getMonday(last);
+    // v22 — 주간 그래프 기본 주는 오늘 날짜 기준 '이번 주'(월요일이 되어도 지난 주에 머물지 않음).
+    //       이전/다음 주 버튼으로 직접 고른 주(weekUserPicked)는 새 데이터가 와도 유지해요.
     weekBounds.min = getMonday(first);
-    weekBounds.max = getMonday(last);
-    if (!state.weekMon ||
-        state.weekMon.getTime() < weekBounds.min.getTime() ||
-        state.weekMon.getTime() > weekBounds.max.getTime()) {
-      state.weekMon = new Date(weekBounds.max.getTime());
+    weekBounds.max = lastMon.getTime() > thisMon.getTime() ? lastMon : thisMon;
+    if (!state.weekUserPicked || !state.weekMon) {
+      state.weekMon = new Date(thisMon.getTime());
     }
+    if (state.weekMon.getTime() < weekBounds.min.getTime()) state.weekMon = new Date(weekBounds.min.getTime());
+    if (state.weekMon.getTime() > weekBounds.max.getTime()) state.weekMon = new Date(weekBounds.max.getTime());
   }
 
   /* ------------------------------------------------------------------ *
@@ -4171,7 +4192,7 @@ function normEquips(arr) {
       '<div class="stat-card primary">' +
         '<div class="stat-label">전투력</div>' +
         '<div class="stat-num pixel">' + esc(cpValue) + "</div>" +
-        (cpDelta ? '<div class="stat-delta">' + esc(cpDelta) + "</div>" : "") +
+        (cpDelta ? '<div class="stat-delta' + (/^▼/.test(cpDelta) ? " is-neg" : (/^변동 없음/.test(cpDelta) ? " is-flat" : "")) + '">' + esc(cpDelta) + "</div>" : "") +
         (cpSub ? '<div class="stat-sub">' + esc(cpSub) + "</div>" : "") +
       "</div>" +
       '<div class="stat-card">' +
@@ -4483,13 +4504,15 @@ function normEquips(arr) {
     document.querySelectorAll("#chartPills .pill").forEach(function (p) {
       p.classList.toggle("active", p.getAttribute("data-metric") === m);
     });
-    var mon = state.weekMon || weekBounds.max;
+    var mon = state.weekMon || getMonday(new Date());
     if (!mon) return;
     var sun = addDays(mon, 6);
-    var isLatest = fmtYMD(mon) === fmtYMD(weekBounds.max);
+    var thisMon = getMonday(new Date());
+    var isThisWeek = fmtYMD(mon) === fmtYMD(thisMon);
+    var isLastWeek = fmtYMD(mon) === fmtYMD(addDays(thisMon, -7));
     el("weekLabel").textContent =
       (mon.getMonth() + 1) + "." + pad2(mon.getDate()) + "(월) ~ " +
-      (sun.getMonth() + 1) + "." + pad2(sun.getDate()) + "(일)" + (isLatest ? " · 이번 주" : "");
+      (sun.getMonth() + 1) + "." + pad2(sun.getDate()) + "(일)" + (isThisWeek ? " · 이번 주" : (isLastWeek ? " · 지난 주" : ""));
     el("prevWeekBtn").disabled = mon.getTime() <= weekBounds.min.getTime();
     el("nextWeekBtn").disabled = mon.getTime() >= weekBounds.max.getTime();
     el("chartNote").textContent = meta.label;
@@ -4523,7 +4546,7 @@ function normEquips(arr) {
     var barW = slotW * 0.56;
 
     function yAt(v) { return pT + (1 - (v - baseLo) / (ceilHi - baseLo || 1)) * plotH; }
-    var todayKey = DATA.character.updatedDate;
+    var todayKey = todayYMD();
     var todayDt = parseYMD(todayKey) || new Date();
 
     var gridLines = [0, 0.5, 1].map(function (t) {
@@ -6019,7 +6042,7 @@ function normEquips(arr) {
 
           // 핵심 지표 3개 (전투력 · 생성 경과 · 해방)
           var cards = [
-            { label: "전투력", value: cpValue, sub: (ei.dod && ei.dod.cpDelta !== null) ? ((ei.dod.cpDelta >= 0 ? "▲ +" : "▼ -") + fmtMan(Math.abs(ei.dod.cpDelta)) + " 전일 대비") : "" },
+            { label: "전투력", value: cpValue, sub: dodCpDeltaText(ei.dod, false) },
             { label: "생성 경과", value: ci.createdAt ? "D+" + (ci.days === null ? 0 : ci.days) + "일" : "-", sub: ci.createdAt ? "생성 " + fmtDot(ci.createdAt) : "" },
             { label: "해방 여부", value: li.label, sub: li.sub || "" }
           ];
@@ -6383,6 +6406,71 @@ function normEquips(arr) {
     }).catch(function () { /* 저장된 기록 유지 */ });
   }
 
+  /* ------------------------------------------------------------------ *
+   *  v22 — 짧은 기록의 결측일 채우기
+   *  Worker v2.1은 타임라인 표본을 최대 10개만 고르기 때문에 생성 초기(예: 12/17~12/28)에도
+   *  중간 날짜(12/26 등)가 빠질 수 있어요. 전체 구간이 20일 이내인 짧은 기록은
+   *  빠진 날짜를 단일 날짜 기간 조회(from=to)로 하나씩 정직하게 다시 불러와 매일을 채웁니다.
+   *  (Worker v2.3+ 에서는 짧은 구간을 표본에서 빠짐없이 내려주므로 추가 호출이 거의 없어요.)
+   * ------------------------------------------------------------------ */
+  var GROWTH_FILL_SPAN_DAYS = 20;
+  var GROWTH_FILL_MAX_REQUESTS = 12;
+
+  function missingGrowthDates(points, endYMD) {
+    var out = [];
+    if (!points || !points.length) return out;
+    var have = {};
+    points.forEach(function (p) { if (p && p.date) have[p.date] = true; });
+    var cur = parseYMD(points[0].date);
+    var endDt = parseYMD(endYMD);
+    if (!cur || !endDt) return out;
+    var guard = 0;
+    while (cur.getTime() <= endDt.getTime() && guard < 400) {
+      var k = fmtYMD(cur);
+      if (!have[k]) out.push(k);
+      cur = addDays(cur, 1);
+      guard++;
+    }
+    return out;
+  }
+
+  function fillMissingGrowthDates(server, name, gh) {
+    if (!server || !name || !gh || gh.source !== "live" || !gh.points || gh.points.length < 2) return Promise.resolve(0);
+    var today = todayYMD();
+    var span = diffDaysYMD(today, gh.points[0].date);
+    if (span < 0 || span > GROWTH_FILL_SPAN_DAYS) return Promise.resolve(0);
+    var missing = missingGrowthDates(gh.points, today);
+    if (!missing.length || missing.length > GROWTH_FILL_MAX_REQUESTS) return Promise.resolve(0);
+    return ensureWorkerVersion(server).then(function (ver) {
+      if (!versionAtLeast(ver, WORKER_RANGE_VERSION)) return 0;
+      var have = {};
+      gh.points.forEach(function (p) { if (p && p.date) have[p.date] = true; });
+      return Promise.all(missing.map(function (d) {
+        if (have[d]) return Promise.resolve(0);
+        have[d] = true;
+        return fetchRangeHistory(server, name, d, d).then(function (data) {
+          var extra = normGrowthHistory(data);
+          var added = 0;
+          if (extra && extra.points) {
+            extra.points.forEach(function (p) {
+              if (!p || !p.date || p.isCurrent) return;
+              if (gh.points.some(function (x) { return x.date === p.date; })) return;
+              gh.points.push({ date: p.date, level: p.level, expPct: p.expPct, combatPower: p.combatPower, isCurrent: false });
+              added++;
+            });
+          }
+          return added;
+        }).catch(function () { return 0; });
+      })).then(function (counts) {
+        var total = counts.reduce(function (a, b) { return a + b; }, 0);
+        if (!total) return 0;
+        gh.points.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+        gh.summary = computeGrowthSummary(gh);
+        return total;
+      });
+    }).catch(function () { return 0; });
+  }
+
   /* Background fetch of GET <server>/api/growth-history?name=<nickname>.
    * Never blocks the dashboard; v1 Workers (404 not_found) are handled calmly as "unsupported". */
   function startGrowthFetch(server, name) {
@@ -6430,6 +6518,13 @@ function normEquips(arr) {
       saveStoredGrowth();
       renderAll();
       if (rangeState.preset !== "all") maybeFetchRange();
+      // v22 — 짧은 기록에서 빠진 날짜(예: 12/26)를 단일 날짜 조회로 채운 뒤 다시 렌더
+      fillMissingGrowthDates(server, name, gh).then(function (added) {
+        if (!added || !DATA.character || DATA.character.name !== name) return;
+        saveStoredGrowth();
+        renderAll();
+        if (rangeState.preset !== "all") maybeFetchRange();
+      });
     }).catch(function (err) {
       clearTimer();
       if (DATA.character.name !== name) return;
@@ -6995,11 +7090,11 @@ function normEquips(arr) {
     });
     on("prevWeekBtn", "click", function () {
       var prev = addDays(state.weekMon, -7);
-      if (prev.getTime() >= weekBounds.min.getTime()) { state.weekMon = prev; renderChart(); }
+      if (prev.getTime() >= weekBounds.min.getTime()) { state.weekMon = prev; state.weekUserPicked = true; renderChart(); }
     });
     on("nextWeekBtn", "click", function () {
       var next = addDays(state.weekMon, 7);
-      if (next.getTime() <= weekBounds.max.getTime()) { state.weekMon = next; renderChart(); }
+      if (next.getTime() <= weekBounds.max.getTime()) { state.weekMon = next; state.weekUserPicked = true; renderChart(); }
     });
 
     // Boss tier filter pills
@@ -7163,6 +7258,39 @@ function normEquips(arr) {
   }
 
   /* ------------------------------------------------------------------ *
+   *  PWA service worker (optional; skipped on capacitor:// etc.)
+   *  v22 — PC 페이지도 같은 SW를 등록하고 로드 시 업데이트를 확인해
+   *  구버전 SW/캐시에 갇힌 브라우저도 즉시 최신 버전으로 교체되게 합니다.
+   *    - updateViaCache: "none" (sw.js HTTP 캐시 무시)
+   *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — sessionStorage 가드로 무한 루프 방지
+   * ------------------------------------------------------------------ */
+  var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded";
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    var host = location.hostname;
+    var allowed = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
+    if (!allowed) return;
+    var hadController = !!navigator.serviceWorker.controller;
+    try { sessionStorage.removeItem(SW_RELOAD_GUARD_KEY); } catch (e) { /* ignore */ }
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController) return;
+      var already = false;
+      try { already = sessionStorage.getItem(SW_RELOAD_GUARD_KEY) === "1"; } catch (e) { already = false; }
+      if (already) return;
+      try { sessionStorage.setItem(SW_RELOAD_GUARD_KEY, "1"); } catch (e) { /* ignore */ }
+      window.location.reload();
+    });
+    function start() {
+      navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).then(function (reg) {
+        try { reg.update(); } catch (e) { /* ignore */ }
+      }).catch(function () { /* offline shell is optional */ });
+    }
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start);
+  }
+
+  /* ------------------------------------------------------------------ *
    *  Boot
    * ------------------------------------------------------------------ */
   function init() {
@@ -7200,6 +7328,7 @@ function normEquips(arr) {
     } else {
       showStartScreen();
     }
+    registerServiceWorker();
   }
 
   if (document.readyState === "loading") {
