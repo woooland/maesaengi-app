@@ -1790,6 +1790,17 @@ textarea {
 .cp-reason-kind.k-gold { color: #ffe6a8; background: rgba(255,200,87,0.12); border-color: rgba(255,200,87,0.36); border-style: dashed; }
 .cp-reason-desc { grid-column: 2; color: #aeb4d6; word-break: keep-all; overflow-wrap: anywhere; }
 .cp-reason-foot { font-size: 10px; color: #7f86a8; border-top: 1px dashed var(--line); padding-top: 5px; }
+.stat-delta.is-basis { color: #ffd98a; }
+.cp-basis { margin-top: 6px; display: grid; gap: 4px; }
+.cp-basis-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.cp-basis-badge { display: inline-block; font-size: 10px; font-weight: 700; line-height: 1.45; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(255,200,87,0.42); background: rgba(255,200,87,0.13); color: #ffe6a8; white-space: nowrap; }
+.cp-basis-cur { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; margin: 0; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; color: #cfd5f0; font: inherit; font-size: 10px; font-weight: 600; line-height: 1.45; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cp-basis-cur:focus-visible { outline: 2px solid var(--gold, #f5c542); outline-offset: 2px; }
+.cp-basis .cp-reason-detail { margin-top: 4px; }
+.cp-basis-empty { font-size: 10.5px; color: var(--muted); }
+.boss-basis-chip { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px; padding: 3px 10px; font-size: 10.5px; font-weight: 700; line-height: 1.45; border-radius: 999px; border: 1px solid rgba(255,200,87,0.4); background: rgba(255,200,87,0.12); color: #ffe6a8; }
+.boss-basis-chip strong { color: #fff; font-weight: 800; }
+.boss-basis-chip[hidden] { display: none; }
 
 </style>
 </head>
@@ -2092,6 +2103,7 @@ textarea {
         </header>
 
         <div class="boss-est-banner" id="bossEstBanner" hidden>📐 <span><strong>전투력 기준 추정치 (환산/컨트롤 미반영)</strong> — 실시간 전투력으로 보스별 100% 기준 전투력과 비교한 참고용 배율이에요. 레벨뻥·포스뻥 보정까지 함께 표시해요.</span></div>
+        <div class="boss-basis-chip" id="bossBasisChip" hidden></div>
 
         <div class="boss-filter-row" id="bossTierFilters" role="group" aria-label="배율 구간 필터">
           <button class="pill active" data-btier="all" type="button">전체</button>
@@ -3528,6 +3540,341 @@ function normEquips(arr) {
     return '<span class="cp-reason-kind ' + m[2] + '" data-kind="' + esc(String(kind)) + '">' + m[0] + " " + m[1] + "</span>";
   }
 
+  /* ------------------------------------------------------------------ *
+   *  v26 — 하이퍼스탯 최고 기준(보스용) 전투력 유지
+   *   · 현재 활성 하이퍼스탯 프리셋이 보스용 최고 프리셋이 아니면(사냥용 1번 등)
+   *     메인 전투력 카드와 보스 배율 계산은 직전 보스용 실측 전투력을 기준으로 잡고,
+   *     현재 사냥용 프리셋의 실측값은 작게 보조 표시한다.
+   *   · 가짜 전투력 계산 금지 — Worker v2.6 hyperStatPresets 가 있으면 투자량으로 최고 프리셋을
+   *     판별하고, 구 Worker(v2.5)에서는 cpChangeReason 의 하이퍼스탯 프리셋 전환(2→1번)과
+   *     prevCombatPower · /api/growth-history 의 실측값만으로 판단한다.
+   * ------------------------------------------------------------------ */
+  var CP_HYPER_KEY = "gs_hyper_presets";
+  var CP_BASIS_MEMORY_KEY = "gs_cp_basis_memory";
+  var hyperStatPresets = null;
+  var hyperStatPresetsName = "";
+  var cpBasisMemory = null;
+
+  function normHyperStatPresets(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.presets)) return null;
+    var presets = [];
+    raw.presets.forEach(function (p, idx) {
+      if (!p || typeof p !== "object") return;
+      var stats = [];
+      (Array.isArray(p.stats) ? p.stats : []).forEach(function (st) {
+        if (!st || typeof st !== "object") return;
+        stats.push({
+          key: String(st.key || ""),
+          label: String(st.label || st.key || ""),
+          level: Number(st.level) || 0,
+          increase: String(st.increase === undefined || st.increase === null ? "" : st.increase),
+          hunt: !!st.hunt
+        });
+      });
+      presets.push({
+        presetNo: Math.round(toNum(p.presetNo, idx + 1)) || (idx + 1),
+        active: !!p.active,
+        bossLevels: Number(p.bossLevels) || 0,
+        huntLevels: Number(p.huntLevels) || 0,
+        role: String(p.role || "mixed"),
+        stats: stats
+      });
+    });
+    if (!presets.length) return null;
+    presets.sort(function (a, b) { return a.presetNo - b.presetNo; });
+    var activeNo = Math.round(toNum(raw.presetNo, 1)) || 1;
+    var bestNo = Math.round(toNum(raw.bestPresetNo, 0)) || 0;
+    var computedBest = null;
+    presets.forEach(function (p) { if (!computedBest || p.bossLevels > computedBest.bossLevels) computedBest = p; });
+    var hasBest = presets.some(function (p) { return p.presetNo === bestNo; });
+    if (computedBest && computedBest.bossLevels > 0 && (!hasBest || !bestNo)) bestNo = computedBest.presetNo;
+    if (!bestNo) bestNo = activeNo;
+    return { presetNo: activeNo, bestPresetNo: bestNo, presets: presets };
+  }
+  function saveHyperStatPresets(name) {
+    try {
+      if (hyperStatPresets) localStorage.setItem(CP_HYPER_KEY, JSON.stringify({ name: name || "", data: hyperStatPresets }));
+      else localStorage.removeItem(CP_HYPER_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function loadHyperStatPresets(name) {
+    var raw = null;
+    try { raw = localStorage.getItem(CP_HYPER_KEY); } catch (e) { raw = null; }
+    if (!raw) return null;
+    try {
+      var o = JSON.parse(raw);
+      if (!o || !o.data || (name && o.name && o.name !== name)) return null;
+      return normHyperStatPresets(o.data);
+    } catch (e) { return null; }
+  }
+  function saveCpBasisMemory() {
+    try {
+      if (cpBasisMemory) localStorage.setItem(CP_BASIS_MEMORY_KEY, JSON.stringify(cpBasisMemory));
+      else localStorage.removeItem(CP_BASIS_MEMORY_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function loadCpBasisMemory(name) {
+    var raw = null;
+    try { raw = localStorage.getItem(CP_BASIS_MEMORY_KEY); } catch (e) { raw = null; }
+    if (!raw) return null;
+    try {
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== "object" || !o.activePresetNo || !o.bestPresetNo) return null;
+      if (name && o.name && o.name !== name) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  /* cpChangeReason 의 하이퍼스탯 프리셋 전환(예: 2→1번)과 사냥용 전환 여부를 읽는다 */
+  function cpHyperPresetChange(reason) {
+    if (!reason || !Array.isArray(reason.items)) return null;
+    var out = null;
+    var huntUp = false, bossDown = false;
+    reason.items.forEach(function (it) {
+      if (!it || it.kind !== "hyper_stat") return;
+      var txt = String(it.label || "") + " " + String(it.detail || "");
+      var m = txt.match(/하이퍼스탯\s*프리셋\s*(\d)\s*(?:→|->|에서)\s*(\d)\s*번/);
+      if (m && !out) out = { from: Number(m[1]), to: Number(m[2]) };
+      if (it.impact === "up" && /경험치|일반\s*몬스터|드롭|메소/.test(txt)) huntUp = true;
+      if (it.impact === "down" && /보공|보스\s*몬스터|크뎀|크리티컬\s*데미지|방무|방어율|크확|크리티컬\s*확률/.test(txt)) bossDown = true;
+    });
+    if (!out || reason.delta >= 0) return null;
+    return { from: out.from, to: out.to, huntUp: huntUp, bossDown: bossDown };
+  }
+
+  /* Worker 응답 적용 직후 호출 — v2.6 hyperStatPresets 와 사냥용 프리셋 기억 갱신 */
+  function applyHyperBasisFromPayload(src, character) {
+    var name = String(character && character.name || "");
+    var today = String(character && character.updatedDate || "");
+    if (cpBasisMemory && cpBasisMemory.name && cpBasisMemory.name !== name) {
+      cpBasisMemory = null;
+      saveCpBasisMemory();
+    }
+    if (hyperStatPresetsName && hyperStatPresetsName !== name) {
+      hyperStatPresets = null;
+      hyperStatPresetsName = "";
+      saveHyperStatPresets(name);
+    }
+    var hasField = Object.prototype.hasOwnProperty.call(src || {}, "hyperStatPresets");
+    if (hasField) {
+      var hp = normHyperStatPresets(src.hyperStatPresets);
+      hyperStatPresets = hp;
+      hyperStatPresetsName = hp ? name : "";
+      saveHyperStatPresets(name);
+    } else if (hyperStatPresets && src && src.workerVersion && versionAtLeast(String(src.workerVersion), "2.6")) {
+      hyperStatPresets = null;
+      hyperStatPresetsName = "";
+      saveHyperStatPresets(name);
+    }
+
+    var change = cpHyperPresetChange(cpChangeReason);
+    if (hyperStatPresets && hyperStatPresets.presets && hyperStatPresets.presets.length) {
+      var activeNo = hyperStatPresets.presetNo;
+      var bestNo = hyperStatPresets.bestPresetNo;
+      var activeP = null, bestP = null;
+      hyperStatPresets.presets.forEach(function (p) {
+        if (p.presetNo === activeNo) activeP = p;
+        if (p.presetNo === bestNo) bestP = p;
+      });
+      if (activeP && bestP && activeNo !== bestNo && bestP.bossLevels > activeP.bossLevels) {
+        var rec = null;
+        if (change && change.from === bestNo && change.to === activeNo && cpChangeReason && Number(cpChangeReason.prevCombatPower) > 0) {
+          rec = { date: cpChangeReason.fromDate || "", cp: Number(cpChangeReason.prevCombatPower) };
+        }
+        cpBasisMemory = {
+          name: name, evidence: "worker-hyper",
+          activePresetNo: activeNo, bestPresetNo: bestNo,
+          bestDate: rec ? rec.date : "", bestCp: rec ? rec.cp : 0,
+          asOfDate: today
+        };
+      } else {
+        cpBasisMemory = null;
+      }
+      saveCpBasisMemory();
+      return;
+    }
+
+    /* v2.5 하위 호환 — cpChangeReason 의 하이퍼스탯 프리셋 전환(사냥 스탯 상승 포함)으로 판단 */
+    if (change && change.huntUp) {
+      cpBasisMemory = {
+        name: name, evidence: "cp-reason-preset",
+        activePresetNo: change.to, bestPresetNo: change.from,
+        bestDate: cpChangeReason.fromDate || "", bestCp: Number(cpChangeReason.prevCombatPower) || 0,
+        asOfDate: today
+      };
+      saveCpBasisMemory();
+    } else if (change && !change.huntUp) {
+      cpBasisMemory = null;
+      saveCpBasisMemory();
+    } else if (cpBasisMemory && cpBasisMemory.name === name && cpChangeReason && cpChangeReason.toDate === today) {
+      // 오늘도 어제와 하이퍼스탯 프리셋 전환이 없다 → 기존 사냥용 프리셋 상태 유지
+      cpBasisMemory.asOfDate = today;
+      saveCpBasisMemory();
+    } else if (cpBasisMemory && cpBasisMemory.name === name && !cpChangeReason) {
+      // 오늘 비교 스냅샷이 없어 현재 프리셋을 확인할 수 없음 → 낡은 기억을 근거로 쓰지 않는다
+      cpBasisMemory = null;
+      saveCpBasisMemory();
+    }
+  }
+
+  /* 보스용 최고 기준이 될 실측 전투력: 직전 보스용 프리셋 실측 우선, 없으면 성장 기록의 가장 최근 더 높은 실측값 */
+  function cpBasisFindRecord(currentCp, today, bestPresetNo, activePresetNo) {
+    var name = DATA && DATA.character ? String(DATA.character.name || "") : "";
+    if (cpChangeReason && cpChangeReason.fromDate && cpChangeReason.fromDate < today) {
+      var prevCp = Number(cpChangeReason.prevCombatPower);
+      if (prevCp > currentCp) {
+        var ch = cpHyperPresetChange(cpChangeReason);
+        var verified = !!(ch && ch.from === bestPresetNo && ch.to === activePresetNo);
+        if (!hyperStatPresets || verified) {
+          return { date: cpChangeReason.fromDate, cp: prevCp, presetNo: verified ? bestPresetNo : 0, verifiedPreset: verified };
+        }
+      }
+    }
+    var gh = growthHistory;
+    var best = null;
+    if (gh && Array.isArray(gh.points) && (!gh.name || gh.name === name)) {
+      gh.points.forEach(function (p) {
+        if (!p || !p.date || p.date >= today) return;
+        var cp = Number(p.combatPower);
+        if (!(cp > currentCp)) return;
+        if (!best || p.date > best.date || (p.date === best.date && cp > best.cp)) {
+          best = { date: p.date, cp: cp, presetNo: 0, verifiedPreset: false };
+        }
+      });
+    }
+    return best;
+  }
+
+  function cpPresetRoleLabel(role) {
+    if (role === "hunt") return "사냥용";
+    if (role === "boss") return "보스용";
+    if (role === "mixed") return "혼합";
+    return "빈";
+  }
+
+  function computeCpBasis() {
+    if (source !== "user" || !DATA || !DATA.character) return null;
+    var currentCp = parseCombatPowerNumber(DATA.stats);
+    if (!(currentCp > 0)) return null;
+    var name = String(DATA.character.name || "");
+    var today = String(DATA.character.updatedDate || "");
+
+    if (hyperStatPresets && hyperStatPresets.presets && hyperStatPresets.presets.length && hyperStatPresetsName === name) {
+      var activeNo = hyperStatPresets.presetNo;
+      var bestNo = hyperStatPresets.bestPresetNo;
+      if (activeNo === bestNo) return null;
+      var ap = null, bp = null;
+      hyperStatPresets.presets.forEach(function (p) { if (p.presetNo === activeNo) ap = p; if (p.presetNo === bestNo) bp = p; });
+      if (!ap || !bp || bp.bossLevels <= ap.bossLevels) return null;
+      var actLabel = (ap.role === "hunt" || (ap.huntLevels >= 10 && ap.bossLevels < bp.bossLevels)) ? "사냥용" : cpPresetRoleLabel(ap.role);
+      var rec = cpBasisFindRecord(currentCp, today, bestNo, activeNo);
+      if (rec && rec.cp > currentCp) {
+        return { mode: "boss-basis", value: rec.cp, currentCp: currentCp, activePresetNo: activeNo, bestPresetNo: bestNo,
+          activeLabel: actLabel, bestLabel: "보스용", bestDate: rec.date, verifiedPreset: !!rec.verifiedPreset,
+          source: "worker-hyper" };
+      }
+      return { mode: "hunt-no-record", value: currentCp, currentCp: currentCp, activePresetNo: activeNo, bestPresetNo: bestNo, activeLabel: actLabel, source: "worker-hyper" };
+    }
+
+    if (cpBasisMemory && cpBasisMemory.name === name && cpBasisMemory.asOfDate === today) {
+      var aNo = Number(cpBasisMemory.activePresetNo), bNo = Number(cpBasisMemory.bestPresetNo);
+      if (aNo && bNo && aNo !== bNo) {
+        var rec2 = cpBasisFindRecord(currentCp, today, bNo, aNo);
+        if (rec2 && rec2.cp > currentCp) {
+          return { mode: "boss-basis", value: rec2.cp, currentCp: currentCp, activePresetNo: aNo, bestPresetNo: bNo,
+            activeLabel: "사냥용", bestLabel: "보스용", bestDate: rec2.date, verifiedPreset: !!rec2.verifiedPreset,
+            source: cpBasisMemory.evidence || "cp-reason-preset" };
+        }
+        return { mode: "hunt-no-record", value: currentCp, currentCp: currentCp, activePresetNo: aNo, bestPresetNo: bNo, activeLabel: "사냥용", source: cpBasisMemory.evidence || "cp-reason-preset" };
+      }
+    }
+    return null;
+  }
+
+  function effectiveCombatPower() {
+    var cp = parseCombatPowerNumber(DATA && DATA.stats ? DATA.stats : []);
+    if (source !== "user") return cp;
+    var basis = computeCpBasis();
+    return (basis && basis.value > 0) ? basis.value : cp;
+  }
+  function displayBossRatios() {
+    if (source === "user") {
+      var cp = effectiveCombatPower();
+      if (cp > 0) return computeBossRatios(cp);
+    }
+    return DATA.bosses;
+  }
+
+  function cpBasisBadgeText(basis) {
+    if (!basis) return "";
+    if (basis.mode === "boss-basis") {
+      var dateTxt = "";
+      if (basis.bestDate && parseYMD(basis.bestDate)) dateTxt = " · " + fmtMD(parseYMD(basis.bestDate)) + (basis.verifiedPreset ? " 실측" : " 최고 실측");
+      return "보스용 기준 (프리셋 " + basis.bestPresetNo + "번" + dateTxt + ")";
+    }
+    return "🌾 " + basis.activeLabel + " 프리셋 " + basis.activePresetNo + "번 기준 (보스용 " + basis.bestPresetNo + "번 기록 없음)";
+  }
+
+  function cpBasisDiffItems(basis) {
+    var out = [];
+    if (cpChangeReason && Array.isArray(cpChangeReason.items)) {
+      cpChangeReason.items.forEach(function (it) {
+        if (it && it.kind === "hyper_stat" && (it.label || it.detail)) {
+          out.push({ kind: it.kind, label: it.label, detail: it.detail, impact: it.impact, estimated: !!it.estimated });
+        }
+      });
+    }
+    if (out.length || !hyperStatPresets || !Array.isArray(hyperStatPresets.presets)) return out.slice(0, 12);
+    var ap = null, bp = null;
+    hyperStatPresets.presets.forEach(function (p) { if (p.presetNo === basis.activePresetNo) ap = p; if (p.presetNo === basis.bestPresetNo) bp = p; });
+    if (!ap || !bp) return out;
+    out.push({ kind: "hyper_stat", label: "하이퍼스탯 프리셋 " + bp.presetNo + "→" + ap.presetNo + "번", detail: "보스용 최고 프리셋 " + bp.presetNo + "번 → 현재 " + ap.presetNo + "번", impact: "info" });
+    (bp.stats || []).forEach(function (bs) {
+      var as = null;
+      (ap.stats || []).forEach(function (x) { if (x.key === bs.key) as = x; });
+      var al = as ? as.level : 0;
+      if (al === bs.level) return;
+      out.push({
+        kind: "hyper_stat",
+        label: bs.label + " Lv." + bs.level + "→Lv." + al,
+        detail: "하이퍼스탯 " + bs.label + " Lv." + bs.level + (bs.increase ? "(" + bs.increase + ")" : "") + " → Lv." + al + (as && as.increase ? "(" + as.increase + ")" : ""),
+        impact: al > bs.level ? "up" : "down"
+      });
+    });
+    return out.slice(0, 12);
+  }
+
+  function cpBasisHtml(basis) {
+    if (!basis) return "";
+    if (basis.mode !== "boss-basis") return "";
+    var caret = '<span class="cp-reason-caret" aria-hidden="true">' + (cpReasonOpen ? "▴" : "▾") + "</span>";
+    var detail = "";
+    if (cpReasonOpen) {
+      var rows = cpBasisDiffItems(basis);
+      detail = '<div class="cp-reason-detail cp-basis-detail" role="region" aria-label="하이퍼스탯 프리셋 차이">' +
+        (rows.length ? rows.map(function (it) {
+          var cls = it.impact === "up" ? " is-up" : (it.impact === "down" ? " is-down" : "");
+          return '<div class="cp-reason-row"><span class="cp-reason-dot' + cls + '"></span><span class="cp-reason-lbl">' + cpKindBadge(it.kind) + esc(it.label) + (it.estimated ? " <em>추정</em>" : "") + '</span><span class="cp-reason-desc">' + esc(it.detail) + "</span></div>";
+        }).join("") : '<div class="cp-basis-empty">하이퍼스탯 차이 정보를 불러오지 못했어요.</div>') +
+        '<div class="cp-reason-foot">' + esc((basis.bestDate ? fmtMD(parseYMD(basis.bestDate)) + " 보스용 실측 대비 · " : "") + "하이퍼스탯 프리셋 차이 · NEXON Open API") + "</div>" +
+        "</div>";
+    }
+    return '<div class="cp-reason cp-basis is-boss-basis' + (cpReasonOpen ? " is-open" : "") + '">' +
+      '<div class="cp-basis-head"><span class="cp-basis-badge">⚔️ ' + esc(cpBasisBadgeText(basis)) + "</span>" +
+      '<button type="button" class="cp-basis-cur" data-cp-reason-toggle aria-expanded="' + (cpReasonOpen ? "true" : "false") + '" aria-label="하이퍼스탯 차이 ' + (cpReasonOpen ? "접기" : "자세히 보기") + '">현재 ' + esc(basis.activeLabel) + " " + basis.activePresetNo + "번: " + esc(cpFmtComma(basis.currentCp)) + " " + caret + "</button></div>" +
+      detail + "</div>";
+  }
+
+  function updateBossBasisChip() {
+    var chip = el("bossBasisChip");
+    if (!chip) return;
+    var b = computeCpBasis();
+    if (!b || b.mode !== "boss-basis") { chip.hidden = true; chip.innerHTML = ""; return; }
+    chip.hidden = false;
+    chip.innerHTML = "⚔️ " + esc(cpBasisBadgeText(b)) + " · <strong>" + esc(cpFmtComma(b.value)) + "</strong>";
+    chip.title = "현재 " + b.activeLabel + " 프리셋 " + b.activePresetNo + "번(" + cpFmtComma(b.currentCp) + ") 대신 보스용 " + b.bestPresetNo + "번 기준 실측으로 보스 배율을 계산했어요.";
+  }
+
   function normCpReason(raw, name) {
     if (!raw || typeof raw !== "object" || !Array.isArray(raw.items)) return null;
     var items = raw.items.filter(function (it) { return it && (it.label || it.detail); }).slice(0, 14).map(function (it) {
@@ -3542,11 +3889,15 @@ function normEquips(arr) {
     if (!items.length) return null;
     var delta = Number(raw.delta);
     if (!isFinite(delta)) delta = 0;
+    var prevCpRaw = Number(raw.prevCombatPower);
+    var curCpRaw = Number(raw.currentCombatPower);
     return {
       name: String(name || raw.name || ""),
       fromDate: raw.fromDate ? String(raw.fromDate) : "",
       toDate: raw.toDate ? String(raw.toDate) : "",
       delta: delta,
+      prevCombatPower: (raw.prevCombatPower !== undefined && raw.prevCombatPower !== null && isFinite(prevCpRaw)) ? prevCpRaw : null,
+      currentCombatPower: (raw.currentCombatPower !== undefined && raw.currentCombatPower !== null && isFinite(curCpRaw)) ? curCpRaw : null,
       direction: raw.direction || (delta > 0 ? "up" : (delta < 0 ? "down" : "flat")),
       summary: String(raw.summary || ""),
       items: items,
@@ -3756,6 +4107,7 @@ function normEquips(arr) {
       fromDate: String(prev.date || ""),
       toDate: String(toDate || cur.date || ""),
       delta: delta, direction: direction,
+      prevCombatPower: prevCp, currentCombatPower: curCp,
       summary: finalItems.slice(0, 3).map(function (it) { return it.label; }).join(" · "),
       items: finalItems, estimated: estimated,
       source: "local-snapshot"
@@ -3793,6 +4145,7 @@ function normEquips(arr) {
     else if (isV24 || hasField) cpChangeReason = null; // v2.4 가 변동 없음/직전 없음이라고 답한 경우
     else cpChangeReason = prev ? buildLocalCpReason(prev, cur, today) : null;
     saveStoredCpReason();
+    applyHyperBasisFromPayload(src, character);
   }
 
   function cpReasonForDisplay() {
@@ -3805,6 +4158,8 @@ function normEquips(arr) {
   }
 
   function cpReasonHtml() {
+    var basis = typeof computeCpBasis === "function" ? computeCpBasis() : null;
+    if (basis) return cpBasisHtml(basis);
     var r = cpReasonForDisplay();
     if (!r) return "";
     var dir = r.delta < 0 ? "down" : (r.delta > 0 ? "up" : "info");
@@ -4574,9 +4929,15 @@ function normEquips(arr) {
     var ci = creationInfo();
     var li = libInfo(DATA.character.liberationClear);
 
+    var cpBasisInfo = typeof computeCpBasis === "function" ? computeCpBasis() : null;
     var cpValue = cp && cp.value && cp.value !== "-" ? cp.value : "-";
+    if (cpBasisInfo && cpBasisInfo.value > 0) cpValue = cpFmtComma(cpBasisInfo.value);
     var cpDelta = cp && cp.delta ? cp.delta : "";
     if (!cpDelta) cpDelta = statCpDeltaFallback();
+    if (cpBasisInfo) {
+      if (cpBasisInfo.mode === "boss-basis") cpDelta = cpBasisInfo.activeLabel + " 프리셋 " + cpBasisInfo.activePresetNo + "번 적용 중 (보스용 " + cpBasisInfo.bestPresetNo + "번 기준 유지)";
+      else cpDelta = cpBasisInfo.activeLabel + " 프리셋 " + cpBasisInfo.activePresetNo + "번 기준 (보스용 " + cpBasisInfo.bestPresetNo + "번 기록 없음)";
+    }
     var cpSub = cp && cp.sub ? cp.sub : (cp ? "" : "전투력 정보 없음");
     if (cp && cp.key === "combatPower") cpSub = cp.sub === "NEXON Open API" ? "실시간 조회 값" : cp.sub;
 
@@ -4587,7 +4948,7 @@ function normEquips(arr) {
       '<div class="stat-card primary">' +
         '<div class="stat-label">전투력</div>' +
         '<div class="stat-num pixel">' + esc(cpValue) + "</div>" +
-        (cpDelta ? '<div class="stat-delta' + (/^▼/.test(cpDelta) ? " is-neg" : (/^변동 없음/.test(cpDelta) ? " is-flat" : "")) + '">' + esc(cpDelta) + "</div>" : "") +
+        (cpDelta ? '<div class="stat-delta' + (/^▼/.test(cpDelta) ? " is-neg" : (/^변동 없음/.test(cpDelta) ? " is-flat" : (/프리셋 \d+번 (적용|기준)/.test(cpDelta) ? " is-basis" : ""))) + '">' + esc(cpDelta) + "</div>" : "") +
         cpReasonHtml() +
         (cpSub ? '<div class="stat-sub">' + esc(cpSub) + "</div>" : "") +
       "</div>" +
@@ -4999,7 +5360,8 @@ function normEquips(arr) {
    *  Overview — boss preview + equipment highlights
    * ------------------------------------------------------------------ */
   function allBosses() {
-    return [].concat(DATA.bosses.active || [], DATA.bosses.graduated || [], DATA.bosses.next || []);
+    var ratios = (typeof displayBossRatios === "function") ? displayBossRatios() : DATA.bosses;
+    return [].concat(ratios.active || [], ratios.graduated || [], ratios.next || []);
   }
 
   /* 전투력 → 보스별 배율 추정치 39종 (환산/포스·컨트롤 미반영, 참고용) */
@@ -5234,7 +5596,11 @@ function normEquips(arr) {
       if (!picks.length) picks = all.filter(function (b) { return b.pct >= 350; }).sort(function (a, b) { return a.pct - b.pct; }).slice(0, 3);
     }
     var sub = el("bossPreviewSub");
-    if (sub) sub.textContent = fallback ? "적정 구간(150~350%) 보스가 없어 가장 가까운 도전 보스 3종" : "150~350% 주력 구간 대표 보스 3종";
+    var previewBasis = (typeof computeCpBasis === "function") ? computeCpBasis() : null;
+    var previewBasisTxt = (previewBasis && previewBasis.mode === "boss-basis")
+      ? " · ⚔️ 보스용 기준 (" + fmtMD(parseYMD(previewBasis.bestDate)) + (previewBasis.verifiedPreset ? " 실측)" : " 최고 실측)")
+      : "";
+    if (sub) sub.textContent = (fallback ? "적정 구간(150~350%) 보스가 없어 가장 가까운 도전 보스 3종" : "150~350% 주력 구간 대표 보스 3종") + previewBasisTxt;
     if (!picks.length) {
       grid.innerHTML = '<div class="empty-note" style="grid-column:1/-1;">보스 배율 기록이 아직 없어요.</div>';
       return;
@@ -5908,9 +6274,11 @@ function normEquips(arr) {
     });
     var estBanner = el("bossEstBanner");
     if (estBanner) estBanner.hidden = !hasEstimatedBosses();
+    if (typeof updateBossBasisChip === "function") updateBossBasisChip();
     var grid = el("bossGrid");
     if (!grid) return;
-    var total = DATA.bosses.active.length + DATA.bosses.graduated.length + DATA.bosses.next.length;
+    var bossRatios = displayBossRatios();
+    var total = bossRatios.active.length + bossRatios.graduated.length + bossRatios.next.length;
     if (!total) {
       grid.innerHTML = '<div class="empty-card"><strong>보스 배율 기록이 아직 없어요</strong><span>캐릭터·스펙 설정에서 JSON을 가져오거나 샘플 데이터를 불러와 보세요.</span></div>';
       return;
@@ -5922,7 +6290,7 @@ function normEquips(arr) {
     ];
     var html = "";
     groups.forEach(function (g) {
-      var allItems = (DATA.bosses[g.key] || []).slice().sort(function (a, b) { return b.pct - a.pct; });
+      var allItems = (bossRatios[g.key] || []).slice().sort(function (a, b) { return b.pct - a.pct; });
       var items = allItems.filter(function (b) {
         return state.bossTier === "all" || bossTierKey(b.pct) === state.bossTier;
       });
@@ -6097,7 +6465,7 @@ function normEquips(arr) {
     var box = el("equipHarmonyCard");
     if (!box) return;
     if (!DATA || !DATA.equips || !DATA.equips.length) { box.innerHTML = ""; return; }
-    var cp = parseCombatPowerNumber(DATA.stats) || 0;
+    var cp = (typeof effectiveCombatPower === "function" ? effectiveCombatPower() : null) || parseCombatPowerNumber(DATA.stats) || 0;
     if (cp > 0 && cp < 1000000) cp = cp * 10000;
     box.innerHTML = equipHarmonyHtml(DATA.equips, cp);
   }
@@ -6827,9 +7195,8 @@ function normEquips(arr) {
     if (Object.prototype.hasOwnProperty.call(src, "abilityPresets")) presetData.ability = normAbilityPresets(src.abilityPresets);
     else if (c.name !== prevCharName) presetData.ability = null;
     savePresetStorage();
-    // 실시간 캐릭터의 전투력으로 보스 배율을 즉시 계산해 반영 (전투력 기준 추정치)
+    // 실시간 캐릭터의 전투력으로 보스 배율을 즉시 계산해 반영 (v26 — 하이퍼스탯 최고 기준 전투력)
     var liveCp = parseCombatPowerNumber(next.stats);
-    if (liveCp) next.bosses = computeBossRatios(liveCp);
     var liveBossCp = toBossCpMan(liveCp); // 주간 그래프용 '만' 단위 전투력
     var prevName = DATA && DATA.character ? DATA.character.name : null;
     if (!sameCharacter && prevName !== c.name) resetRangeState();
@@ -6857,6 +7224,9 @@ function normEquips(arr) {
     if (!sameCharacter) state.presetSel = null;
     source = "user";
     applyCpReasonFromPayload(src, c);
+    var basisNow = computeCpBasis();
+    var bossCpNow = (basisNow && basisNow.value > 0) ? basisNow.value : liveCp;
+    if (bossCpNow) DATA.bosses = computeBossRatios(bossCpNow);
     persist();
     hasStoredCharacter = hasCharacterData(DATA);
     if (growthHistory && growthHistory.name !== DATA.character.name) {
@@ -6875,9 +7245,10 @@ function normEquips(arr) {
     if (!hasCharacterData(DATA) || source !== "user") return;
     var cp = parseCombatPowerNumber(DATA.stats);
     var changed = false;
-    if (cp) {
-      var bossTotal = (DATA.bosses.active || []).length + (DATA.bosses.graduated || []).length + (DATA.bosses.next || []).length;
-      if (!bossTotal) { DATA.bosses = computeBossRatios(cp); changed = true; }
+    var effCp = (typeof effectiveCombatPower === "function" ? effectiveCombatPower() : cp) || cp;
+    if (effCp) {
+      DATA.bosses = computeBossRatios(effCp);
+      changed = true;
     }
     var growthCpByDate = {};
     if (growthHistory && Array.isArray(growthHistory.points) && growthHistory.name === DATA.character.name) {
@@ -7854,6 +8225,9 @@ function normEquips(arr) {
     }
 
     cpChangeReason = loadStoredCpReason();
+    hyperStatPresets = loadHyperStatPresets(DATA && DATA.character ? String(DATA.character.name || "") : "");
+    hyperStatPresetsName = hyperStatPresets ? String(DATA.character.name || "") : "";
+    cpBasisMemory = loadCpBasisMemory(DATA && DATA.character ? String(DATA.character.name || "") : "");
     if (hasStoredCharacter && source === "user") repairStoredLiveData();
 
     if (hasStoredCharacter) {

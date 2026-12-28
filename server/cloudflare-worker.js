@@ -1,14 +1,24 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.5
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.6
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
  *                                            + 장비 프리셋(1·2·3) · 어빌리티 프리셋(1·2·3) 자동 분류
+ *                                            + 하이퍼스탯 프리셋 1·2·3 (투자량 · 보스용 최고 프리셋)
  *                                            + 전투력 변동 원인(cpChangeReason — 직전 유효 날짜 스냅샷과 전면 비교)
  *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.6 변경 — 하이퍼스탯 최고 기준(hyperStatPresets)
+ *   - /api/character 응답에 hyperStatPresets 추가 (기존 필드 그대로 유지 · v2.5 하위 호환):
+ *       · presetNo: 현재 활성 하이퍼스탯 프리셋 번호 (use_preset_no)
+ *       · bestPresetNo: 보스용 스탯 투자량(보공·크뎀·방무·크확·데미지·공마·주스탯)이 가장 높은 프리셋
+ *         (경험치·일반몬스터 데미지·드롭·메소 획득량은 제외)
+ *       · presets: [{ presetNo, active, bossLevels, huntLevels, role, stats:[{key,label,level,increase}] }]
+ *   - 추가 subrequest 없음 (현재 스냅샷의 hyper-stat 응답을 그대로 재사용)
+ *   - /health version 2.6, features 에 "hyperStatPresets" 추가
  *
  * v2.5 변경 — 전투력 변동 원인 전면 확장(cpReasonFull)
  *   - 전일 대비 비교 대상을 장비·어빌리티·길드·레벨·스탯에서 전투력에 영향을 주는 모든 프리셋·스탯 요소로 확장:
@@ -85,7 +95,7 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.5";
+const WORKER_VERSION = "2.6";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
@@ -887,6 +897,75 @@ function diffHyperStat(prev, cur) {
     });
   });
   return out;
+}
+
+/**
+ * v2.6 — 하이퍼스탯 프리셋 1·2·3 요약
+ *   보스용 스탯(보공·크뎀·방무·크확·데미지·공마·주스탯 등) 레벨 합이 가장 큰 프리셋을
+ *   "보스용 최고 프리셋(bestPresetNo)"로 판별한다. 경험치·일반몬스터 데미지·드롭·메소 획득량은
+ *   사냥용 스탯으로 분리해 보스 투자량에서 제외한다. API가 준 값만 사용하며 추정 전투력은 만들지 않는다.
+ */
+function isHuntHyperKey(key, statType) {
+  const k = String(key || "");
+  const t = String(statType || "");
+  return /^(경험치|일반몬스터 데미지|아이템 드롭률|메소 획득량)$/.test(k)
+    || /경험치|일반\s*몬스터|드롭률|메소\s*획득/.test(t);
+}
+function buildHyperStatPresets(hs) {
+  if (!hasObj(hs)) return null;
+  const rawActive = hs.use_preset_no;
+  const activeNo = clampPresetTo(rawActive, 3);
+  const presets = [];
+  for (let p = 1; p <= 3; p++) {
+    const arr = hyperArr(hs, p);
+    if (!arr) continue;
+    let bossLevels = 0, huntLevels = 0;
+    const stats = [];
+    arr.forEach(function (e) {
+      if (!e || !e.stat_type) return;
+      const lvRaw = Number(e.stat_level);
+      const lv = isFinite(lvRaw) ? Math.max(0, lvRaw) : 0;
+      const key = shortStatName(e.stat_type) || String(e.stat_type);
+      const hunt = isHuntHyperKey(key, e.stat_type);
+      if (lv > 0) { if (hunt) huntLevels += lv; else bossLevels += lv; }
+      stats.push({
+        key: key,
+        label: key,
+        level: lv,
+        increase: (e.stat_increase === undefined || e.stat_increase === null) ? "" : String(e.stat_increase),
+        hunt: hunt
+      });
+    });
+    presets.push({
+      presetNo: p,
+      active: p === activeNo,
+      bossLevels: bossLevels,
+      huntLevels: huntLevels,
+      role: "mixed",
+      stats: stats
+    });
+  }
+  if (!presets.length) return null;
+  let best = null;
+  presets.forEach(function (p) {
+    if (!best || p.bossLevels > best.bossLevels) best = p;
+  });
+  const bestPresetNo = (best && best.bossLevels > 0) ? best.presetNo : activeNo;
+  const bestBoss = best ? best.bossLevels : 0;
+  presets.forEach(function (p) {
+    p.isBest = p.presetNo === bestPresetNo;
+    if (p.bossLevels === 0 && p.huntLevels === 0) p.role = "none";
+    else if (p.presetNo === bestPresetNo && p.bossLevels > p.huntLevels) p.role = "boss";
+    else if (p.huntLevels >= 10 && p.bossLevels < bestBoss) p.role = "hunt";
+    else if (p.huntLevels > p.bossLevels) p.role = "hunt";
+    else if (p.bossLevels > p.huntLevels) p.role = "boss";
+    else p.role = "mixed";
+  });
+  return {
+    presetNo: activeNo,
+    bestPresetNo: bestPresetNo,
+    presets: presets
+  };
 }
 
 /* ----------------------------- 링크 스킬 ----------------------------- */
@@ -1997,6 +2076,7 @@ async function handleCharacter(url, apiKey, cors) {
       equips: equips,
       equipPresets: buildEquipPresets(equip, equips),
       abilityPresets: buildAbilityPresets(ability),
+      hyperStatPresets: buildHyperStatPresets(curExtra.hyper),
       cpChangeReason: cpChangeReason
     }, 200, cors);
   } catch (e) {
@@ -2219,7 +2299,7 @@ export default {
         version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets"]
       }, 200, cors);
     }
 
