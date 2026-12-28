@@ -1418,52 +1418,51 @@ button { font-family: inherit; }
 .equip-slot-empty { text-align: center; padding: 28px 14px; color: var(--muted); font-size: 13px; }
 .slot-hint { font-size: 11.5px; color: var(--muted-2); line-height: 1.55; }
 
+/* v23 — 장착 장비 인라인 상세 패널 (오른쪽 '대표 희귀 장비' 칸을 그대로 활용, 모달/백드롭 없음) */
+.slot-inline-guide { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #343958; font-size: 11.5px; color: #9fb6ea; line-height: 1.5; }
+.equip-inline-detail { border-color: rgba(108,184,255,0.42); background: linear-gradient(180deg, rgba(24,27,44,0.92) 0%, rgba(14,16,26,0.72) 100%); }
+.equip-inline-detail.is-signature { border-color: rgba(245,197,66,0.55); background: linear-gradient(160deg, rgba(245,197,66,0.14) 0%, rgba(14,16,26,0.62) 55%); }
+.inline-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.inline-detail-title { font-size: 12px; font-weight: 800; color: #cfe6ff; letter-spacing: 0.02em; }
+.inline-detail-back { appearance: none; border: 1px solid rgba(245,197,66,0.5); background: rgba(245,197,66,0.12); color: #ffe9a8; font-family: inherit; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.inline-detail-back:hover { border-color: #ffe28a; background: rgba(245,197,66,0.22); }
+.detail-hero { display: flex; align-items: flex-start; gap: 12px; }
+.detail-hero-main { flex: 1; min-width: 0; }
+.detail-icon-box { flex: 0 0 60px; width: 60px; height: 60px; border-radius: 12px; border: 2px solid #3a3f61; background: linear-gradient(180deg, #1b1e33 0%, #11131f 100%); display: grid; place-items: center; overflow: hidden; }
+.detail-icon-box.pot-L { border-color: #4ade80; }
+.detail-icon-box.pot-U { border-color: #facc15; }
+.detail-icon-box.pot-E { border-color: #c084fc; }
+.detail-icon-box.pot-R { border-color: #60a5fa; }
+.detail-icon { width: 78%; height: 78%; object-fit: contain; image-rendering: pixelated; display: block; }
+.detail-icon-empty { font-size: 24px; color: var(--muted); }
+.equip-inline-detail .drawer-top { padding-right: 0; }
+.equip-inline-detail .drawer-title { margin: 8px 0 5px; font-size: 21px; }
+.equip-inline-detail.is-signature .drawer-title { color: #fff6dc; }
+.equip-inline-detail .drawer-block { margin-top: 13px; }
+.equip-inline-detail .drawer-foot { margin-top: 16px; }
+.slot-cell.is-selected, .slot-cell.is-selected:hover { border-color: #ffffff; outline: 3px solid #8fd3ff; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(143,211,255,0.28), 0 0 24px rgba(143,211,255,0.6); transform: translateY(-1px); z-index: 3; animation: none; }
+.slot-cell.is-selected .slot-label { color: #ffffff; }
+.slot-cell.is-selected .slot-icon { filter: drop-shadow(0 0 8px rgba(143,211,255,0.9)); }
+.eq-list-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr); gap: 16px; align-items: start; }
+.eq-list-layout .eq-table { min-width: 0; font-size: 12.5px; }
+.eq-list-layout .eq-table th, .eq-list-layout .eq-table td { padding: 9px 8px; }
+.eq-list-layout .eq-table th { white-space: normal; }
+.eq-list-layout .eq-row .col-pot, .eq-list-layout .eq-row .col-adi, .eq-list-layout .eq-row .col-name { word-break: keep-all; overflow-wrap: anywhere; }
+.eq-list-side { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.eq-row.is-selected td { background-color: rgba(143,211,255,0.10); }
+.eq-row.is-selected td:first-child { box-shadow: inset 4px 0 0 #8fd3ff; }
+.preset-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.8fr); gap: 16px; align-items: start; }
+.preset-item-btn { appearance: none; width: 100%; background: transparent; border: 0; border-top: 1px solid #2a2d48; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.preset-item-btn:hover { background: rgba(255,255,255,0.04); }
+.preset-item-btn.is-selected { background: rgba(143,211,255,0.12); box-shadow: inset 3px 0 0 #8fd3ff; }
+.preset-item-btn .pir-side { display: flex; justify-content: flex-end; }
+@media (max-width: 1180px) {
+  .eq-list-layout, .preset-layout { grid-template-columns: 1fr; }
+}
+
 .eq-foot { margin-top: 10px; font-size: 12px; color: var(--muted-2); line-height: 1.55; }
 
-.eq-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgba(5,6,12,0);
-  transition: background 0.2s;
-  display: flex;
-  justify-content: flex-end;
-}
-.eq-drawer-backdrop.open { background: rgba(5,6,12,0.58); }
-.eq-drawer {
-  width: min(460px, 100vw);
-  height: 100%;
-  background: linear-gradient(180deg, #1e2036 0%, #171928 100%);
-  border-left: 1px solid #3a3f62;
-  box-shadow: -24px 0 70px rgba(0,0,0,0.55);
-  padding: 26px 26px 30px;
-  overflow-y: auto;
-  transform: translateX(102%);
-  transition: transform 0.22s cubic-bezier(.22,.88,.36,1);
-  position: relative;
-}
-.eq-drawer-backdrop.open .eq-drawer { transform: translateX(0); }
-.eq-drawer.is-signature {
-  border-left: 2px solid var(--sig-gold);
-  box-shadow: -24px 0 70px rgba(0,0,0,0.55), -10px 0 50px rgba(245,197,66,0.16);
-  background: linear-gradient(180deg, #292433 0%, #1a1926 55%, #171928 100%);
-}
-.eq-drawer-close {
-  position: absolute;
-  top: 16px; right: 16px;
-  appearance: none;
-  width: 36px; height: 36px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--bg-soft);
-  color: #fff;
-  font-size: 16px;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-.eq-drawer-close:hover { border-color: var(--maple); }
-.drawer-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding-right: 44px; }
+.drawer-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .drawer-slot {
   font-size: 12px;
   font-weight: 700;
@@ -1474,7 +1473,6 @@ button { font-family: inherit; }
   padding: 3px 10px;
 }
 .drawer-title { margin: 12px 0 6px; font-size: 23px; font-weight: 700; color: #fff; line-height: 1.25; word-break: keep-all; }
-.eq-drawer.is-signature .drawer-title { color: #fff6dc; }
 .drawer-stars { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .drawer-stars .drawer-action { color: #dfe3ff; }
 .drawer-stars .drawer-action strong { color: #fff; }
@@ -2084,7 +2082,7 @@ textarea {
         <header class="view-head">
           <div>
             <h2 class="view-title pixel">장착 장비</h2>
-            <p class="view-sub">메이플 장비창 그대로 — 부위별 슬롯에 실제 아이콘으로 배치하고, 슬롯을 누르면 상세 가이드가 열려요</p>
+            <p class="view-sub">메이플 장비창 그대로 — 부위별 슬롯에 실제 아이콘으로 배치하고, 슬롯을 누르면 오른쪽 칸에 상세 가이드가 바로 표시돼요</p>
           </div>
           <div class="view-actions">
             <div class="chart-pills" id="eqViewToggle" role="group" aria-label="장비 보기 방식">
@@ -2111,21 +2109,27 @@ textarea {
             <button class="pill" data-filter="special" type="button">✨ 특수·유틸</button>
           </div>
           <div id="equipSlotsView"></div>
-          <div class="eq-table-wrap" id="equipListView" hidden>
-            <table class="eq-table">
-              <thead>
-                <tr>
-                  <th>부위</th>
-                  <th>장비명</th>
-                  <th>스타포스</th>
-                  <th>윗잠</th>
-                  <th>에디</th>
-                  <th>분류</th>
-                  <th>추천</th>
-                </tr>
-              </thead>
-              <tbody id="equipTbody"></tbody>
-            </table>
+          <div class="eq-list-layout" id="equipListLayout" hidden>
+            <div class="eq-table-wrap" id="equipListView">
+              <table class="eq-table">
+                <thead>
+                  <tr>
+                    <th>부위</th>
+                    <th>장비명</th>
+                    <th>스타포스</th>
+                    <th>윗잠</th>
+                    <th>에디</th>
+                    <th>분류</th>
+                    <th>추천</th>
+                  </tr>
+                </thead>
+                <tbody id="equipTbody"></tbody>
+              </table>
+            </div>
+            <div class="eq-list-side" id="equipListSide">
+              <div id="equipListPanel"></div>
+              <div class="slot-hint">행을 누르면 이 자리에 상세 가이드가 바로 표시돼요.</div>
+            </div>
           </div>
           <div id="equipSpecialSection"></div>
           <div class="eq-foot">※ 슬롯 테두리 색은 잠재 등급(레전드리 초록 · 유니크 노랑 · 에픽 보라 · 레어 파랑)을 나타내요. 👑 <strong>대표 희귀</strong> 금빛 슬롯·행은 교환 가능·희귀도가 가장 높은 1개를 자동으로 골라 강조한 것이에요. ✨ <strong>특수·유틸</strong> 장비(경험치 유틸·드메 사냥템·안드로이드)는 교체·강화 목록에서 제외해 아래에 따로 모아 두었어요.</div>
@@ -2144,7 +2148,10 @@ textarea {
             <button class="pill" data-eqrole="hunt" type="button">🌾 사냥용</button>
             <button class="pill" data-eqrole="mixed" type="button">🔀 혼합</button>
           </div>
-          <div id="equipPresetsWrap"></div>
+          <div class="preset-layout">
+            <div id="equipPresetsWrap"></div>
+            <div class="equip-slot-side" id="equipPresetSide"></div>
+          </div>
         </section>
 
         <section class="card" id="equipTabAbility" hidden>
@@ -2166,14 +2173,6 @@ textarea {
 
     </div>
   </main>
-</div>
-
-<!-- Equip detail drawer -->
-<div class="eq-drawer-backdrop" id="eqDrawerBackdrop" hidden>
-  <aside class="eq-drawer" id="eqDrawer" role="dialog" aria-modal="true" aria-labelledby="eqDrawerTitle">
-    <button type="button" class="eq-drawer-close" id="eqDrawerClose" aria-label="장비 상세 닫기">✕</button>
-    <div id="eqDrawerBody"></div>
-  </aside>
 </div>
 
 <noscript>
@@ -3927,11 +3926,10 @@ function normEquips(arr) {
   /* ------------------------------------------------------------------ *
    *  State
    * ------------------------------------------------------------------ */
-  var state = { view: "overview", metric: "bossCp", weekMon: null, weekUserPicked: false, bossTier: "all", equipFilter: "all", equipView: "slots", eqTab: "current", equipPresetRole: "all", abilityPresetRole: "all", bossGroupOpen: { graduated: false, next: false } };
+  var state = { view: "overview", metric: "bossCp", weekMon: null, weekUserPicked: false, bossTier: "all", equipFilter: "all", equipView: "slots", eqTab: "current", equipPresetRole: "all", abilityPresetRole: "all", equipSel: -1, presetSel: null, bossGroupOpen: { graduated: false, next: false } };
   var historyMap = new Map();
   var growthRowMap = new Map();
   var weekBounds = { min: null, max: null };
-  var equipDrawerIdx = -1;
   var dayNames = ["월", "화", "수", "목", "금", "토", "일"];
   var metricMeta = {
     bossCp: { label: "전투력 (만)", color: "#ff8a3d", color2: "#ffc857", fmt: function (v) { return v.toLocaleString() + "만"; }, fmtShort: function (v) { return v.toLocaleString(); }, fmtDiff: function (d) { return (d >= 0 ? "+" : "") + d.toLocaleString() + "만"; } },
@@ -4993,10 +4991,11 @@ function normEquips(arr) {
     });
     var summary = ["드메 합계 " + dme + "%", "시드링 " + rings + "개", "경험치 유틸 " + exp + "개"];
     var specialItems = items.filter(function (e) { return equipMetaInfo(e).special; });
-    var itemRows = items.map(function (e) {
+    var itemRows = items.map(function (e, i) {
       var m = equipMetaInfo(e);
-      return '<div class="preset-item-row"><span class="pir-slot">' + esc(e.slot || "장비") + '</span><span class="pir-name">' + esc(e.name) + (e.star > 0 ? " ★" + e.star : "") + "</span>" +
-        (m.special ? '<span class="eq-flag">' + esc(m.reason || "특수/유틸") + "</span>" : "") + "</div>";
+      var on = !!(state.presetSel && state.presetSel.presetNo === p.presetNo && state.presetSel.idx === i);
+      return '<button type="button" class="preset-item-row preset-item-btn' + (on ? " is-selected" : "") + '" data-preset-equip="' + p.presetNo + ":" + i + '" aria-pressed="' + (on ? "true" : "false") + '"><span class="pir-slot">' + esc(e.slot || "장비") + '</span><span class="pir-name">' + esc(e.name) + (e.star > 0 ? " ★" + e.star : "") + "</span>" +
+        '<span class="pir-side">' + (m.special ? '<span class="eq-flag">' + esc(m.reason || "특수/유틸") + "</span>" : "") + "</span></button>";
     }).join("");
     return '<article class="preset-card' + (p.active ? " is-active" : "") + '" data-preset-kind="equip" data-preset-no="' + p.presetNo + '" data-role="' + role.key + '">' +
       '<div class="preset-head"><div class="preset-title-wrap"><span class="preset-title pixel">프리셋 ' + p.presetNo + "</span>" +
@@ -5100,6 +5099,7 @@ function normEquips(arr) {
     var view = getEquipPresetView();
     if (!view) {
       wrap.innerHTML = '<div class="empty-note">장비 프리셋 자동 조회는 서버(Worker v2.2) 업데이트 후 켜져요. 지금은 장착 중인 장비만 보여 주고 있어요.</div>';
+      renderEquipPresetSide(view);
       return;
     }
     var activePreset = null;
@@ -5113,6 +5113,48 @@ function normEquips(arr) {
       return equipPresetCardHtml(copy, activePreset, items);
     }).join("");
     wrap.innerHTML = cards || '<div class="empty-note">이 역할에 해당하는 장비 프리셋이 없어요.</div>';
+    renderEquipPresetSide(view);
+  }
+  /* v23 — 장비 프리셋 탭도 오른쪽 인라인 패널에 선택한 프리셋 장비 상세를 표시 */
+  function findPresetItem(view, sel) {
+    if (!view || !sel || !Array.isArray(view.presets)) return null;
+    var found = null;
+    view.presets.forEach(function (p) {
+      if (found || p.presetNo !== sel.presetNo) return;
+      var items = normEquips(Array.isArray(p.items) ? p.items : []);
+      if (items[sel.idx]) found = { preset: p, item: items[sel.idx] };
+    });
+    return found;
+  }
+  function equipPresetInlineHtml(view) {
+    var hit = findPresetItem(view, state.presetSel);
+    if (!hit) {
+      if (state.presetSel) state.presetSel = null;
+      return '<div class="slot-side-card" id="equipPresetDetail"><div class="slot-side-title">🔎 프리셋 장비 상세</div>' +
+        '<div class="slot-hint">프리셋 카드의 <strong>장비 N개 보기</strong>를 펼쳐 장비를 누르면 이 자리에 상세 가이드가 바로 표시돼요.</div></div>';
+    }
+    return '<div class="slot-side-card equip-inline-detail" id="equipPresetDetail">' +
+      '<div class="inline-detail-head">' +
+        '<span class="inline-detail-title">🔎 프리셋 ' + esc(String(hit.preset.presetNo)) + " · " + esc(hit.preset.label || "장비") + '</span>' +
+        '<button type="button" class="inline-detail-back" data-preset-deselect="1" title="프리셋 장비 선택 해제">닫기</button>' +
+      '</div>' +
+      equipDetailBodyHtml(hit.item, { isSignature: false }) +
+      '</div>';
+  }
+  function renderEquipPresetSide(view) {
+    var side = el("equipPresetSide");
+    if (!side) return;
+    side.innerHTML = equipPresetInlineHtml(view);
+  }
+  function syncPresetSelectionUI() {
+    var sel = state.presetSel;
+    var key = sel ? (sel.presetNo + ":" + sel.idx) : "";
+    document.querySelectorAll("#equipPresetsWrap .preset-item-btn").forEach(function (btn) {
+      var on = !!sel && btn.getAttribute("data-preset-equip") === key;
+      btn.classList.toggle("is-selected", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    renderEquipPresetSide(getEquipPresetView());
   }
   function renderAbilityPresets() {
     var wrap = el("abilityPresetsWrap");
@@ -5619,21 +5661,14 @@ function normEquips(arr) {
       var spMeta = equipMetaInfo(e);
       var spHtml = (spMeta.special && spMeta.badge) ? '<span class="slot-special-tag">특수/유틸</span>' : '';
       var title = e.name + ' · ' + (e.slot || cell.label) + (e.star > 0 ? ' ★' + e.star : '') + ' · [' + TIER_NAME[potKey] + '] ' + e.potText + (sig ? ' · 👑 대표 희귀' : '') + (spMeta.special && spMeta.badge ? ' · ✨ 특수/유틸(' + (spMeta.reason || '특수 옵션') + ') 교체 제외' : '');
-      return '<button type="button" class="slot-cell filled pot-' + potKey + (sig ? ' is-signature' : '') + (spMeta.special ? ' is-special' : '') + (dim ? ' dimmed' : '') + '" data-open-equip="' + idx + '" title="' + esc(title) + '" aria-label="' + esc(e.name + ' 상세 보기' + (sig ? ' (대표 희귀)' : '') + (spMeta.special && spMeta.badge ? ' (특수/유틸)' : '')) + '">' +
+      var sel = idx === state.equipSel;
+      return '<button type="button" class="slot-cell filled pot-' + potKey + (sig ? ' is-signature' : '') + (spMeta.special ? ' is-special' : '') + (dim ? ' dimmed' : '') + (sel ? ' is-selected' : '') + '" data-open-equip="' + idx + '" aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(title) + '" aria-label="' + esc(e.name + ' 상세 보기' + (sig ? ' (대표 희귀)' : '') + (spMeta.special && spMeta.badge ? ' (특수/유틸)' : '')) + '">' +
         starHtml + crownHtml + spHtml + iconHtml +
         '<span class="slot-label">' + esc(e.name) + '</span>' +
         '</button>';
     }).join("");
 
-    var sigHtml = "";
-    if (sigIdx >= 0) {
-      var se = DATA.equips[sigIdx];
-      sigHtml = '<div class="slot-side-card" style="border-color:rgba(245,197,66,0.5);background:linear-gradient(150deg,rgba(245,197,66,0.16),rgba(14,16,26,0.5) 60%);">' +
-        '<div class="slot-side-title" style="color:#ffe9a8;">👑 대표 희귀 장비</div>' +
-        '<button type="button" class="slot-extra-row" data-open-equip="' + sigIdx + '" style="border-color:rgba(245,197,66,0.5);">' +
-          '<span class="ser-slot">' + esc(se.slot || "장비") + '</span><span class="ser-name">' + esc(se.name) + (se.star > 0 ? ' ★' + se.star : '') + '</span></button>' +
-        '<div class="slot-hint" style="margin-top:8px;">[' + TIER_NAME[se.pot] + '] ' + esc(se.potText) + '</div></div>';
-    }
+    var sigHtml = equipInlinePanelHtml();
     var legendHtml = '<div class="slot-side-card"><div class="slot-side-title">잠재 등급 테두리 · 스타포스</div>' +
       '<div class="slot-legend">' +
         '<span class="slot-legend-item"><i class="pot-dot pot-L"></i>레전드리</span>' +
@@ -5650,13 +5685,13 @@ function normEquips(arr) {
           return '<button type="button" class="slot-extra-row" data-open-equip="' + o.i + '"><span class="ser-slot">' + esc(o.e.slot || "기타") + '</span><span class="ser-name">' + esc(o.e.name) + (o.e.star > 0 ? ' ★' + o.e.star : '') + '</span></button>';
         }).join("") + '</div></div>';
     }
-    var hintHtml = '<div class="slot-hint">슬롯을 누르면 상세 가이드가 열려요. 실제 아이콘은 NEXON Open API <code>item_icon</code> 기준이며, 잠재 등급이 높은 쪽(윗잠/에디)을 테두리 색으로 보여줘요.</div>';
+    var hintHtml = '<div class="slot-hint">슬롯을 누르면 오른쪽 이 자리에 상세 가이드가 바로 표시돼요(어두운 모달 없이 즉시 교체). 실제 아이콘은 NEXON Open API <code>item_icon</code> 기준이며, 잠재 등급이 높은 쪽(윗잠/에디)을 테두리 색으로 보여줘요.</div>';
     return '<div class="equip-slot-layout">' +
       '<div class="equip-window">' +
         '<div class="equip-window-bar"><span class="equip-window-title">EQUIPMENT</span><span class="equip-window-count">' + DATA.equips.length + '개 장착</span></div>' +
         '<div class="equip-slot-grid">' + cellsHtml + '</div>' +
       '</div>' +
-      '<div class="equip-slot-side">' + sigHtml + legendHtml + overflowHtml + hintHtml + '</div>' +
+      '<div class="equip-slot-side"><div id="equipSidePanel">' + sigHtml + '</div>' + legendHtml + overflowHtml + hintHtml + '</div>' +
     '</div>';
   }
 
@@ -5686,10 +5721,14 @@ function normEquips(arr) {
       p.classList.toggle("active", (p.getAttribute("data-eqview") || "slots") === state.equipView);
     });
     var slotsWrap = el("equipSlotsView");
+    var listLayout = el("equipListLayout");
     var listWrap = el("equipListView");
     var isList = state.equipView === "list";
-    if (slotsWrap) { slotsWrap.hidden = isList; if (!isList) slotsWrap.innerHTML = equipSlotViewHtml(); }
-    if (listWrap) listWrap.hidden = !isList;
+    if (slotsWrap) { slotsWrap.hidden = isList; slotsWrap.innerHTML = isList ? "" : equipSlotViewHtml(); }
+    if (listLayout) listLayout.hidden = !isList;
+    else if (listWrap) listWrap.hidden = !isList;
+    var listPanel = el("equipListPanel");
+    if (listPanel) listPanel.innerHTML = isList ? equipInlinePanelHtml() : "";
     var tbody = el("equipTbody");
     if (!tbody) return;
     var sigIdx = pickRarestEquip(DATA.equips);
@@ -5739,7 +5778,7 @@ function normEquips(arr) {
         return '<span class="eq-cat eq-cat-' + t + '">' + esc(EQUIP_TAG_LABEL[t]) + "</span>";
       }).join(" ");
       var badge = (e.badge && e.badge !== "-") ? '<span class="tag ' + esc(e.tone) + ' eq-pct">' + esc(e.badge) + "</span>" : "";
-      return '<tr class="eq-row' + (sig ? " is-signature" : "") + '" tabindex="0" data-eq-idx="' + o.i + '" aria-label="' + esc(e.name) + ' 상세 보기">' +
+      return '<tr class="eq-row' + (sig ? " is-signature" : "") + (o.i === state.equipSel ? " is-selected" : "") + '" tabindex="0" data-eq-idx="' + o.i + '" aria-label="' + esc(e.name) + ' 상세 보기">' +
         '<td class="col-slot">' + esc(e.slot || "-") + "</td>" +
         '<td class="col-name"><div class="eq-name-wrap"><span class="eq-name">' + esc(e.name) + "</span>" + (sig ? '<span class="sig-badge">👑 대표 희귀</span>' : "") + badge + "</div></td>" +
         '<td class="col-star">' + starHtml + "</td>" +
@@ -5751,60 +5790,121 @@ function normEquips(arr) {
     }).join("");
   }
 
-  function fillEquipDrawer(idx) {
-    var e = DATA.equips[idx];
-    if (!e) return;
-    var sigIdx = pickRarestEquip(DATA.equips);
-    var sig = idx === sigIdx;
-    var drawer = el("eqDrawer");
-    var body = el("eqDrawerBody");
-    if (!body) return;
-    drawer.classList.toggle("is-signature", sig);
-    var tags = e.tags.map(function (t) {
+  /* v23 — 장착 장비 인라인 상세 패널
+   *  모달/백드롭(어두운 화면 + X)을 없애고, 장착 장비 탭 오른쪽 '대표 희귀 장비' 칸을
+   *  그대로 상세 패널로 써서 슬롯을 누르면 즉시 교체 표시합니다. */
+  function equipDetailIconHtml(e, potKey) {
+    if (e && e.icon) {
+      return '<span class="detail-icon-box pot-' + potKey + '"><img class="detail-icon" src="' + esc(e.icon) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /></span>';
+    }
+    return '<span class="detail-icon-box detail-icon-empty pot-' + potKey + '" aria-hidden="true">📦</span>';
+  }
+
+  function equipDetailBodyHtml(e, opts) {
+    if (!e) return "";
+    opts = opts || {};
+    var sig = !!opts.isSignature;
+    var potKey = (POT_ORDER[e.adi] || 0) > (POT_ORDER[e.pot] || 0) ? e.adi : e.pot;
+    var tags = (e.tags || []).map(function (t) {
       return '<span class="eq-cat eq-cat-' + t + '">' + esc(EQUIP_TAG_LABEL[t]) + "</span>";
     }).join(" ");
-    body.innerHTML =
-      '<div class="drawer-top">' +
-        '<span class="drawer-slot">' + esc(e.slot || "장비") + "</span>" +
-        (sig ? '<span class="sig-badge">👑 대표 희귀</span>' : "") +
-        (e.badge && e.badge !== "-" ? '<span class="tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span>" : "") +
-      "</div>" +
-      '<h2 class="drawer-title pixel" id="eqDrawerTitle">' + esc(e.name) + "</h2>" +
-      '<div class="drawer-stars">' +
-        (e.star > 0 ? '<span class="eq-star big">★ ' + e.star + "성</span>" : '<span class="eq-star none big">스타포스 없음</span>') +
-        '<span class="drawer-action">추천: <strong>' + esc(e.action) + "</strong></span>" +
+    var meta = equipMetaInfo(e);
+    var flags = (e.flags && e.flags.length) ? e.flags : equipFlagLabels(e);
+    return '<div class="detail-hero">' +
+        equipDetailIconHtml(e, potKey) +
+        '<div class="detail-hero-main">' +
+          '<div class="drawer-top">' +
+            '<span class="drawer-slot">' + esc(e.slot || "장비") + "</span>" +
+            (sig ? '<span class="sig-badge">👑 대표 희귀</span>' : "") +
+            (e.badge && e.badge !== "-" ? '<span class="tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span>" : "") +
+          "</div>" +
+          '<h2 class="drawer-title pixel"' + (opts.titleId ? ' id="' + opts.titleId + '"' : "") + ">" + esc(e.name) + "</h2>" +
+          '<div class="drawer-stars">' +
+            (e.star > 0 ? '<span class="eq-star big">★ ' + e.star + "성</span>" : '<span class="eq-star none big">스타포스 없음</span>') +
+            '<span class="drawer-action">추천: <strong>' + esc(e.action) + "</strong></span>" +
+          "</div>" +
+        "</div>" +
       "</div>" +
       (sig ? '<div class="drawer-gold-note">이 캐릭터의 장착 장비 중 <strong>교환 가능하고 희귀도가 가장 높은 1개</strong>로 뽑힌 대표 장비예요.</div>' : "") +
-      ((function () { var m = equipMetaInfo(e); return (m.special && m.badge) ? '<div class="drawer-special-note">✨ 특수·유틸 장비예요 — <strong>' + esc(m.reason || "특수 옵션") + "</strong> · 교체 목록 제외</div>" : ""; })()) +
+      ((meta.special && meta.badge) ? '<div class="drawer-special-note">✨ 특수·유틸 장비예요 — <strong>' + esc(meta.reason || "특수 옵션") + "</strong> · 교체 목록 제외</div>" : "") +
       '<div class="drawer-block"><div class="drawer-label">윗잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</div></div>" +
       '<div class="drawer-block"><div class="drawer-label">에디셔널 잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + "]</span> " + esc(e.adiText) + "</div></div>" +
       '<div class="drawer-block"><div class="drawer-label">강화 · 교체 가이드</div><div class="drawer-advice">' + (safeRichText(e.advice) || "등록된 가이드가 아직 없어요.") + "</div></div>" +
-      (((e.flags && e.flags.length) || (function () { return equipFlagLabels(e).length; })()) ? '<div class="drawer-flags">' + (e.flags && e.flags.length ? e.flags : equipFlagLabels(e)).map(function (f) { return '<span class="eq-flag">' + esc(f) + "</span>"; }).join("") + "</div>" : "") +
+      (flags.length ? '<div class="drawer-flags">' + flags.map(function (f) { return '<span class="eq-flag">' + esc(f) + "</span>"; }).join("") + "</div>" : "") +
       (tags ? '<div class="drawer-tags">' + tags + "</div>" : "") +
       '<div class="drawer-foot">※ 잠재 등급·부위별 유효 옵션과 KMS 레벨뻥·포스뻥 기준을 반영한 참고 가이드예요.</div>';
   }
 
-  function openEquipDrawer(idx) {
-    if (!DATA.equips[idx]) return;
-    equipDrawerIdx = idx;
-    fillEquipDrawer(idx);
-    var bd = el("eqDrawerBackdrop");
-    bd.hidden = false;
-    document.body.classList.add("drawer-open");
-    window.requestAnimationFrame(function () { bd.classList.add("open"); });
-    var closeBtn = el("eqDrawerClose");
-    if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  function equipSigSummaryHtml(sigIdx) {
+    if (sigIdx < 0 || !DATA.equips[sigIdx]) return "";
+    var se = DATA.equips[sigIdx];
+    return '<div class="slot-side-card" style="border-color:rgba(245,197,66,0.5);background:linear-gradient(150deg,rgba(245,197,66,0.16),rgba(14,16,26,0.5) 60%);">' +
+      '<div class="slot-side-title" style="color:#ffe9a8;">👑 대표 희귀 장비</div>' +
+      '<button type="button" class="slot-extra-row" data-open-equip="' + sigIdx + '" style="border-color:rgba(245,197,66,0.5);">' +
+        '<span class="ser-slot">' + esc(se.slot || "장비") + '</span><span class="ser-name">' + esc(se.name) + (se.star > 0 ? ' ★' + se.star : '') + '</span></button>' +
+      '<div class="slot-hint" style="margin-top:8px;">[' + TIER_NAME[se.pot] + '] ' + esc(se.potText) + '</div>' +
+      '<div class="slot-inline-guide">다른 슬롯을 누르면 이 자리에 상세가 바로 표시돼요.</div>' +
+      '</div>';
   }
 
-  function closeEquipDrawer() {
-    var bd = el("eqDrawerBackdrop");
-    if (!bd || bd.hidden) return;
-    bd.classList.remove("open");
-    document.body.classList.remove("drawer-open");
-    equipDrawerIdx = -1;
-    window.setTimeout(function () {
-      if (!bd.classList.contains("open")) bd.hidden = true;
-    }, 200);
+  function equipInlinePanelHtml() {
+    var sigIdx = pickRarestEquip(DATA.equips);
+    var selIdx = state.equipSel;
+    var e = (selIdx >= 0 && DATA.equips[selIdx]) ? DATA.equips[selIdx] : null;
+    if (!e) {
+      state.equipSel = -1;
+      return equipSigSummaryHtml(sigIdx);
+    }
+    var sig = selIdx === sigIdx;
+    return '<div class="slot-side-card equip-inline-detail' + (sig ? " is-signature" : "") + '" id="equipInlineDetail">' +
+      '<div class="inline-detail-head">' +
+        '<span class="inline-detail-title">🔎 장비 상세</span>' +
+        '<button type="button" class="inline-detail-back" data-equip-deselect="1" title="선택을 해제하고 대표 희귀 장비로 돌아가기">👑 대표 희귀 보기</button>' +
+      '</div>' +
+      equipDetailBodyHtml(e, { isSignature: sig }) +
+      '</div>';
+  }
+
+  function syncEquipSelectionUI() {
+    var sel = state.equipSel;
+    document.querySelectorAll("#equipSlotsView .slot-cell.filled[data-open-equip]").forEach(function (cell) {
+      var on = Number(cell.getAttribute("data-open-equip")) === sel;
+      cell.classList.toggle("is-selected", on);
+      cell.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    document.querySelectorAll("#equipTbody tr[data-eq-idx]").forEach(function (row) {
+      row.classList.toggle("is-selected", Number(row.getAttribute("data-eq-idx")) === sel);
+    });
+    var html = equipInlinePanelHtml();
+    var activeId = state.equipView === "list" ? "equipListPanel" : "equipSidePanel";
+    var sp = el("equipSidePanel");
+    if (sp) sp.innerHTML = activeId === "equipSidePanel" ? html : "";
+    var lp = el("equipListPanel");
+    if (lp) lp.innerHTML = activeId === "equipListPanel" ? html : "";
+    if (sel >= 0 && window.innerWidth <= 1180) {
+      var panel = el(activeId);
+      if (panel && panel.scrollIntoView) { try { panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (err) { /* ignore */ } }
+    }
+  }
+
+  function openEquipDetail(idx) {
+    if (!DATA || !DATA.equips || !DATA.equips[idx]) return;
+    state.equipSel = idx;
+    if (state.view !== "equips" || state.eqTab !== "current") {
+      state.eqTab = "current";
+      setView("equips");
+      if (window.innerWidth <= 1180) {
+        var panel = state.equipView === "list" ? el("equipListPanel") : el("equipSidePanel");
+        if (panel && panel.scrollIntoView) { try { panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (err) { /* ignore */ } }
+      }
+      return;
+    }
+    syncEquipSelectionUI();
+  }
+
+  function closeEquipDetail() {
+    state.equipSel = -1;
+    syncEquipSelectionUI();
   }
 
   /* ------------------------------------------------------------------ *
@@ -6145,13 +6245,6 @@ function normEquips(arr) {
     renderEquipsView();
     renderPresetViews();
     renderGrowthView();
-    if (equipDrawerIdx >= 0) {
-      var bd = el("eqDrawerBackdrop");
-      if (bd && !bd.hidden) {
-        if (DATA.equips[equipDrawerIdx]) fillEquipDrawer(equipDrawerIdx);
-        else closeEquipDrawer();
-      }
-    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -6318,6 +6411,8 @@ function normEquips(arr) {
     var srcName = typeof src.character.name === "string" ? src.character.name.trim() : "";
     // Keep the user's own highlights/bosses/growth history only when refreshing the same saved character.
     var sameCharacter = source === "user" && !!srcName && srcName === DATA.character.name;
+    var prevSelItem = (state.equipSel >= 0 && DATA && DATA.equips && DATA.equips[state.equipSel]) ? DATA.equips[state.equipSel] : null;
+    var prevSelKey = prevSelItem ? (String(prevSelItem.name || "") + "|" + String(prevSelItem.slot || "")) : "";
     var next = normalizeInput({
       character: src.character,
       stats: src.stats || [],
@@ -6352,6 +6447,16 @@ function normEquips(arr) {
       ]));
     }
     DATA = next;
+    if (prevSelKey) {
+      var nextSel = -1;
+      DATA.equips.forEach(function (e, i) {
+        if (nextSel < 0 && (String(e.name || "") + "|" + String(e.slot || "")) === prevSelKey) nextSel = i;
+      });
+      state.equipSel = nextSel;
+    } else if (!sameCharacter) {
+      state.equipSel = -1;
+    }
+    if (!sameCharacter) state.presetSel = null;
     source = "user";
     persist();
     hasStoredCharacter = hasCharacterData(DATA);
@@ -6926,6 +7031,8 @@ function normEquips(arr) {
     source = "user";
     persist();
     hasStoredCharacter = hasCharacterData(DATA);
+    state.equipSel = -1;
+    state.presetSel = null;
     if (growthHistory && growthHistory.name !== DATA.character.name) {
       growthHistory = null;
       growthStatus = "idle";
@@ -6972,6 +7079,8 @@ function normEquips(arr) {
     state.view = "overview";
     state.equipFilter = "all";
     state.equipView = "slots";
+    state.equipSel = -1;
+    state.presetSel = null;
     state.bossTier = "all";
     resetRangeState();
     renderAll();
@@ -6997,6 +7106,8 @@ function normEquips(arr) {
     DATA = buildEmptyData();
     source = "empty";
     hasStoredCharacter = false;
+    state.equipSel = -1;
+    state.presetSel = null;
     fillSettingsForm();
     closeModal(el("settingsModal"));
     showStartScreen();
@@ -7046,12 +7157,20 @@ function normEquips(arr) {
       var openEq = t.closest("[data-open-equip]");
       if (openEq) {
         var idx = Number(openEq.getAttribute("data-open-equip"));
-        setView("equips");
-        openEquipDrawer(idx);
+        openEquipDetail(idx);
         return;
       }
+      if (t.closest("[data-equip-deselect]")) { closeEquipDetail(); return; }
       var eqRow = t.closest("tr[data-eq-idx]");
-      if (eqRow) { openEquipDrawer(Number(eqRow.getAttribute("data-eq-idx"))); return; }
+      if (eqRow) { openEquipDetail(Number(eqRow.getAttribute("data-eq-idx"))); return; }
+      var presetEq = t.closest("[data-preset-equip]");
+      if (presetEq) {
+        var presetParts = String(presetEq.getAttribute("data-preset-equip") || "").split(":");
+        state.presetSel = { presetNo: Number(presetParts[0]), idx: Number(presetParts[1]) };
+        syncPresetSelectionUI();
+        return;
+      }
+      if (t.closest("[data-preset-deselect]")) { state.presetSel = null; syncPresetSelectionUI(); return; }
     });
 
     // Growth chart hover / focus / click tooltips
@@ -7171,12 +7290,6 @@ function normEquips(arr) {
     on("rangeFrom", "change", applyCustomRange);
     on("rangeTo", "change", applyCustomRange);
 
-    // Equipment drawer
-    on("eqDrawerClose", "click", closeEquipDrawer);
-    on("eqDrawerBackdrop", "click", function (ev) {
-      if (ev.target === el("eqDrawerBackdrop")) closeEquipDrawer();
-    });
-
     // Settings / info openers
     on("openSettingsSide", "click", function () { openSettings(false); });
     on("openInfoSide", "click", function () { openModal(el("infoModal")); });
@@ -7191,20 +7304,20 @@ function normEquips(arr) {
       });
     });
 
-    // Keyboard: Esc closes drawer then modal; Enter/Space on equip row opens drawer
+    // Keyboard: Esc closes modal, or clears inline equip selection; Enter/Space on equip row opens inline detail
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape") {
-        var bd = el("eqDrawerBackdrop");
-        if (bd && !bd.hidden) { closeEquipDrawer(); return; }
         var open = document.querySelectorAll(".modal-backdrop:not([hidden])");
-        if (open.length) closeModal(open[open.length - 1]);
+        if (open.length) { closeModal(open[open.length - 1]); return; }
+        if (state.view === "equips" && state.eqTab === "current" && state.equipSel >= 0) { closeEquipDetail(); return; }
+        if (state.view === "equips" && state.eqTab === "presets" && state.presetSel) { state.presetSel = null; syncPresetSelectionUI(); return; }
         return;
       }
       if ((ev.key === "Enter" || ev.key === " ") && ev.target instanceof Element) {
         var row = ev.target.closest("tr[data-eq-idx]");
         if (row) {
           ev.preventDefault();
-          openEquipDrawer(Number(row.getAttribute("data-eq-idx")));
+          openEquipDetail(Number(row.getAttribute("data-eq-idx")));
         }
       }
     });
