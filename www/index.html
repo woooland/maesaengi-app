@@ -1606,6 +1606,27 @@ noscript .wrap { padding-top: 40px; }
 .stat-delta.is-neg { color: #ff8a9a; }
 .stat-delta.is-flat { color: var(--muted); }
 
+/* v24 — 전투력 변동 이유 (조그만 칩 + 탭/클릭하면 짧게 펼침) */
+.stat-grid { position: relative; }
+.cp-reason { margin-top: 5px; }
+.cp-reason-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; width: 100%; padding: 2px 0; margin: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cp-reason-toggle:focus-visible { outline: 2px solid var(--gold, #f5c542); outline-offset: 2px; border-radius: 6px; }
+.cp-reason-tag { display: inline-block; max-width: 100%; font-size: 9.5px; font-weight: 700; line-height: 1.4; padding: 1px 5px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #cdd3ef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-reason-tag.is-up { color: #a5f2cf; background: rgba(75,227,161,0.13); border-color: rgba(75,227,161,0.34); }
+.cp-reason-tag.is-down { color: #ffc2cc; background: rgba(255,107,129,0.14); border-color: rgba(255,107,129,0.38); }
+.cp-reason-more { font-size: 9.5px; font-weight: 700; color: var(--muted); }
+.cp-reason-caret { font-size: 9px; color: var(--muted); margin-left: 1px; }
+.cp-reason-detail { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 45; background: #1b1e33; border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; box-shadow: 0 14px 34px rgba(0,0,0,0.5); display: grid; gap: 6px; }
+.cp-reason-detail * { min-width: 0; }
+.cp-reason-row { display: grid; grid-template-columns: 8px auto; gap: 2px 7px; align-items: baseline; font-size: 11px; line-height: 1.45; }
+.cp-reason-dot { width: 7px; height: 7px; border-radius: 50%; background: #8f96ba; display: inline-block; }
+.cp-reason-dot.is-up { background: #4be3a1; }
+.cp-reason-dot.is-down { background: #ff6b81; }
+.cp-reason-lbl { font-weight: 700; color: #eef0ff; word-break: keep-all; }
+.cp-reason-lbl em { font-style: normal; font-size: 9px; font-weight: 700; color: #ffe6a8; background: rgba(255,200,87,0.14); border: 1px solid rgba(255,200,87,0.35); border-radius: 999px; padding: 0 4px; margin-left: 2px; }
+.cp-reason-desc { grid-column: 2; color: #aeb4d6; word-break: keep-all; overflow-wrap: anywhere; }
+.cp-reason-foot { font-size: 9.5px; color: #7f86a8; border-top: 1px dashed var(--line); padding-top: 6px; }
+
 </style>
 </head>
 <body>
@@ -3095,6 +3116,348 @@ function normEquips(arr) {
     return dodCpDeltaText(growthDayOverDay(), true);
   }
 
+  /* ------------------------------------------------------------------ *
+   *  v24 — 전투력 변동 원인 한 줄 (Worker v2.4 cpChangeReason + v2.3 하위 호환)
+   *   · Worker v2.4 응답의 cpChangeReason(직전 유효 날짜 스냅샷과의 실제 차이)을 우선 표시
+   *   · 구 Worker(v2.3)처럼 cpChangeReason 이 없으면, 이 기기에 저장해 둔
+   *     직전 날짜의 가벼운 조회 스냅샷과만 비교해 같은 형식의 사유를 추정 표시
+   *   · 확인되지 않은 원인은 만들지 않고, 장비·프리셋·길드·레벨·어빌리티 변화 없이
+   *     스탯·전투력만 변했을 때는 "버프·보약 변동 추정"만 표기
+   * ------------------------------------------------------------------ */
+  var CP_REASON_KEY = "gs_cp_reason";
+  var CP_SNAPSHOT_KEY = "gs_cp_snapshot";
+  var cpChangeReason = null;
+  var cpReasonOpen = false;
+  var LOCAL_CP_STAT_PICKS = [
+    { key: "bossDmg", label: "보공", name: "보스 몬스터 공격 시 데미지", pct: true },
+    { key: "ied", label: "방무", name: "방어율 무시", pct: true },
+    { key: "crit", label: "크확", name: "크리티컬 확률", pct: true },
+    { key: "starforce", label: "스타포스", name: "스타포스", pct: false },
+    { key: "arcane", label: "아케인포스", name: "아케인포스", pct: false },
+    { key: "authentic", label: "어센틱포스", name: "어센틱포스", pct: false }
+  ];
+  var LOCAL_CP_GRADE_SHORT = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
+  var LOCAL_CP_GRADE_LONG = { L: "레전드리", U: "유니크", E: "에픽", R: "레어", N: "일반" };
+  var LOCAL_CP_POT_ORDER = { L: 5, U: 4, E: 3, R: 2, N: 1 };
+
+  function cpNum(v) {
+    var s = String(v === null || v === undefined ? "" : v).replace(/,/g, "").trim();
+    var m = s.match(/^-?\d+(?:\.\d+)?/);
+    if (!m) return null;
+    var n = parseFloat(m[0]);
+    return isFinite(n) ? n : null;
+  }
+  function cpFmtComma(n) {
+    var parts = String(Math.round(Math.abs(n) * 100) / 100).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+  function cpSigned(n, pct) { return (n > 0 ? "+" : "-") + cpFmtComma(n) + (pct ? "%p" : ""); }
+  function cpGuildName(v) { var s = String(v === null || v === undefined ? "" : v).trim(); return s === "-" ? "" : s; }
+
+  function normCpReason(raw, name) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.items)) return null;
+    var items = raw.items.filter(function (it) { return it && (it.label || it.detail); }).slice(0, 12).map(function (it) {
+      return {
+        kind: String(it.kind || "info"),
+        label: String(it.label || ""),
+        detail: String(it.detail || ""),
+        impact: (it.impact === "up" || it.impact === "down") ? it.impact : "info",
+        estimated: !!it.estimated
+      };
+    });
+    if (!items.length) return null;
+    var delta = Number(raw.delta);
+    if (!isFinite(delta)) delta = 0;
+    return {
+      name: String(name || raw.name || ""),
+      fromDate: raw.fromDate ? String(raw.fromDate) : "",
+      toDate: raw.toDate ? String(raw.toDate) : "",
+      delta: delta,
+      direction: raw.direction || (delta > 0 ? "up" : (delta < 0 ? "down" : "flat")),
+      summary: String(raw.summary || ""),
+      items: items,
+      estimated: !!raw.estimated || items.some(function (i) { return i.estimated || i.kind === "buff_hint"; }),
+      source: String(raw.source || "worker")
+    };
+  }
+
+  function saveStoredCpReason() {
+    try {
+      if (cpChangeReason) localStorage.setItem(CP_REASON_KEY, JSON.stringify({ name: cpChangeReason.name, toDate: cpChangeReason.toDate, reason: cpChangeReason }));
+      else localStorage.removeItem(CP_REASON_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function loadStoredCpReason() {
+    var raw = null;
+    try { raw = localStorage.getItem(CP_REASON_KEY); } catch (e) { raw = null; }
+    if (!raw) return null;
+    try {
+      var o = JSON.parse(raw);
+      if (!o || !o.reason) return null;
+      return normCpReason(o.reason, o.name);
+    } catch (e) { return null; }
+  }
+
+  function buildCpSnapshot(src, character) {
+    var statMap = {};
+    (src.stats || []).forEach(function (s) {
+      if (s && s.key) statMap[String(s.key)] = String(s.value === null || s.value === undefined ? "" : s.value);
+    });
+    var eqList = [];
+    (src.equips || []).forEach(function (e) {
+      if (!e || !e.slot) return;
+      eqList.push({ slot: String(e.slot), name: String(e.name || ""), star: Number(e.star) || 0, pot: String(e.pot || "N"), adi: String(e.adi || "N"), srl: Number(e.specialRingLevel) || 0 });
+    });
+    var eLabel = ""; var eNo = null;
+    if (src.equipPresets && typeof src.equipPresets === "object") {
+      if (src.equipPresets.presetNo) eNo = Number(src.equipPresets.presetNo);
+      (src.equipPresets.presets || []).forEach(function (p) { if (p && p.active) eLabel = String(p.label || ""); });
+    }
+    var aLabel = ""; var aNo = null; var aLines = [];
+    if (src.abilityPresets && typeof src.abilityPresets === "object") {
+      if (src.abilityPresets.presetNo) aNo = Number(src.abilityPresets.presetNo);
+      (src.abilityPresets.presets || []).forEach(function (p) {
+        if (p && p.active) {
+          aLabel = String(p.label || "");
+          (p.lines || []).forEach(function (l) { aLines.push(String((l && l.value) || "")); });
+        }
+      });
+    }
+    return {
+      name: String(character.name || ""),
+      date: String(character.updatedDate || ""),
+      guild: String(character.guild || ""),
+      level: Number(character.level) || 0,
+      combatPower: parseCombatPowerNumber(src.stats || []),
+      stats: statMap,
+      equipPresetNo: eNo,
+      equipPresetLabel: eLabel,
+      equips: eqList,
+      abilityPresetNo: aNo,
+      abilityPresetLabel: aLabel,
+      abilityLines: aLines
+    };
+  }
+
+  /* 로컬 스냅샷 저장 형태: { name, prev: 이전 날짜 스냅샷|null, today: 현재 날짜 스냅샷|null } */
+  function loadStoredCpSnapshot() {
+    var raw = null;
+    try { raw = localStorage.getItem(CP_SNAPSHOT_KEY); } catch (e) { raw = null; }
+    if (!raw) return null;
+    try { var o = JSON.parse(raw); return (o && typeof o === "object") ? o : null; } catch (e) { return null; }
+  }
+  function saveStoredCpSnapshot(o) {
+    try { if (o) localStorage.setItem(CP_SNAPSHOT_KEY, JSON.stringify(o)); else localStorage.removeItem(CP_SNAPSHOT_KEY); } catch (e) { /* ignore */ }
+  }
+
+  function localEquipDiffs(prevEq, curEq) {
+    var out = [];
+    var pMap = {}, cMap = {}, slots = [];
+    (prevEq || []).forEach(function (e) { if (e && e.slot) pMap[e.slot] = e; });
+    (curEq || []).forEach(function (e) { if (e && e.slot) { cMap[e.slot] = e; if (slots.indexOf(e.slot) < 0) slots.push(e.slot); } });
+    (prevEq || []).forEach(function (e) { if (e && e.slot && slots.indexOf(e.slot) < 0) slots.push(e.slot); });
+    slots.forEach(function (slot) {
+      var a = pMap[slot], b = cMap[slot];
+      if (!a && b) { out.push({ label: "장비 장착 " + slot, detail: slot + " · " + b.name + " 장착", impact: "info", _prio: 2 }); return; }
+      if (a && !b) { out.push({ label: "장비 해제 " + slot, detail: slot + " · " + a.name + " 해제", impact: "info", _prio: 2 }); return; }
+      if (!a || !b) return;
+      if (a.name !== b.name) { out.push({ label: "장비 교체 " + slot, detail: slot + ": " + a.name + " → " + b.name, impact: "info", _prio: 2 }); return; }
+      var sa = Number(a.star) || 0, sb = Number(b.star) || 0;
+      if (sa !== sb) out.push({ label: "스타포스 ★" + sa + "→★" + sb, detail: slot + " " + b.name + " 스타포스 ★" + sa + " → ★" + sb, impact: sb > sa ? "up" : "down", _prio: 3 });
+      var pa = a.pot || "N", pb = b.pot || "N";
+      if (pa !== pb) out.push({ label: "잠재 " + (LOCAL_CP_GRADE_SHORT[pa] || pa) + "→" + (LOCAL_CP_GRADE_SHORT[pb] || pb), detail: slot + " " + b.name + " 잠재 등급: " + (LOCAL_CP_GRADE_LONG[pa] || pa) + " → " + (LOCAL_CP_GRADE_LONG[pb] || pb), impact: (LOCAL_CP_POT_ORDER[pb] || 0) > (LOCAL_CP_POT_ORDER[pa] || 0) ? "up" : "down", _prio: 4 });
+      var aa = a.adi || "N", ab = b.adi || "N";
+      if (aa !== ab) out.push({ label: "에디 " + (LOCAL_CP_GRADE_SHORT[aa] || aa) + "→" + (LOCAL_CP_GRADE_SHORT[ab] || ab), detail: slot + " " + b.name + " 에디셔널 등급: " + (LOCAL_CP_GRADE_LONG[aa] || aa) + " → " + (LOCAL_CP_GRADE_LONG[ab] || ab), impact: (LOCAL_CP_POT_ORDER[ab] || 0) > (LOCAL_CP_POT_ORDER[aa] || 0) ? "up" : "down", _prio: 5 });
+    });
+    return out;
+  }
+
+  /* 구 Worker(v2.3) 하위 호환 — 이 기기에 저장된 직전 날짜 스냅샷과의 차이만으로 같은 형식의 사유를 만듦 */
+  function buildLocalCpReason(prev, cur, toDate) {
+    if (!prev || !cur) return null;
+    var prevCp = Number(prev.combatPower), curCp = Number(cur.combatPower);
+    if (!(prevCp > 0) || !(curCp > 0)) return null;
+    var delta = curCp - prevCp;
+    if (delta === 0) return null;
+    var direction = delta > 0 ? "up" : "down";
+    var list = [];
+    function push(prio, kind, label, detail, impact, extra) {
+      var it = { kind: kind, label: label, detail: detail, impact: impact || "info", _prio: prio };
+      if (extra) { Object.keys(extra).forEach(function (k) { it[k] = extra[k]; }); }
+      list.push(it);
+    }
+    var hasStructural = false;
+
+    var prevEq = Array.isArray(prev.equips) ? prev.equips : null;
+    var curEq = Array.isArray(cur.equips) ? cur.equips : null;
+    var eqComparable = !!(prevEq && curEq && prevEq.length && curEq.length);
+    if (eqComparable) {
+      var eqDiffs = localEquipDiffs(prevEq, curEq);
+      var pNo = Number(prev.equipPresetNo) || 0, cNo = Number(cur.equipPresetNo) || 0;
+      if (pNo && cNo && pNo !== cNo) {
+        hasStructural = true;
+        push(1, "preset", "장비 프리셋 " + pNo + "→" + cNo + "번",
+          "장비 프리셋 " + pNo + "번" + (prev.equipPresetLabel ? "(" + prev.equipPresetLabel + ")" : "") + " → " + cNo + "번" + (cur.equipPresetLabel ? "(" + cur.equipPresetLabel + ")" : ""), direction);
+        if (eqDiffs.length) push(2, "equip", "장비 " + eqDiffs.length + "부위 변동",
+          eqDiffs.slice(0, 2).map(function (d) { return d.detail; }).join(" / ") + (eqDiffs.length > 2 ? " 외 " + (eqDiffs.length - 2) + "부위" : ""), direction);
+      } else if (eqDiffs.length) {
+        hasStructural = true;
+        eqDiffs.sort(function (a, b) { return a._prio - b._prio; });
+        if (eqDiffs.length <= 4) eqDiffs.forEach(function (d) { push(d._prio, "equip", d.label, d.detail, d.impact); });
+        else {
+          eqDiffs.slice(0, 3).forEach(function (d) { push(d._prio, "equip", d.label, d.detail, d.impact); });
+          var rest = eqDiffs.slice(3);
+          push(9, "equip", "장비 외 " + rest.length + "부위 변동", rest.slice(0, 2).map(function (d) { return d.detail; }).join(" / "), direction);
+        }
+      }
+    }
+
+    var pg = cpGuildName(prev.guild), cg = cpGuildName(cur.guild);
+    if (pg !== cg) {
+      hasStructural = true;
+      if (!cg) push(10, "guild", "길드 탈퇴", pg + " 길드 탈퇴", "info");
+      else if (!pg) push(10, "guild", "길드 가입", cg + " 길드 가입", "info");
+      else push(10, "guild", "길드 변경", pg + " → " + cg, "info");
+    }
+
+    if ((Number(prev.level) || 0) > 0 && (Number(cur.level) || 0) > (Number(prev.level) || 0)) {
+      hasStructural = true;
+      push(11, "level", "레벨업", "Lv." + prev.level + " → Lv." + cur.level, "up");
+    }
+
+    var prevAl = Array.isArray(prev.abilityLines) ? prev.abilityLines : null;
+    var curAl = Array.isArray(cur.abilityLines) ? cur.abilityLines : null;
+    if (prevAl && curAl && prevAl.length && curAl.length) {
+      var pAb = Number(prev.abilityPresetNo) || 0, cAb = Number(cur.abilityPresetNo) || 0;
+      if (pAb && cAb && pAb !== cAb) {
+        hasStructural = true;
+        push(12, "ability", "어빌리티 프리셋 " + pAb + "→" + cAb + "번",
+          "어빌리티 프리셋 " + pAb + "번" + (prev.abilityPresetLabel ? "(" + prev.abilityPresetLabel + ")" : "") + " → " + cAb + "번" + (cur.abilityPresetLabel ? "(" + cur.abilityPresetLabel + ")" : ""), direction);
+      } else if (prevAl.join(" | ") !== curAl.join(" | ")) {
+        hasStructural = true;
+        var abDetail = "어빌리티 옵션 변동";
+        for (var ai = 0; ai < 3; ai++) {
+          var av = prevAl[ai] || "", bv = curAl[ai] || "";
+          if (av !== bv) { abDetail = (ai + 1) + "번 줄: " + (av || "없음") + " → " + (bv || "없음"); break; }
+        }
+        push(13, "ability", "어빌리티 옵션 변동", abDetail, direction);
+      }
+    }
+
+    var statDiffs = [];
+    var ps = prev.stats || {}, cs = cur.stats || {};
+    LOCAL_CP_STAT_PICKS.forEach(function (pick) {
+      var a = cpNum(ps[pick.key]), b = cpNum(cs[pick.key]);
+      if (a === null || b === null || a === b) return;
+      var d = Math.round((b - a) * 100) / 100;
+      statDiffs.push({
+        label: pick.label + " " + cpSigned(d, pick.pct),
+        detail: (pick.name || pick.label) + " " + cpFmtComma(a) + (pick.pct ? "%" : "") + " → " + cpFmtComma(b) + (pick.pct ? "%" : ""),
+        impact: d > 0 ? "up" : "down"
+      });
+    });
+
+    var estimated = false;
+    if (!hasStructural) {
+      estimated = true;
+      if (eqComparable) {
+        var hint = statDiffs.length
+          ? "장비·프리셋·길드·레벨 변동 없이 스탯이 변했어요. 기간제 버프·보약·도핑·어빌리티·스탯 등의 영향일 수 있어요 (버프·보약·도핑 변동 가능, 추정)"
+          : "장비·프리셋·길드·레벨 변동 없이 전투력이 변했어요. 기간제 버프·보약·도핑·어빌리티·심볼 등의 영향일 수 있어요 (버프·보약·도핑 변동 가능, 추정)";
+        push(0, "buff_hint", "버프·보약 변동 추정", hint, direction, { estimated: true });
+      } else {
+        push(0, "buff_hint", "스탯·버프 변동 추정", "일부 스냅샷(장비 등)을 불러오지 못해 정확한 원인은 확인하지 못했어요. 전투력·스탯 변동만 확인됨 (버프·보약·도핑 변동 가능, 추정)", direction, { estimated: true });
+      }
+    }
+    statDiffs.slice(0, 4).forEach(function (s, idx) { push(20 + idx, "stat", s.label, s.detail, s.impact); });
+
+    list.sort(function (a, b) { return a._prio - b._prio; });
+    var finalItems = list.slice(0, 12).map(function (it) {
+      var out = { kind: it.kind, label: it.label, detail: it.detail, impact: it.impact };
+      if (it.estimated) out.estimated = true;
+      return out;
+    });
+    return {
+      name: String(cur.name || prev.name || ""),
+      fromDate: String(prev.date || ""),
+      toDate: String(toDate || cur.date || ""),
+      delta: delta, direction: direction,
+      summary: finalItems.slice(0, 3).map(function (it) { return it.label; }).join(" · "),
+      items: finalItems, estimated: estimated,
+      source: "local-snapshot"
+    };
+  }
+
+  /* Worker 응답 적용: v2.4 cpChangeReason 우선, 없으면(v2.3) 로컬 스냅샷 비교로 폴백. 스냅샷은 항상 갱신 */
+  function applyCpReasonFromPayload(src, character) {
+    var name = String(character.name || "");
+    var today = String(character.updatedDate || "");
+    cpReasonOpen = false;
+    var cur = buildCpSnapshot(src, character);
+    var store = loadStoredCpSnapshot();
+    var prev = null;
+    if (store && store.name === name) {
+      if (store.today && store.today.date && store.today.date < today) {
+        prev = store.today;
+        store = { name: name, prev: store.today, today: cur };
+      } else if (store.today && store.today.date === today) {
+        prev = (store.prev && store.prev.date && store.prev.date < today) ? store.prev : null;
+        store = { name: name, prev: store.prev || null, today: cur };
+      } else {
+        store = { name: name, prev: null, today: cur };
+      }
+    } else {
+      store = { name: name, prev: null, today: cur };
+    }
+    saveStoredCpSnapshot(store);
+
+    var isV24 = !!src.workerVersion && versionAtLeast(String(src.workerVersion), "2.4");
+    var hasField = Object.prototype.hasOwnProperty.call(src, "cpChangeReason");
+    var fromWorker = (hasField && src.cpChangeReason && typeof src.cpChangeReason === "object")
+      ? normCpReason(src.cpChangeReason, name) : null;
+    if (fromWorker) cpChangeReason = fromWorker;
+    else if (isV24 || hasField) cpChangeReason = null; // v2.4 가 변동 없음/직전 없음이라고 답한 경우
+    else cpChangeReason = prev ? buildLocalCpReason(prev, cur, today) : null;
+    saveStoredCpReason();
+  }
+
+  function cpReasonForDisplay() {
+    if (source !== "user" || !DATA || !DATA.character) return null;
+    var r = cpChangeReason;
+    if (!r || !Array.isArray(r.items) || !r.items.length) return null;
+    if (r.name && DATA.character.name && r.name !== DATA.character.name) return null;
+    if (r.toDate && DATA.character.updatedDate && r.toDate !== DATA.character.updatedDate) return null;
+    return r;
+  }
+
+  function cpReasonHtml() {
+    var r = cpReasonForDisplay();
+    if (!r) return "";
+    var dir = r.delta < 0 ? "down" : (r.delta > 0 ? "up" : "info");
+    var maxChips = (typeof window !== "undefined" && window.innerWidth && window.innerWidth < 600) ? 2 : 3;
+    var chips = r.items.slice(0, maxChips).map(function (it) {
+      var cls = it.impact === "up" ? " is-up" : (it.impact === "down" ? " is-down" : "");
+      return '<span class="cp-reason-tag' + cls + '">' + esc(it.label) + "</span>";
+    }).join("");
+    var extra = r.items.length > maxChips ? '<span class="cp-reason-more">+' + (r.items.length - maxChips) + "</span>" : "";
+    var caret = '<span class="cp-reason-caret" aria-hidden="true">' + (cpReasonOpen ? "▴" : "▾") + "</span>";
+    var detail = "";
+    if (cpReasonOpen) {
+      detail = '<div class="cp-reason-detail" role="region" aria-label="전투력 변동 이유 상세">' +
+        r.items.map(function (it) {
+          var cls = it.impact === "up" ? " is-up" : (it.impact === "down" ? " is-down" : "");
+          return '<div class="cp-reason-row"><span class="cp-reason-dot' + cls + '"></span><span class="cp-reason-lbl">' + esc(it.label) + (it.estimated ? " <em>추정</em>" : "") + '</span><span class="cp-reason-desc">' + esc(it.detail) + "</span></div>";
+        }).join("") +
+        '<div class="cp-reason-foot">' + esc((r.fromDate ? fmtMD(parseYMD(r.fromDate)) + " 대비 · " : "") + (r.source === "local-snapshot" ? "이 기기 직전 조회 기록과 비교한 추정" : "NEXON Open API 전일 스냅샷 비교")) + (r.estimated ? " · 일부 추정 포함" : "") + "</div>" +
+        "</div>";
+    }
+    return '<div class="cp-reason is-' + dir + (cpReasonOpen ? " is-open" : "") + '">' +
+      '<button type="button" class="cp-reason-toggle" data-cp-reason-toggle aria-expanded="' + (cpReasonOpen ? "true" : "false") + '" aria-label="전투력 변동 이유 ' + (cpReasonOpen ? "접기" : "자세히 보기") + '" title="전투력 변동 이유 자세히 보기">' +
+        chips + extra + caret +
+      "</button>" + detail + "</div>";
+  }
+
   function loadStoredGrowth() {
     var raw = null;
     try { raw = localStorage.getItem(GROWTH_KEY); } catch (e) { raw = null; }
@@ -4109,6 +4472,7 @@ function normEquips(arr) {
         '<div class="stat-title">전투력</div>' +
         '<div class="stat-num pixel">' + esc(cpValue) + "</div>" +
         (cpDelta ? '<div class="stat-delta' + (/^▼/.test(cpDelta) ? " is-neg" : (/^변동 없음/.test(cpDelta) ? " is-flat" : "")) + '">' + esc(cpDelta) + "</div>" : "") +
+        cpReasonHtml() +
         (cpSub ? '<div class="stat-sub">' + esc(cpSub) + "</div>" : "") +
       "</div>" +
       '<div class="stat-card">' +
@@ -5704,6 +6068,7 @@ function normEquips(arr) {
     }
     DATA = next;
     source = "user";
+    applyCpReasonFromPayload(src, c);
     persist();
     hasStoredCharacter = hasCharacterData(DATA);
     // 다른 캐릭터를 불러왔으면 이전 캐릭터의 성장 타임라인은 버림 (같은 캐릭터면 캐시 유지)
@@ -6218,6 +6583,7 @@ function normEquips(arr) {
     }
     DATA = next;
     source = "user";
+    if (cpChangeReason && cpChangeReason.name && cpChangeReason.name !== DATA.character.name) { cpChangeReason = null; cpReasonOpen = false; }
     persist();
     if (growthHistory && growthHistory.name !== DATA.character.name) {
       growthHistory = null;
@@ -6252,6 +6618,8 @@ function normEquips(arr) {
     var sample = buildSampleData();
     DATA = normalizeInput(sample, false);
     source = "sample";
+    cpChangeReason = null;
+    cpReasonOpen = false;
     growthHistory = sample.growthHistory ? normGrowthHistory(sample.growthHistory) : null;
     if (growthHistory) {
       growthHistory.source = "sample";
@@ -6283,6 +6651,9 @@ function normEquips(arr) {
     });
     try { localStorage.removeItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
     [EQUIP_PRESETS_KEY, ABILITY_PRESETS_KEY, PRESET_ROLES_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } });
+    [CP_REASON_KEY, CP_SNAPSHOT_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } });
+    cpChangeReason = null;
+    cpReasonOpen = false;
     presetData.equip = null; presetData.ability = null; presetData.roles = {};
     growthHistory = null;
     growthStatus = "idle";
@@ -6303,6 +6674,22 @@ function normEquips(arr) {
    * ------------------------------------------------------------------ */
   function bindEvents() {
     if (el("saveCardTop")) el("saveCardTop").addEventListener("click", saveSummaryCard);
+
+    // v24 — 전투력 변동 이유 칩/펼침 토글 (statGrid 위임)
+    var statGridEl = el("statGrid");
+    if (statGridEl) {
+      statGridEl.addEventListener("click", function (ev) {
+        var t = ev.target instanceof Element ? ev.target.closest("[data-cp-reason-toggle]") : null;
+        if (!t) return;
+        cpReasonOpen = !cpReasonOpen;
+        renderStats();
+      });
+    }
+    document.addEventListener("click", function (ev) {
+      if (!cpReasonOpen) return;
+      var inside = ev.target instanceof Element ? ev.target.closest(".cp-reason") : null;
+      if (!inside) { cpReasonOpen = false; renderStats(); }
+    });
     // Tabs
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -6601,6 +6988,7 @@ function normEquips(arr) {
       growthHistory = null;
       growthStatus = "idle";
     }
+    cpChangeReason = loadStoredCpReason();
     if (hasStoredCharacter && source === "user") repairStoredLiveData();
 
     if (hasStoredCharacter) {

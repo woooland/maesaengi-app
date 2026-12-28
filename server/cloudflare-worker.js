@@ -1,13 +1,25 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.3
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.4
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
  *                                            + 장비 프리셋(1·2·3) · 어빌리티 프리셋(1·2·3) 자동 분류
+ *                                            + 전투력 변동 원인(cpChangeReason — 직전 유효 날짜 스냅샷과 비교)
  *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.4 변경
+ *   - /api/character 응답에 cpChangeReason 추가:
+ *       · 직전 유효 날짜(어제 KST부터 최대 3일 전, 데이터가 있는 가장 최근 날짜)의
+ *         basic · stat · item-equipment · ability 를 추가 조회해 현재와 비교
+ *       · items: { kind: equip|preset|guild|level|stat|ability|buff_hint, label, detail, impact: up|down|info }
+ *       · 실제로 확인된 차이(장비 교체/스타포스/잠재 등급, 프리셋 변경, 길드·레벨·어빌리티 변동, 스탯 증감)만 사실로 표기
+ *       · 장비·프리셋·길드·레벨 변동 없이 전투력/스탯만 변하면 buff_hint로 "버프·보약·도핑 변동 가능(추정)"만 표기
+ *       · 직전 스냅샷이 없으면(신규 캐릭 등) null — 오류 내지 않음
+ *       · subrequest: id 1 + 현재 4 + 직전 최대 3일×4 = 최대 17 (무료 한도 50 이내)
+ *   - /health version 2.4, features 에 "cpReason" 추가
  *
  * v2.3 변경
  *   - /api/growth-history 표본 선택 개선:
@@ -54,7 +66,7 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.3";
+const WORKER_VERSION = "2.4";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
@@ -65,6 +77,9 @@ const GROWTH_MAX_SAMPLES = 16;
 
 /** 표본 조회를 한 번에 몇 날짜씩(쌍 단위) 처리할지 */
 const GROWTH_BATCH_SIZE = 3;
+
+/** v2.4 — 전투력 변동 원인 비교를 위해 거슬러 볼 최대 일수 (어제부터 3일 전까지) */
+const CP_REASON_LOOKBACK_DAYS = 3;
 
 /** potential 등급 한글 → 앱 내부 코드 */
 const GRADE_CODE = {
@@ -506,6 +521,344 @@ function buildEquipPresets(equip, activeItems) {
   return { presetNo: presetNo, presets: presets };
 }
 
+/* ================================================================== *
+ * v2.4 — 전투력 변동 원인 (직전 유효 날짜 스냅샷과의 차이)
+ *   실제로 확인 가능한 차이만 사실로 적고, 장비·프리셋·길드·레벨·어빌리티 변화 없이
+ *   전투력·스탯만 변했을 때는 buff_hint 로 "버프·보약·도핑 변동 가능(추정)"만 표기합니다.
+ * ================================================================== */
+const CP_GRADE_SHORT = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
+const CP_GRADE_LONG = { L: "레전드리", U: "유니크", E: "에픽", R: "레어", N: "일반" };
+const CP_POT_ORDER = { L: 5, U: 4, E: 3, R: 2, N: 1 };
+
+/** 전투력에 영향을 주는 주요 스탯 (final_stat 의 stat_name 패턴 → 짧은 라벨) */
+const CP_STAT_DIFF_PICKS = [
+  { re: /보스.*데미지/, label: "보공", pct: true },
+  { re: /방어율.*무시/, label: "방무", pct: true },
+  { re: /크리티컬.*데미지/, label: "크뎀", pct: true },
+  { re: /크리티컬.*확률/, label: "크확", pct: true },
+  { re: /^공격력$/, label: "공격력", pct: false },
+  { re: /^마력$/, label: "마력", pct: false },
+  { re: /^DEX$|^민첩$/, label: "민첩", pct: false },
+  { re: /^STR$|^힘$/, label: "힘", pct: false },
+  { re: /^INT$|^지능$|^지력$/, label: "지능", pct: false },
+  { re: /^LUK$|^행운$/, label: "행운", pct: false },
+  { re: /^최대 HP$|^HP$/, label: "최대 HP", pct: false },
+  { re: /^스타포스$/, label: "스타포스", pct: false },
+  { re: /^아케인포스$/, label: "아케인포스", pct: false },
+  { re: /^어센틱포스$/, label: "어센틱포스", pct: false },
+  { re: /^데미지$/, label: "데미지", pct: true },
+  { re: /^상태이상.*데미지$/, label: "상태이상 데미지", pct: true }
+];
+
+/** stat.final_stat → { statName: rawValue } */
+function mapFinalStat(stat) {
+  const map = {};
+  if (!stat || !Array.isArray(stat.final_stat)) return map;
+  stat.final_stat.forEach(function (s) {
+    if (!s || typeof s.stat_name !== "string") return;
+    map[s.stat_name] = s.stat_value;
+  });
+  return map;
+}
+
+/** "98.36" / "1,360.00" / "300%" → 숫자 또는 null */
+function parseStatNum(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).replace(/,/g, "").trim();
+  if (!s) return null;
+  const m = s.match(/^-?\d+(?:\.\d+)?/);
+  if (!m) return null;
+  const n = parseFloat(m[0]);
+  return isFinite(n) ? n : null;
+}
+
+function fmtCommaNum(n, digits) {
+  let s = String(roundTo(Math.abs(n), digits === undefined ? 2 : digits));
+  const parts = s.split(".");
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return parts.join(".");
+}
+
+/** 증감 표시: +10%p / -1,234 / +32 */
+function fmtSignedStat(n, pct) {
+  return (n > 0 ? "+" : "-") + fmtCommaNum(n) + (pct ? "%p" : "");
+}
+
+/** 스탯 값 표시: 300% / 1,360 */
+function fmtStatVal(n, pct) {
+  return fmtCommaNum(n) + (pct ? "%" : "");
+}
+
+/** final_stat 차이 중 주요 스탯만 (사실) */
+function diffFinalStat(prevStat, curStat) {
+  const prevMap = mapFinalStat(prevStat);
+  const curMap = mapFinalStat(curStat);
+  const out = [];
+  const used = {};
+  const names = Object.keys(curMap).concat(Object.keys(prevMap).filter(function (n) {
+    return !Object.prototype.hasOwnProperty.call(curMap, n);
+  }));
+  CP_STAT_DIFF_PICKS.forEach(function (pick) {
+    for (let i = 0; i < names.length; i++) {
+      const n = names[i];
+      if (used[n] || !pick.re.test(n)) continue;
+      const a = parseStatNum(prevMap[n]);
+      const b = parseStatNum(curMap[n]);
+      if (a === null || b === null || a === b) continue;
+      used[n] = true;
+      const d = roundTo(b - a, 2);
+      out.push({
+        label: pick.label + " " + fmtSignedStat(d, pick.pct),
+        detail: n + " " + fmtStatVal(a, pick.pct) + " → " + fmtStatVal(b, pick.pct),
+        impact: d > 0 ? "up" : "down"
+      });
+      break;
+    }
+  });
+  return out;
+}
+
+/** 장착 장비 슬롯별 차이 (이름 교체 · 스타포스 · 잠재/에디 등급·옵션 · 특수반지 레벨) */
+function diffEquipSlots(prevEquips, curEquips) {
+  const out = [];
+  const prevMap = {};
+  const curMap = {};
+  (prevEquips || []).forEach(function (e) { if (e && e.slot) prevMap[e.slot] = e; });
+  (curEquips || []).forEach(function (e) { if (e && e.slot) curMap[e.slot] = e; });
+  const slots = [];
+  (curEquips || []).forEach(function (e) { if (e && e.slot && slots.indexOf(e.slot) < 0) slots.push(e.slot); });
+  (prevEquips || []).forEach(function (e) { if (e && e.slot && slots.indexOf(e.slot) < 0) slots.push(e.slot); });
+
+  slots.forEach(function (slot) {
+    const a = prevMap[slot];
+    const b = curMap[slot];
+    if (!a && b) {
+      out.push({ label: "장비 장착 " + slot, detail: slot + " · " + b.name + " 장착", impact: "info", _prio: 2 });
+      return;
+    }
+    if (a && !b) {
+      out.push({ label: "장비 해제 " + slot, detail: slot + " · " + a.name + " 해제", impact: "info", _prio: 2 });
+      return;
+    }
+    if (!a || !b) return;
+    if (a.name !== b.name) {
+      out.push({ label: "장비 교체 " + slot, detail: slot + ": " + a.name + " → " + b.name, impact: "info", _prio: 2 });
+      return;
+    }
+    const nm = b.name;
+    if (a.star !== b.star) {
+      out.push({
+        label: "스타포스 ★" + a.star + "→★" + b.star,
+        detail: slot + " " + nm + " 스타포스 ★" + a.star + " → ★" + b.star,
+        impact: b.star > a.star ? "up" : "down",
+        _prio: 3
+      });
+    }
+    const pa = a.pot || "N", pb = b.pot || "N";
+    if (pa !== pb) {
+      out.push({
+        label: "잠재 " + (CP_GRADE_SHORT[pa] || pa) + "→" + (CP_GRADE_SHORT[pb] || pb),
+        detail: slot + " " + nm + " 잠재 등급: " + (CP_GRADE_LONG[pa] || pa) + " → " + (CP_GRADE_LONG[pb] || pb),
+        impact: (CP_POT_ORDER[pb] || 0) > (CP_POT_ORDER[pa] || 0) ? "up" : "down",
+        _prio: 4
+      });
+    } else if (String(a.potText || "") !== String(b.potText || "")) {
+      out.push({
+        label: "잠재 옵션 변동 " + slot,
+        detail: slot + " " + nm + " 잠재: " + (a.potText || "-") + " → " + (b.potText || "-"),
+        impact: "info",
+        _prio: 6
+      });
+    }
+    const aa = a.adi || "N", ab = b.adi || "N";
+    if (aa !== ab) {
+      out.push({
+        label: "에디 " + (CP_GRADE_SHORT[aa] || aa) + "→" + (CP_GRADE_SHORT[ab] || ab),
+        detail: slot + " " + nm + " 에디셔널 등급: " + (CP_GRADE_LONG[aa] || aa) + " → " + (CP_GRADE_LONG[ab] || ab),
+        impact: (CP_POT_ORDER[ab] || 0) > (CP_POT_ORDER[aa] || 0) ? "up" : "down",
+        _prio: 5
+      });
+    } else if (String(a.adiText || "") !== String(b.adiText || "")) {
+      out.push({
+        label: "에디 옵션 변동 " + slot,
+        detail: slot + " " + nm + " 에디셔널: " + (a.adiText || "-") + " → " + (b.adiText || "-"),
+        impact: "info",
+        _prio: 7
+      });
+    }
+    const sa = Number(a.specialRingLevel) || 0, sb = Number(b.specialRingLevel) || 0;
+    if (sa !== sb) {
+      out.push({
+        label: "특수반지 Lv." + sa + "→" + sb,
+        detail: slot + " " + nm + " 특수반지 레벨 " + sa + " → " + sb,
+        impact: sb > sa ? "up" : "down",
+        _prio: 8
+      });
+    }
+  });
+  return out;
+}
+
+/**
+ * v2.4 — 현재 스냅샷과 직전 유효 날짜 스냅샷을 비교해 전투력 변동 원인을 요약합니다.
+ * 비교할 전투력이 없으면 null. 변동이 0이면 items: [] · summary "주요 변동 없음".
+ */
+function buildCpChangeReason(pack) {
+  const curBasic = pack.curBasic || {};
+  const prevBasic = pack.prevBasic || {};
+  const curStat = pack.curStat;
+  const prevStat = pack.prevStat;
+  const curEquip = pack.curEquip || {};
+  const prevEquip = pack.prevEquip || {};
+  const curAbility = pack.curAbility;
+  const prevAbility = pack.prevAbility;
+  const curEquips = pack.curEquips || [];
+  const prevEquips = pack.prevEquips || [];
+  const prevDate = pack.prevDate || null;
+  const toDate = pack.toDate || null;
+
+  const curCp = extractCombatPower(curStat);
+  const prevCp = extractCombatPower(prevStat);
+  if (curCp === null || prevCp === null) return null;
+  const delta = curCp - prevCp;
+  const direction = delta > 0 ? "up" : (delta < 0 ? "down" : "flat");
+
+  if (delta === 0) {
+    return {
+      fromDate: prevDate, toDate: toDate,
+      prevCombatPower: prevCp, currentCombatPower: curCp,
+      delta: 0, direction: "flat",
+      summary: "주요 변동 없음", items: [], estimated: false,
+      source: "nexon-diff"
+    };
+  }
+
+  const items = [];
+  function push(prio, kind, label, detail, impact, extra) {
+    const it = { kind: kind, label: label, detail: detail, impact: impact, _prio: prio };
+    if (extra) { Object.keys(extra).forEach(function (k) { it[k] = extra[k]; }); }
+    items.push(it);
+  }
+  const changeImpact = delta > 0 ? "up" : "down";
+  let hasStructural = false;
+
+  // 1) 장비 프리셋 · 장비 차이 (직전·현재 장비 배열이 모두 있을 때만 비교 — 한쪽 API 실패 시 오판 금지)
+  const equipComparable = !!(pack.curEquip && Array.isArray(pack.curEquip.item_equipment)
+    && pack.prevEquip && Array.isArray(pack.prevEquip.item_equipment));
+  const prevPresetNo = equipComparable ? clampPresetNo(prevEquip.preset_no) : 1;
+  const curPresetNo = equipComparable ? clampPresetNo(curEquip.preset_no) : 1;
+  const presetKnown = equipComparable && (prevEquip.preset_no !== undefined || curEquip.preset_no !== undefined);
+  const presetChanged = presetKnown && prevPresetNo !== curPresetNo;
+  const equipDiffs = equipComparable ? diffEquipSlots(prevEquips, curEquips) : [];
+
+  if (presetChanged) {
+    hasStructural = true;
+    const prevLabel = summarizeEquipPreset(prevEquips).label;
+    const curLabel = summarizeEquipPreset(curEquips).label;
+    push(1, "preset", "장비 프리셋 " + prevPresetNo + "→" + curPresetNo + "번",
+      "장비 프리셋 " + prevPresetNo + "번(" + prevLabel + ") → " + curPresetNo + "번(" + curLabel + ")", changeImpact);
+    if (equipDiffs.length) {
+      const sortedEq = equipDiffs.slice().sort(function (a, b) { return a._prio - b._prio; });
+      const ex = sortedEq.slice(0, 2).map(function (d) { return d.detail; }).join(" / ");
+      push(2, "equip", "장비 " + equipDiffs.length + "부위 변동",
+        ex + (equipDiffs.length > 2 ? " 외 " + (equipDiffs.length - 2) + "부위" : ""), changeImpact);
+    }
+  } else if (equipDiffs.length) {
+    hasStructural = true;
+    const sortedEq = equipDiffs.slice().sort(function (a, b) { return a._prio - b._prio; });
+    if (sortedEq.length <= 4) {
+      sortedEq.forEach(function (d) { push(d._prio, "equip", d.label, d.detail, d.impact); });
+    } else {
+      sortedEq.slice(0, 3).forEach(function (d) { push(d._prio, "equip", d.label, d.detail, d.impact); });
+      const rest = sortedEq.slice(3);
+      push(9, "equip", "장비 외 " + rest.length + "부위 변동",
+        rest.slice(0, 2).map(function (d) { return d.detail; }).join(" / "), changeImpact);
+    }
+  }
+
+  // 2) 길드
+  const prevGuild = String(prevBasic.character_guild_name || "").trim();
+  const curGuild = String(curBasic.character_guild_name || "").trim();
+  if (prevGuild !== curGuild) {
+    hasStructural = true;
+    if (!curGuild) push(10, "guild", "길드 탈퇴", prevGuild + " 길드 탈퇴", "info");
+    else if (!prevGuild) push(10, "guild", "길드 가입", curGuild + " 길드 가입", "info");
+    else push(10, "guild", "길드 변경", prevGuild + " → " + curGuild, "info");
+  }
+
+  // 3) 레벨
+  const prevLevel = Number(prevBasic.character_level) || 0;
+  const curLevel = Number(curBasic.character_level) || 0;
+  if (prevLevel > 0 && curLevel > prevLevel) {
+    hasStructural = true;
+    push(11, "level", "레벨업", "Lv." + prevLevel + " → Lv." + curLevel, "up");
+  }
+
+  // 4) 어빌리티 (프리셋 · 옵션)
+  if (prevAbility && curAbility) {
+    const prevAbNo = clampPresetNo(prevAbility.preset_no);
+    const curAbNo = clampPresetNo(curAbility.preset_no);
+    const prevLines = mapAbilityLines(prevAbility.ability_info);
+    const curLines = mapAbilityLines(curAbility.ability_info);
+    if (prevAbNo !== curAbNo) {
+      hasStructural = true;
+      push(12, "ability", "어빌리티 프리셋 " + prevAbNo + "→" + curAbNo + "번",
+        "어빌리티 프리셋 " + prevAbNo + "번(" + classifyAbilityLines(prevLines) + ") → " + curAbNo + "번(" + classifyAbilityLines(curLines) + ")", changeImpact);
+    } else {
+      const prevSig = prevLines.map(function (l) { return l.value; }).join(" | ");
+      const curSig = curLines.map(function (l) { return l.value; }).join(" | ");
+      if (prevLines.length && curLines.length && prevSig !== curSig) {
+        hasStructural = true;
+        let detail = "어빌리티 옵션 변동";
+        for (let i = 0; i < 3; i++) {
+          const a = prevLines[i] ? prevLines[i].value : "";
+          const b = curLines[i] ? curLines[i].value : "";
+          if (a !== b) { detail = (i + 1) + "번 줄: " + (a || "없음") + " → " + (b || "없음"); break; }
+        }
+        push(13, "ability", "어빌리티 옵션 변동", detail, changeImpact);
+      }
+    }
+  }
+
+  // 5) 스탯 차이 (사실)
+  const statDiffs = diffFinalStat(prevStat, curStat);
+
+  // 6) 구조적 변화 없이 전투력만 변함 → 버프·보약 추정
+  let estimated = false;
+  if (!hasStructural) {
+    estimated = true;
+    if (equipComparable) {
+      const detail = statDiffs.length
+        ? "장비·프리셋·길드·레벨 변동 없이 스탯이 변했어요. 기간제 버프·보약·도핑·어빌리티·스탯 등의 영향일 수 있어요 (버프·보약·도핑 변동 가능, 추정)"
+        : "장비·프리셋·길드·레벨 변동 없이 전투력이 변했어요. 기간제 버프·보약·도핑·어빌리티·심볼 등의 영향일 수 있어요 (버프·보약·도핑 변동 가능, 추정)";
+      push(0, "buff_hint", "버프·보약 변동 추정", detail, changeImpact, { estimated: true });
+    } else {
+      push(0, "buff_hint", "스탯·버프 변동 추정",
+        "일부 스냅샷(장비 등)을 불러오지 못해 정확한 원인은 확인하지 못했어요. 전투력·스탯 변동만 확인됨 (버프·보약·도핑 변동 가능, 추정)", changeImpact, { estimated: true });
+    }
+  }
+
+  // 스탯 차이 아이템 (최대 4개)
+  statDiffs.slice(0, 4).forEach(function (s, idx) {
+    push(20 + idx, "stat", s.label, s.detail, s.impact);
+  });
+
+  items.sort(function (a, b) { return a._prio - b._prio; });
+  const finalItems = items.slice(0, 12).map(function (it) {
+    const out = { kind: it.kind, label: it.label, detail: it.detail, impact: it.impact };
+    if (it.estimated) out.estimated = true;
+    return out;
+  });
+  const summary = finalItems.slice(0, 3).map(function (it) { return it.label; }).join(" · ");
+  return {
+    fromDate: prevDate, toDate: toDate,
+    prevCombatPower: prevCp, currentCombatPower: curCp,
+    delta: delta, direction: direction,
+    summary: summary, items: finalItems, estimated: estimated,
+    source: "nexon-diff"
+  };
+}
+
 /**
  * 타임라인 표본 날짜 고르기 (최대 maxSamples 개, 중복 제거 · 오름차순)
  *  - 구간이 maxSamples 일 이하이면 매일 빠짐없이 모두 포함 (v2.3 — 중간 날짜 누락 수정)
@@ -629,6 +982,30 @@ function summarizeGrowth(points, meta) {
   };
 }
 
+/**
+ * v2.4 — 직전 유효 날짜 스냅샷 조회
+ *   어제 KST부터 최대 CP_REASON_LOOKBACK_DAYS(3)일 전까지 거슬러 올라가며
+ *   basic · stat · item-equipment · ability 를 병렬 조회해 데이터가 있는 가장 최근 날짜를 반환합니다.
+ *   하루당 4 subrequest, 최대 3일 → 12 subrequest (현재 조회 5 + 12 = 17 ≤ 50).
+ */
+async function fetchPrevSnapshot(ocid, apiKey, todayKST, createdAt) {
+  for (let i = 1; i <= CP_REASON_LOOKBACK_DAYS; i++) {
+    const d = addDaysYMD(todayKST, -i);
+    if (createdAt && d < createdAt) break; // 캐릭터 생성 전 날짜는 조회하지 않음
+    const got = await Promise.all([
+      nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey).catch(function () { return null; }),
+      nexonGet("/maplestory/v1/character/stat", { ocid: ocid, date: d }, apiKey).catch(function () { return null; }),
+      nexonGet("/maplestory/v1/character/item-equipment", { ocid: ocid, date: d }, apiKey).catch(function () { return null; }),
+      nexonGet("/maplestory/v1/character/ability", { ocid: ocid, date: d }, apiKey).catch(function () { return null; })
+    ]);
+    const prevBasic = got[0];
+    if (prevBasic && Number(prevBasic.character_level) > 0) {
+      return { date: d, basic: prevBasic, stat: got[1], equip: got[2], ability: got[3] };
+    }
+  }
+  return null;
+}
+
 /** 1) 닉네임 → OCID. 400/404 면 null (호출부에서 character_not_found 응답) */
 async function resolveOcid(name, apiKey) {
   let ocidData;
@@ -699,6 +1076,23 @@ async function handleCharacter(url, apiKey, cors) {
       ? basic.character_image
       : null;
 
+    // 4) v2.4 — 전투력 변동 원인: 직전 유효 날짜(어제부터 최대 3일 전) 스냅샷과 비교
+    //    subrequest: id 1 + 현재 4 + 직전 최대 3일 × 4 = 최대 17 (무료 한도 50 이내)
+    let cpChangeReason = null;
+    try {
+      const prevSnap = await fetchPrevSnapshot(ocid, apiKey, now.date, creation.createdAt);
+      if (prevSnap) {
+        const prevEquips = (prevSnap.equip && Array.isArray(prevSnap.equip.item_equipment))
+          ? prevSnap.equip.item_equipment.map(mapEquip).slice(0, 30)
+          : [];
+        cpChangeReason = buildCpChangeReason({
+          curBasic: basic, curStat: stat, curEquip: equip, curAbility: ability, curEquips: equips,
+          prevBasic: prevSnap.basic, prevStat: prevSnap.stat, prevEquip: prevSnap.equip, prevAbility: prevSnap.ability, prevEquips: prevEquips,
+          prevDate: prevSnap.date, toDate: now.date
+        });
+      }
+    } catch (e) { cpChangeReason = null; }
+
     return json({
       ok: true,
       app: "maesaengi",
@@ -744,7 +1138,8 @@ async function handleCharacter(url, apiKey, cors) {
       authenticForce: authenticForce,
       equips: equips,
       equipPresets: buildEquipPresets(equip, equips),
-      abilityPresets: buildAbilityPresets(ability)
+      abilityPresets: buildAbilityPresets(ability),
+      cpChangeReason: cpChangeReason
     }, 200, cors);
   } catch (e) {
     return json({
@@ -966,7 +1361,7 @@ export default {
         version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason"]
       }, 200, cors);
     }
 
