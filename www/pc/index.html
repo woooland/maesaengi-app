@@ -1779,6 +1779,15 @@ textarea {
 .cp-reason-dot.is-down { background: #ff6b81; }
 .cp-reason-lbl { font-weight: 700; color: #eef0ff; word-break: keep-all; }
 .cp-reason-lbl em { font-style: normal; font-size: 9.5px; font-weight: 700; color: #ffe6a8; background: rgba(255,200,87,0.14); border: 1px solid rgba(255,200,87,0.35); border-radius: 999px; padding: 0 5px; margin-left: 2px; }
+.cp-reason-kind { display: inline-block; font-size: 9.5px; font-weight: 700; line-height: 1.35; padding: 0 4px; margin-right: 3px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #b9c0e6; white-space: nowrap; vertical-align: 1px; }
+.cp-reason-kind.k-blue { color: #a9d6ff; background: rgba(90,160,255,0.13); border-color: rgba(90,160,255,0.36); }
+.cp-reason-kind.k-violet { color: #d9c2ff; background: rgba(160,120,255,0.14); border-color: rgba(160,120,255,0.36); }
+.cp-reason-kind.k-amber { color: #ffe6a8; background: rgba(255,200,87,0.14); border-color: rgba(255,200,87,0.36); }
+.cp-reason-kind.k-mint { color: #a5f2cf; background: rgba(75,227,161,0.12); border-color: rgba(75,227,161,0.34); }
+.cp-reason-kind.k-pink { color: #ffc2dd; background: rgba(255,120,190,0.13); border-color: rgba(255,120,190,0.36); }
+.cp-reason-kind.k-cyan { color: #a8ecf5; background: rgba(70,205,225,0.12); border-color: rgba(70,205,225,0.34); }
+.cp-reason-kind.k-slate { color: #c6cbe6; background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.16); }
+.cp-reason-kind.k-gold { color: #ffe6a8; background: rgba(255,200,87,0.12); border-color: rgba(255,200,87,0.36); border-style: dashed; }
 .cp-reason-desc { grid-column: 2; color: #aeb4d6; word-break: keep-all; overflow-wrap: anywhere; }
 .cp-reason-foot { font-size: 10px; color: #7f86a8; border-top: 1px dashed var(--line); padding-top: 5px; }
 
@@ -3493,9 +3502,35 @@ function normEquips(arr) {
   function cpSigned(n, pct) { return (n > 0 ? "+" : "-") + cpFmtComma(n) + (pct ? "%p" : ""); }
   function cpGuildName(v) { var s = String(v === null || v === undefined ? "" : v).trim(); return s === "-" ? "" : s; }
 
+  /* v25 — 전투력 변동 원인 kind 별 한글 라벨 · 아이콘 · 색상 (Worker v2.5 새 kind 포함) */
+  var CP_KIND_META = {
+    equip: ["⚔️", "장비", "k-blue"],
+    preset: ["🔁", "프리셋", "k-blue"],
+    guild: ["🏰", "길드", "k-violet"],
+    guild_skill: ["🏰", "길드 스킬", "k-violet"],
+    level: ["⬆️", "레벨", "k-violet"],
+    ability: ["✨", "어빌리티", "k-violet"],
+    hyper_stat: ["📊", "하이퍼스탯", "k-amber"],
+    link: ["🔗", "링크", "k-pink"],
+    union: ["🧩", "유니온", "k-mint"],
+    union_artifact: ["💠", "아티팩트", "k-mint"],
+    union_champion: ["🏆", "챔피언", "k-mint"],
+    set_effect: ["🧥", "세트효과", "k-cyan"],
+    hexa_stat: ["💎", "HEXA 스탯", "k-cyan"],
+    symbol: ["🔮", "심볼", "k-cyan"],
+    other_stat: ["🔍", "기타 능력치", "k-slate"],
+    stat: ["📈", "스탯", "k-slate"],
+    buff_hint: ["⏳", "추정", "k-gold"]
+  };
+  function cpKindBadge(kind) {
+    var m = CP_KIND_META[String(kind === undefined || kind === null ? "" : kind)];
+    if (!m) return "";
+    return '<span class="cp-reason-kind ' + m[2] + '" data-kind="' + esc(String(kind)) + '">' + m[0] + " " + m[1] + "</span>";
+  }
+
   function normCpReason(raw, name) {
     if (!raw || typeof raw !== "object" || !Array.isArray(raw.items)) return null;
-    var items = raw.items.filter(function (it) { return it && (it.label || it.detail); }).slice(0, 12).map(function (it) {
+    var items = raw.items.filter(function (it) { return it && (it.label || it.detail); }).slice(0, 14).map(function (it) {
       return {
         kind: String(it.kind || "info"),
         label: String(it.label || ""),
@@ -3711,7 +3746,7 @@ function normEquips(arr) {
     statDiffs.slice(0, 4).forEach(function (s, idx) { push(20 + idx, "stat", s.label, s.detail, s.impact); });
 
     list.sort(function (a, b) { return a._prio - b._prio; });
-    var finalItems = list.slice(0, 12).map(function (it) {
+    var finalItems = list.slice(0, 14).map(function (it) {
       var out = { kind: it.kind, label: it.label, detail: it.detail, impact: it.impact };
       if (it.estimated) out.estimated = true;
       return out;
@@ -3785,7 +3820,7 @@ function normEquips(arr) {
       detail = '<div class="cp-reason-detail" role="region" aria-label="전투력 변동 이유 상세">' +
         r.items.map(function (it) {
           var cls = it.impact === "up" ? " is-up" : (it.impact === "down" ? " is-down" : "");
-          return '<div class="cp-reason-row"><span class="cp-reason-dot' + cls + '"></span><span class="cp-reason-lbl">' + esc(it.label) + (it.estimated ? " <em>추정</em>" : "") + '</span><span class="cp-reason-desc">' + esc(it.detail) + "</span></div>";
+          return '<div class="cp-reason-row"><span class="cp-reason-dot' + cls + '"></span><span class="cp-reason-lbl">' + cpKindBadge(it.kind) + esc(it.label) + (it.estimated ? " <em>추정</em>" : "") + '</span><span class="cp-reason-desc">' + esc(it.detail) + "</span></div>";
         }).join("") +
         '<div class="cp-reason-foot">' + esc((r.fromDate ? fmtMD(parseYMD(r.fromDate)) + " 대비 · " : "") + (r.source === "local-snapshot" ? "이 기기 직전 조회 기록과 비교한 추정" : "NEXON Open API 전일 스냅샷 비교")) + (r.estimated ? " · 일부 추정 포함" : "") + "</div>" +
         "</div>";

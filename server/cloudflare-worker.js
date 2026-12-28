@@ -1,14 +1,33 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.4
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.5
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
  *                                            + 장비 프리셋(1·2·3) · 어빌리티 프리셋(1·2·3) 자동 분류
- *                                            + 전투력 변동 원인(cpChangeReason — 직전 유효 날짜 스냅샷과 비교)
+ *                                            + 전투력 변동 원인(cpChangeReason — 직전 유효 날짜 스냅샷과 전면 비교)
  *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.5 변경 — 전투력 변동 원인 전면 확장(cpReasonFull)
+ *   - 전일 대비 비교 대상을 장비·어빌리티·길드·레벨·스탯에서 전투력에 영향을 주는 모든 프리셋·스탯 요소로 확장:
+ *       · /character/hyper-stat       하이퍼스탯 프리셋(1~3) · 활성 프리셋의 스탯 레벨/증가량 diff
+ *       · /character/link-skill       활성 링크 스킬 목록 diff(해제·추가·레벨 변동), 프리셋 일치 여부로 프리셋 변경 감지
+ *       · /user/union-raider          유니온 스탯(union_state_stat) · 공격대 점령(union_occupied_stat) ·
+ *                                     공격대원(union_raider_stat) · 공격대 프리셋(use_preset_no) diff
+ *       · /user/union-artifact        아티팩트 프리셋(use_preset_no) · 효과(union_artifact_effect) diff
+ *       · /user/union-champion        챔피언 휘장 효능(champion_badge_total_info) diff
+ *       · /character/set-effect       적용 세트 효과(세트 수·활성 옵션) diff
+ *       · /character/hexamatrix-stat  HEXA 스탯 코어 diff (별도 6차 코어 탭은 두지 않음)
+ *       · /character/symbol-equipment 심볼 레벨·포스·주스탯 증감 diff
+ *       · /character/other-stat       기타 능력치 영향 요소 diff
+ *       · /guild/basic               길드 보유 스킬·노블레스 스킬 레벨 변동 (실제 적용 ON/OFF는 API에 없음)
+ *   - 새 kind: hyper_stat · link · union · union_artifact · union_champion · set_effect · hexa_stat ·
+ *     symbol · other_stat · guild_skill
+ *   - 모든 항목을 비교해도 원인이 없을 때만 buff_hint(추정) — 부족한 스냅샷이 있으면 완화 문구
+ *   - subrequest: id 1 + 현재 13(basic+12) + 직전 날짜 탐색 최대 3(basic 1개씩) + 직전 12 + 길드 3(gid·basic×2) = 최대 32 (무료 한도 50 이내)
+ *   - /health version 2.5, features 에 "cpReasonFull" 추가
  *
  * v2.4 변경
  *   - /api/character 응답에 cpChangeReason 추가:
@@ -66,7 +85,7 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.4";
+const WORKER_VERSION = "2.5";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
@@ -699,6 +718,450 @@ function diffEquipSlots(prevEquips, curEquips) {
   return out;
 }
 
+/* ================================================================== *
+ * v2.5 — 전투력 변동 원인 전면 확장 헬퍼
+ *   하이퍼스탯 · 링크 스킬 · 유니온(스탯/점령/공대원) · 아티팩트 · 챔피언
+ *   · 세트 효과 · HEXA 스탯 · 심볼 · 기타 능력치 · 길드 스킬
+ *   모두 API가 실제로 준 값의 차이만 사실로 사용합니다.
+ * ================================================================== */
+
+function hasObj(v) { return v !== null && v !== undefined && typeof v === "object"; }
+
+function clampPresetTo(v, max) {
+  const n = Math.round(Number(v));
+  return (isFinite(n) && n >= 1 && n <= (max || 3)) ? n : 1;
+}
+
+/** 스탯 이름 → 짧은 한글 라벨 (final_stat · 하이퍼스탯 · 유니온 · 아티팩트 · 챔피언 공용) */
+function shortStatName(name) {
+  const s = String(name === null || name === undefined ? "" : name).trim();
+  if (!s) return "";
+  if (/보스\s*몬스터.*데미지|보스.*데미지/.test(s)) return "보공";
+  if (/일반\s*몬스터.*데미지/.test(s)) return "일반몬스터 데미지";
+  if (/방어율\s*무시/.test(s)) return "방무";
+  if (/크리티컬\s*데미지/.test(s)) return "크뎀";
+  if (/크리티컬.*확률/.test(s)) return "크확";
+  if (/올스탯/.test(s)) return "올스탯";
+  if (/최대\s*HP|^HP$/.test(s)) return "최대 HP";
+  if (/최대\s*MP|^MP$/.test(s)) return "최대 MP";
+  if (/공격력\s*\/\s*마력|공격력.*마력/.test(s)) return "공마";
+  if (/^공격력$/.test(s)) return "공격력";
+  if (/^마력$/.test(s)) return "마력";
+  if (/^STR$|힘/.test(s)) return "STR";
+  if (/^DEX$|민첩/.test(s)) return "DEX";
+  if (/^INT$|지능|지력/.test(s)) return "INT";
+  if (/^LUK$|행운/.test(s)) return "LUK";
+  if (/아케인포스/.test(s)) return "아케인포스";
+  if (/어센틱포스/.test(s)) return "어센틱포스";
+  if (/스타포스/.test(s)) return "스타포스";
+  if (/상태\s*이상\s*내성/.test(s)) return "상태이상내성";
+  if (/버프\s*지속|지속\s*시간/.test(s)) return "버프지속";
+  if (/재사용|쿨타임/.test(s)) return "쿨감";
+  if (/경험치/.test(s)) return "경험치";
+  if (/데미지/.test(s)) return "데미지";
+  if (/공격력/.test(s)) return "공격력";
+  if (/마력/.test(s)) return "마력";
+  return s;
+}
+
+/** 백분율(%) 스탯인지 이름으로 추정 (수치 문자열에 %가 없을 때의 보조 판단) */
+function isPctStatName(name) {
+  const s = String(name || "");
+  if (/STR|DEX|INT|LUK|아케인포스|어센틱포스|스타포스|공격력\s*\/\s*마력|^공격력$|^마력$|^최대\s*HP$|^최대\s*MP$|상태\s*이상\s*내성/.test(s)) return false;
+  return /보스|방어율|크리티컬|데미지|경험치|버프|지속|%/.test(s);
+}
+
+/**
+ * "보스 몬스터 공격 시 데미지 23% 증가" / "공격력 18, 마력 18 증가" 같은
+ * 유니온·아티팩트·챔피언 스탯 설명 문자열 → { 키: { key, fullName, value, pct } }
+ */
+function parseStatDescs(list) {
+  const out = {};
+  (Array.isArray(list) ? list : []).forEach(function (raw) {
+    const whole = String(raw === null || raw === undefined ? "" : raw).trim();
+    if (!whole) return;
+    whole.split(/\s*,\s*/).forEach(function (clauseRaw) {
+      let clause = String(clauseRaw || "").trim();
+      if (!clause) return;
+      const isNeg = /감소\s*$/.test(clause);
+      clause = clause.replace(/\s*(증가|감소)\s*$/, "").trim();
+      const numRe = /[+\-]?\d+(?:\.\d+)?/g;
+      let m = null, last = null;
+      while ((m = numRe.exec(clause)) !== null) last = m;
+      if (!last) return;
+      let value = parseFloat(last[0].replace(/^\+/, ""));
+      if (!isFinite(value)) return;
+      if (isNeg && value > 0) value = -value;
+      const idx = last.index;
+      const name = clause.slice(0, idx).replace(/[+\-:()]+$/, "").trim();
+      if (!name) return;
+      const key = shortStatName(name);
+      if (!key) return;
+      const pct = /%/.test(clause) || isPctStatName(name);
+      if (out[key]) out[key].value = roundTo(out[key].value + value, 2);
+      else out[key] = { key: key, fullName: name, value: roundTo(value, 2), pct: pct };
+    });
+  });
+  return out;
+}
+
+/** 두 스탯 설명 목록의 합계 차이 → [{key, fullName, a, b, delta, pct}] */
+function diffStatDescs(prevList, curList) {
+  const a = parseStatDescs(prevList);
+  const b = parseStatDescs(curList);
+  const keys = [];
+  Object.keys(a).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+  Object.keys(b).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+  const out = [];
+  keys.forEach(function (k) {
+    const va = a[k] ? a[k].value : 0;
+    const vb = b[k] ? b[k].value : 0;
+    if (va === vb) return;
+    const pct = !!((a[k] && a[k].pct) || (b[k] && b[k].pct));
+    const fullName = (b[k] && b[k].fullName) || (a[k] && a[k].fullName) || k;
+    out.push({ key: k, fullName: fullName, a: va, b: vb, delta: roundTo(vb - va, 2), pct: pct });
+  });
+  return out;
+}
+
+/* ---------------------------- 하이퍼스탯 ---------------------------- */
+function hyperArr(hs, presetNo) {
+  if (!hasObj(hs)) return null;
+  const arr = hs["hyper_stat_preset_" + presetNo];
+  return Array.isArray(arr) ? arr : null;
+}
+function mapHyperEntries(list) {
+  const map = {};
+  (Array.isArray(list) ? list : []).forEach(function (e) {
+    if (!e || !e.stat_type) return;
+    const key = shortStatName(e.stat_type) || String(e.stat_type);
+    const lv = Number(e.stat_level);
+    map[key] = {
+      key: key,
+      statType: String(e.stat_type),
+      level: isFinite(lv) ? lv : 0,
+      increase: (e.stat_increase === undefined || e.stat_increase === null) ? "" : String(e.stat_increase)
+    };
+  });
+  return map;
+}
+function parseIncreaseText(inc) {
+  const s = String(inc === undefined || inc === null ? "" : inc).trim();
+  if (!s) return null;
+  const m = s.match(/[+\-]?\d+(?:\.\d+)?/);
+  if (!m) return null;
+  const n = parseFloat(m[0].replace(/^\+/, ""));
+  if (!isFinite(n)) return null;
+  return { value: n, pct: /%/.test(s) };
+}
+function diffHyperStat(prev, cur) {
+  const out = { preset: null, diffs: [], comparable: false };
+  if (!hasObj(prev) || !hasObj(cur)) return out;
+  out.comparable = true;
+  const pRaw = prev.use_preset_no, cRaw = cur.use_preset_no;
+  const pHas = pRaw !== undefined && pRaw !== null && String(pRaw).trim() !== "";
+  const cHas = cRaw !== undefined && cRaw !== null && String(cRaw).trim() !== "";
+  const pNo = clampPresetTo(pRaw, 3), cNo = clampPresetTo(cRaw, 3);
+  if (pHas && cHas && pNo !== cNo) out.preset = { from: pNo, to: cNo };
+  const pa = hyperArr(prev, pNo), pb = hyperArr(cur, cNo);
+  if (!pa || !pb) return out;
+  const ma = mapHyperEntries(pa), mb = mapHyperEntries(pb);
+  const keys = [];
+  Object.keys(ma).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+  Object.keys(mb).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+  keys.forEach(function (k) {
+    const ea = ma[k], eb = mb[k];
+    const a = ea ? ea.level : 0, b = eb ? eb.level : 0;
+    if (a === b) return;
+    const ia = ea ? parseIncreaseText(ea.increase) : null;
+    const ib = eb ? parseIncreaseText(eb.increase) : null;
+    const va = ia ? ia.value : (a === 0 ? 0 : null);
+    const vb = ib ? ib.value : (b === 0 ? 0 : null);
+    const statType = (eb && eb.statType) || (ea && ea.statType) || k;
+    const pct = !!((ia && ia.pct) || (ib && ib.pct) || isPctStatName(statType));
+    out.diffs.push({
+      key: k, statType: statType,
+      aLevel: a, bLevel: b,
+      aInc: ea ? ea.increase : "", bInc: eb ? eb.increase : "",
+      aVal: va, bVal: vb, pct: pct
+    });
+  });
+  return out;
+}
+
+/* ----------------------------- 링크 스킬 ----------------------------- */
+function mapLinkList(list) {
+  const map = {};
+  (Array.isArray(list) ? list : []).forEach(function (s) {
+    if (!s || !s.skill_name) return;
+    const name = String(s.skill_name);
+    map[name] = {
+      name: name,
+      level: Number(s.skill_level) || 0,
+      effect: String(s.skill_effect || "")
+    };
+  });
+  return map;
+}
+function linkListSig(list) {
+  const m = mapLinkList(list);
+  const keys = Object.keys(m).sort();
+  return keys.map(function (k) { return k + "|" + m[k].level; }).join(";");
+}
+function findLinkPresetNo(ls, activeList) {
+  if (!hasObj(ls) || !Array.isArray(activeList) || !activeList.length) return 0;
+  const sig = linkListSig(activeList);
+  if (!sig) return 0;
+  for (let n = 1; n <= 3; n++) {
+    const arr = ls["character_link_skill_preset_" + n];
+    if (Array.isArray(arr) && arr.length && linkListSig(arr) === sig) return n;
+  }
+  return 0;
+}
+function diffLinkSkill(prev, cur) {
+  const out = { preset: null, diffs: [], comparable: false };
+  if (!hasObj(prev) || !hasObj(cur)) return out;
+  const pa = prev.character_link_skill, pb = cur.character_link_skill;
+  if (!Array.isArray(pa) || !Array.isArray(pb)) return out;
+  out.comparable = true;
+  const pNo = findLinkPresetNo(prev, pa), cNo = findLinkPresetNo(cur, pb);
+  if (pNo > 0 && cNo > 0 && pNo !== cNo) out.preset = { from: pNo, to: cNo };
+  const ma = mapLinkList(pa), mb = mapLinkList(pb);
+  const names = [];
+  Object.keys(ma).forEach(function (k) { if (names.indexOf(k) < 0) names.push(k); });
+  Object.keys(mb).forEach(function (k) { if (names.indexOf(k) < 0) names.push(k); });
+  names.forEach(function (k) {
+    const a = ma[k], b = mb[k];
+    if (a && !b) out.diffs.push({ type: "remove", name: k, aLevel: a.level, bLevel: 0, effect: a.effect });
+    else if (!a && b) out.diffs.push({ type: "add", name: k, aLevel: 0, bLevel: b.level, effect: b.effect });
+    else if (a && b && a.level !== b.level) out.diffs.push({ type: "level", name: k, aLevel: a.level, bLevel: b.level, effect: b.effect || a.effect });
+  });
+  return out;
+}
+
+/* ---------------------------- 유니온 공격대 ---------------------------- */
+function unionPresetNo(v) {
+  const n = Math.round(Number(v));
+  return (isFinite(n) && n >= 1 && n <= 5) ? n : 0;
+}
+function unionStatSig(list) {
+  const m = parseStatDescs(list);
+  const keys = Object.keys(m).sort();
+  return keys.map(function (k) { return k + "=" + m[k].value; }).join(";");
+}
+function findUnionStatePresetNo(ur, activeList) {
+  if (!hasObj(ur) || !Array.isArray(activeList) || !activeList.length) return 0;
+  if (!Array.isArray(ur.union_state_stat_preset)) return 0;
+  const sig = unionStatSig(activeList);
+  if (!sig) return 0;
+  for (let i = 0; i < ur.union_state_stat_preset.length; i++) {
+    const p = ur.union_state_stat_preset[i];
+    if (!p) continue;
+    if (Array.isArray(p.union_state_stat) && unionStatSig(p.union_state_stat) === sig) {
+      const n = Number(p.preset_no);
+      return isFinite(n) ? n : 0;
+    }
+  }
+  return 0;
+}
+function diffUnionRaider(prev, cur) {
+  const out = {
+    raiderPreset: null, statePreset: null,
+    stateDiffs: [], occupiedDiffs: [], raiderDiffs: [],
+    comparable: false
+  };
+  if (!hasObj(prev) || !hasObj(cur)) return out;
+  out.comparable = true;
+  const pr = unionPresetNo(prev.use_preset_no), cr = unionPresetNo(cur.use_preset_no);
+  if (pr > 0 && cr > 0 && pr !== cr) out.raiderPreset = { from: pr, to: cr };
+  if (Array.isArray(prev.union_state_stat) && Array.isArray(cur.union_state_stat)) {
+    out.stateDiffs = diffStatDescs(prev.union_state_stat, cur.union_state_stat);
+    const ps = findUnionStatePresetNo(prev, prev.union_state_stat);
+    const cs = findUnionStatePresetNo(cur, cur.union_state_stat);
+    if (ps > 0 && cs > 0 && ps !== cs) out.statePreset = { from: ps, to: cs };
+  }
+  if (Array.isArray(prev.union_occupied_stat) && Array.isArray(cur.union_occupied_stat)) {
+    out.occupiedDiffs = diffStatDescs(prev.union_occupied_stat, cur.union_occupied_stat);
+  }
+  if (Array.isArray(prev.union_raider_stat) && Array.isArray(cur.union_raider_stat)) {
+    out.raiderDiffs = diffStatDescs(prev.union_raider_stat, cur.union_raider_stat);
+  }
+  return out;
+}
+
+/* --------------------------- 유니온 아티팩트 --------------------------- */
+function artifactEffectDescs(effects) {
+  return (Array.isArray(effects) ? effects : []).map(function (e) {
+    if (!e) return "";
+    if (typeof e === "string") return e;
+    const nm = String(e.name || "").trim();
+    const lv = Number(e.level);
+    if (/\d/.test(nm)) return nm;
+    return nm + " " + (isFinite(lv) ? lv : 0);
+  }).filter(Boolean);
+}
+function diffUnionArtifact(prev, cur) {
+  const out = { preset: null, diffs: [], rawChanged: false, comparable: false };
+  if (!hasObj(prev) || !hasObj(cur)) return out;
+  out.comparable = true;
+  const pa = prev.use_preset_no, ca = cur.use_preset_no;
+  const pn = (pa !== undefined && pa !== null && String(pa) !== "") ? Math.round(Number(pa)) : 0;
+  const cn = (ca !== undefined && ca !== null && String(ca) !== "") ? Math.round(Number(ca)) : 0;
+  if (pn > 0 && cn > 0 && pn !== cn) out.preset = { from: pn, to: cn };
+  if (Array.isArray(prev.union_artifact_effect) && Array.isArray(cur.union_artifact_effect)) {
+    const pl = artifactEffectDescs(prev.union_artifact_effect);
+    const cl = artifactEffectDescs(cur.union_artifact_effect);
+    out.diffs = diffStatDescs(pl, cl);
+    out.rawChanged = pl.slice().sort().join("|") !== cl.slice().sort().join("|");
+  }
+  return out;
+}
+
+/* ---------------------------- 유니온 챔피언 ---------------------------- */
+function championBadgeDescs(champ) {
+  if (!hasObj(champ)) return null;
+  const out = [];
+  const total = champ.champion_badge_total_info;
+  if (Array.isArray(total) && total.length) {
+    total.forEach(function (b) { if (b && b.stat) out.push(String(b.stat)); });
+    return out;
+  }
+  const list = champ.union_champion;
+  if (Array.isArray(list)) {
+    list.forEach(function (c) {
+      if (c && Array.isArray(c.champion_badge_info)) {
+        c.champion_badge_info.forEach(function (b) { if (b && b.stat) out.push(String(b.stat)); });
+      }
+    });
+    return out;
+  }
+  return null;
+}
+function championRosterSig(champ) {
+  if (!hasObj(champ) || !Array.isArray(champ.union_champion)) return "";
+  return champ.union_champion.map(function (c) {
+    if (!c) return "";
+    return String(c.champion_slot || "") + "|" + String(c.champion_name || "") + "|" + String(c.champion_grade || "");
+  }).filter(Boolean).sort().join(";");
+}
+
+/* ----------------------------- 세트 효과 ----------------------------- */
+function mapSetEffect(se) {
+  if (!hasObj(se) || !Array.isArray(se.set_effect)) return null;
+  const map = {};
+  se.set_effect.forEach(function (s) {
+    if (!s || !s.set_name) return;
+    const name = String(s.set_name);
+    const count = Number(s.total_set_count) || 0;
+    let sig = "";
+    if (Array.isArray(s.set_effect_info)) {
+      sig = s.set_effect_info.map(function (o) {
+        return String((o && o.set_count) || "") + "|" + String((o && o.set_option) || "");
+      }).sort().join(";");
+    }
+    map[name] = { name: name, count: count, sig: sig };
+  });
+  return map;
+}
+
+/* ----------------------------- HEXA 스탯 ----------------------------- */
+function hexaCoresList(hx) {
+  if (!hasObj(hx)) return null;
+  const tiers = ["character_hexa_stat_core", "character_hexa_stat_core_2", "character_hexa_stat_core_3", "character_hexa_stat_core_4"];
+  const out = [];
+  let any = false;
+  tiers.forEach(function (field, ti) {
+    const arr = hx[field];
+    if (!Array.isArray(arr)) return;
+    any = true;
+    arr.forEach(function (core, ci) {
+      if (!core) return;
+      out.push({ tier: ti + 1, idx: ci, core: core });
+    });
+  });
+  return any ? out : null;
+}
+function hexaCoreKey(entry) {
+  const c = entry.core;
+  const slot = (c.slot_id !== undefined && c.slot_id !== null && String(c.slot_id) !== "") ? String(c.slot_id) : String(entry.idx);
+  return "T" + entry.tier + "#" + slot;
+}
+function hexaCoreDescribe(c) {
+  const parts = [];
+  function part(nm, lv) {
+    const l = Number(lv);
+    if (!nm || !isFinite(l) || l <= 0) return;
+    parts.push(shortStatName(nm) + " Lv." + l);
+  }
+  part(c.main_stat_name, c.main_stat_level);
+  part(c.sub_stat_name_1, c.sub_stat_level_1);
+  part(c.sub_stat_name_2, c.sub_stat_level_2);
+  return parts.join(" · ");
+}
+
+/* ------------------------------ 심볼 ------------------------------ */
+function mapSymbols(sym) {
+  if (!hasObj(sym) || !Array.isArray(sym.symbol)) return null;
+  const map = {};
+  sym.symbol.forEach(function (s) {
+    if (!s || !s.symbol_name) return;
+    const name = String(s.symbol_name);
+    function num(v) { const n = parseStatNum(v); return n === null ? 0 : n; }
+    map[name] = {
+      name: name,
+      level: Number(s.symbol_level) || 0,
+      force: num(s.symbol_force),
+      str: num(s.symbol_str), dex: num(s.symbol_dex), int: num(s.symbol_int), luk: num(s.symbol_luk), hp: num(s.symbol_hp)
+    };
+  });
+  return map;
+}
+function shortSymbolName(name) {
+  const s = String(name || "").trim();
+  const m = s.match(/^(.+?)\s*심볼$/);
+  return m ? m[1].trim() : s;
+}
+
+/* --------------------------- 기타 능력치 --------------------------- */
+function flattenOtherStat(other) {
+  if (!hasObj(other) || !Array.isArray(other.other_stat)) return null;
+  const map = {};
+  other.other_stat.forEach(function (entry) {
+    if (!entry) return;
+    const type = String(entry.other_stat_type || "");
+    const infos = Array.isArray(entry.stat_info) ? entry.stat_info : [];
+    infos.forEach(function (info) {
+      if (!info || !info.stat_name) return;
+      const nm = String(info.stat_name);
+      map[type + "|" + nm] = {
+        type: type, name: nm,
+        value: (info.stat_value === undefined || info.stat_value === null) ? "" : String(info.stat_value)
+      };
+    });
+  });
+  return map;
+}
+
+/* --------------------------- 길드 스킬(보유 레벨) --------------------------- */
+function mapGuildSkills(gb) {
+  if (!hasObj(gb)) return null;
+  const map = {};
+  const fields = [["guild_skill", "길드 스킬"], ["guild_noblesse_skill", "노블레스 스킬"]];
+  let any = false;
+  fields.forEach(function (f) {
+    const arr = gb[f[0]];
+    if (!Array.isArray(arr)) return;
+    any = true;
+    arr.forEach(function (s) {
+      if (!s || !s.skill_name) return;
+      map[f[0] + "|" + String(s.skill_name)] = {
+        group: f[1], name: String(s.skill_name), level: Number(s.skill_level) || 0
+      };
+    });
+  });
+  return any ? map : null;
+}
+
 /**
  * v2.4 — 현재 스냅샷과 직전 유효 날짜 스냅샷을 비교해 전투력 변동 원인을 요약합니다.
  * 비교할 전투력이 없으면 null. 변동이 0이면 items: [] · summary "주요 변동 없음".
@@ -716,6 +1179,35 @@ function buildCpChangeReason(pack) {
   const prevEquips = pack.prevEquips || [];
   const prevDate = pack.prevDate || null;
   const toDate = pack.toDate || null;
+  // v2.5 — 새로 비교하는 프리셋·스탯 스냅샷 (한쪽 API 실패 시 가짜 diff 금지)
+  const prevHyper = pack.prevHyper, curHyper = pack.curHyper;
+  const prevLink = pack.prevLink, curLink = pack.curLink;
+  const prevUnion = pack.prevUnion, curUnion = pack.curUnion;
+  const prevArtifact = pack.prevArtifact, curArtifact = pack.curArtifact;
+  const prevChampion = pack.prevChampion, curChampion = pack.curChampion;
+  const prevSetEffect = pack.prevSetEffect, curSetEffect = pack.curSetEffect;
+  const prevHexa = pack.prevHexa, curHexa = pack.curHexa;
+  const prevSymbol = pack.prevSymbol, curSymbol = pack.curSymbol;
+  const prevOther = pack.prevOther, curOther = pack.curOther;
+  const prevGuildBasic = pack.prevGuildBasic || null, curGuildBasic = pack.curGuildBasic || null;
+  const unavailable = [];
+  function isNilVal(v) { return v === null || v === undefined; }
+  function markMissing(prevVal, curVal, label) {
+    if (isNilVal(prevVal) !== isNilVal(curVal)) unavailable.push(label);
+  }
+  markMissing(pack.prevEquip && Array.isArray(pack.prevEquip.item_equipment) ? 1 : null,
+             pack.curEquip && Array.isArray(pack.curEquip.item_equipment) ? 1 : null, "장비");
+  markMissing(pack.prevAbility, pack.curAbility, "어빌리티");
+  markMissing(prevHyper, curHyper, "하이퍼스탯");
+  markMissing(prevLink, curLink, "링크");
+  markMissing(prevUnion, curUnion, "유니온");
+  markMissing(prevArtifact, curArtifact, "아티팩트");
+  markMissing(prevChampion, curChampion, "챔피언");
+  markMissing(prevSetEffect, curSetEffect, "세트효과");
+  markMissing(prevHexa, curHexa, "HEXA 스탯");
+  markMissing(prevSymbol, curSymbol, "심볼");
+  markMissing(prevOther, curOther, "기타 능력치");
+  markMissing(prevGuildBasic, curGuildBasic, "길드 스킬");
 
   const curCp = extractCombatPower(curStat);
   const prevCp = extractCombatPower(prevStat);
@@ -820,31 +1312,331 @@ function buildCpChangeReason(pack) {
     }
   }
 
-  // 5) 스탯 차이 (사실)
+  // 5) v2.5 — 하이퍼스탯 (프리셋 · 스탯 레벨/증가량)
+  if (hasObj(prevHyper) && hasObj(curHyper)) {
+    const hd = diffHyperStat(prevHyper, curHyper);
+    if (hd.preset) {
+      hasStructural = true;
+      push(14, "hyper_stat", "하이퍼스탯 프리셋 " + hd.preset.from + "→" + hd.preset.to + "번",
+        "하이퍼스탯 프리셋 " + hd.preset.from + "번 → " + hd.preset.to + "번", changeImpact);
+    }
+    if (hd.diffs.length) {
+      hasStructural = true;
+      const sortedH = hd.diffs.slice().sort(function (a, b) {
+        return Math.abs(b.bLevel - b.aLevel) - Math.abs(a.bLevel - a.aLevel);
+      });
+      sortedH.slice(0, 4).forEach(function (d) {
+        const deltaVal = (d.aVal !== null && d.bVal !== null) ? roundTo(d.bVal - d.aVal, 2) : null;
+        const lbl = deltaVal !== null
+          ? "하이퍼스탯 " + d.key + " " + fmtSignedStat(deltaVal, d.pct)
+          : "하이퍼스탯 " + d.key + " Lv." + d.aLevel + "→" + d.bLevel;
+        const det = "하이퍼스탯 " + d.statType + " Lv." + d.aLevel + (d.aInc ? "(" + d.aInc + ")" : "") +
+          " → Lv." + d.bLevel + (d.bInc ? "(" + d.bInc + ")" : "");
+        const imp = deltaVal !== null ? (deltaVal > 0 ? "up" : (deltaVal < 0 ? "down" : "info")) : (d.bLevel > d.aLevel ? "up" : "down");
+        push(15, "hyper_stat", lbl, det, imp);
+      });
+      if (sortedH.length > 4) {
+        const restH = sortedH.slice(4);
+        push(15.5, "hyper_stat", "하이퍼스탯 외 " + restH.length + "개 항목 변동",
+          restH.map(function (d) { return d.key + " Lv." + d.aLevel + "→Lv." + d.bLevel; }).join(" · "), changeImpact);
+      }
+    }
+  }
+
+  // 6) v2.5 — 링크 스킬 (프리셋 일치 여부 · 해제/추가/레벨 변동)
+  if (hasObj(prevLink) && hasObj(curLink)) {
+    const ld = diffLinkSkill(prevLink, curLink);
+    if (ld.preset) {
+      hasStructural = true;
+      push(14, "link", "링크 프리셋 " + ld.preset.from + "→" + ld.preset.to + "번",
+        "링크 스킬 프리셋 " + ld.preset.from + "번 → " + ld.preset.to + "번", changeImpact);
+    }
+    if (ld.diffs.length) {
+      hasStructural = true;
+      const orderL = { remove: 0, add: 1, level: 2 };
+      const sortedL = ld.diffs.slice().sort(function (a, b) {
+        return (orderL[a.type] - orderL[b.type]) || (Math.abs(b.bLevel - b.aLevel) - Math.abs(a.bLevel - a.aLevel));
+      });
+      sortedL.slice(0, 4).forEach(function (d) {
+        const eff = d.effect ? (" · " + String(d.effect).slice(0, 48)) : "";
+        if (d.type === "remove") {
+          push(20, "link", "링크 해제 " + d.name, "링크 스킬 해제: " + d.name + " (Lv." + d.aLevel + eff + ")", "down");
+        } else if (d.type === "add") {
+          push(20, "link", "링크 추가 " + d.name, "링크 스킬 추가: " + d.name + " (Lv." + d.bLevel + eff + ")", "up");
+        } else {
+          push(20, "link", "링크 Lv. " + d.name + " " + d.aLevel + "→" + d.bLevel,
+            "링크 스킬 " + d.name + ": Lv." + d.aLevel + " → Lv." + d.bLevel + eff,
+            d.bLevel > d.aLevel ? "up" : "down");
+        }
+      });
+      if (sortedL.length > 4) {
+        const restL = sortedL.slice(4);
+        push(20.5, "link", "링크 외 " + restL.length + "개 변동",
+          restL.map(function (d) { return d.name + (d.type === "remove" ? " 해제" : d.type === "add" ? " 추가" : " Lv." + d.aLevel + "→" + d.bLevel); }).join(" / "), changeImpact);
+      }
+    }
+  }
+
+  // 7) v2.5 — 유니온 (스탯 프리셋 · 스탯 · 공격대 점령 · 공격대원)
+  if (hasObj(prevUnion) && hasObj(curUnion)) {
+    const ud = diffUnionRaider(prevUnion, curUnion);
+    if (ud.raiderPreset) {
+      hasStructural = true;
+      push(14, "union", "유니온 공격대 프리셋 " + ud.raiderPreset.from + "→" + ud.raiderPreset.to + "번",
+        "유니온 공격대(공격대원) 프리셋 " + ud.raiderPreset.from + "번 → " + ud.raiderPreset.to + "번", changeImpact);
+    }
+    if (ud.statePreset) {
+      hasStructural = true;
+      push(14, "union", "유니온 스탯 프리셋 " + ud.statePreset.from + "→" + ud.statePreset.to + "번",
+        "유니온 스탯 프리셋 " + ud.statePreset.from + "번 → " + ud.statePreset.to + "번", changeImpact);
+    }
+    const pushUnionDiffs = function (list, prio, prefix, detailPrefix, cap) {
+      if (!list.length) return;
+      hasStructural = true;
+      const sorted = list.slice().sort(function (a, b) { return Math.abs(b.delta) - Math.abs(a.delta); });
+      sorted.slice(0, cap).forEach(function (d) {
+        push(prio, "union", prefix + " " + d.key + " " + fmtSignedStat(d.delta, d.pct),
+          detailPrefix + " " + d.fullName + " " + fmtStatVal(d.a, d.pct) + " → " + fmtStatVal(d.b, d.pct),
+          d.delta > 0 ? "up" : "down");
+      });
+      if (sorted.length > cap) {
+        const restU = sorted.slice(cap);
+        push(prio + 0.5, "union", prefix + " 외 " + restU.length + "개 항목 변동",
+          restU.map(function (d) { return d.key + " " + fmtSignedStat(d.delta, d.pct); }).join(" · "), changeImpact);
+      }
+    };
+    pushUnionDiffs(ud.stateDiffs, 16, "유니온 스탯", "유니온 스탯 효과", 3);
+    pushUnionDiffs(ud.occupiedDiffs, 17, "유니온 점령", "유니온 공격대 점령 효과", 2);
+    pushUnionDiffs(ud.raiderDiffs, 18, "유니온 공대원", "유니온 공격대원 효과", 2);
+  }
+
+  // 8) v2.5 — 유니온 아티팩트
+  if (hasObj(prevArtifact) && hasObj(curArtifact)) {
+    const ad = diffUnionArtifact(prevArtifact, curArtifact);
+    if (ad.preset) {
+      hasStructural = true;
+      push(14, "union_artifact", "아티팩트 프리셋 " + ad.preset.from + "→" + ad.preset.to + "번",
+        "유니온 아티팩트 프리셋 " + ad.preset.from + "번 → " + ad.preset.to + "번", changeImpact);
+    }
+    if (ad.diffs.length) {
+      hasStructural = true;
+      ad.diffs.slice().sort(function (a, b) { return Math.abs(b.delta) - Math.abs(a.delta); }).slice(0, 3).forEach(function (d) {
+        push(19, "union_artifact", "아티팩트 " + d.key + " " + fmtSignedStat(d.delta, d.pct),
+          "유니온 아티팩트 " + d.fullName + " " + fmtStatVal(d.a, d.pct) + " → " + fmtStatVal(d.b, d.pct),
+          d.delta > 0 ? "up" : "down");
+      });
+    } else if (ad.rawChanged) {
+      hasStructural = true;
+      push(19, "union_artifact", "아티팩트 효과 변동", "유니온 아티팩트 효과 구성이 바뀌었어요", changeImpact);
+    }
+  }
+
+  // 9) v2.5 — 유니온 챔피언 (휘장 효과)
+  if (hasObj(prevChampion) && hasObj(curChampion)) {
+    const pbd = championBadgeDescs(prevChampion), cbd = championBadgeDescs(curChampion);
+    if (pbd && cbd) {
+      const cdiff = diffStatDescs(pbd, cbd);
+      if (cdiff.length) {
+        hasStructural = true;
+        cdiff.slice().sort(function (a, b) { return Math.abs(b.delta) - Math.abs(a.delta); }).slice(0, 2).forEach(function (d) {
+          push(21, "union_champion", "챔피언 휘장 " + d.key + " " + fmtSignedStat(d.delta, d.pct),
+            "유니온 챔피언 휘장 효과 " + d.fullName + " " + fmtStatVal(d.a, d.pct) + " → " + fmtStatVal(d.b, d.pct),
+            d.delta > 0 ? "up" : "down");
+        });
+      } else {
+        const psig = championRosterSig(prevChampion), csig = championRosterSig(curChampion);
+        if (psig !== csig) {
+          hasStructural = true;
+          push(21, "union_champion", "유니온 챔피언 변동", "유니온 챔피언 구성이 바뀌었어요 (휘장 효과 증감은 확인되지 않음)", "info");
+        }
+      }
+    }
+  }
+
+  // 10) v2.5 — 세트 효과
+  const prevSets = mapSetEffect(prevSetEffect), curSets = mapSetEffect(curSetEffect);
+  if (prevSets && curSets) {
+    const setNames = [];
+    Object.keys(prevSets).forEach(function (k) { if (setNames.indexOf(k) < 0) setNames.push(k); });
+    Object.keys(curSets).forEach(function (k) { if (setNames.indexOf(k) < 0) setNames.push(k); });
+    const setItems = [];
+    setNames.forEach(function (n) {
+      const a = prevSets[n], b = curSets[n];
+      if (!a && b) setItems.push({ impact: "up", label: b.name + " " + b.count + "세트 적용", detail: "세트 효과 " + b.name + " " + b.count + "세트 적용", rank: b.count });
+      else if (a && !b) setItems.push({ impact: "down", label: "세트 해제 " + a.name, detail: "세트 효과 " + a.name + " (" + a.count + "세트) 해제", rank: a.count });
+      else if (a && b && a.count !== b.count) setItems.push({ impact: b.count > a.count ? "up" : "down", label: b.name + " " + a.count + "→" + b.count + "세트", detail: "세트 효과 " + b.name + " " + a.count + "세트 → " + b.count + "세트", rank: Math.abs(b.count - a.count) });
+      else if (a && b && a.sig !== b.sig) setItems.push({ impact: "info", label: b.name + " 세트 옵션 변동", detail: "세트 효과 " + b.name + " 활성 옵션 변동", rank: 0 });
+    });
+    if (setItems.length) {
+      hasStructural = true;
+      setItems.sort(function (a, b) { return b.rank - a.rank; }).slice(0, 3).forEach(function (s) {
+        push(22, "set_effect", s.label, s.detail, s.impact);
+      });
+    }
+  }
+
+  // 11) v2.5 — HEXA 스탯 (별도 6차 코어 탭 없이 원인 분석에만 작게 반영)
+  const prevCores = hexaCoresList(prevHexa), curCores = hexaCoresList(curHexa);
+  if (prevCores && curCores) {
+    const pCoreMap = {}, cCoreMap = {};
+    prevCores.forEach(function (e) { pCoreMap[hexaCoreKey(e)] = e; });
+    curCores.forEach(function (e) { cCoreMap[hexaCoreKey(e)] = e; });
+    const coreKeys = [];
+    Object.keys(pCoreMap).forEach(function (k) { if (coreKeys.indexOf(k) < 0) coreKeys.push(k); });
+    Object.keys(cCoreMap).forEach(function (k) { if (coreKeys.indexOf(k) < 0) coreKeys.push(k); });
+    const hexaItems = [];
+    coreKeys.forEach(function (k) {
+      const a = pCoreMap[k], b = cCoreMap[k];
+      if (!a && b) { hexaItems.push({ impact: "up", rank: 99, label: "HEXA 스탯 코어 추가", detail: "HEXA 스탯: " + hexaCoreDescribe(b.core) }); return; }
+      if (a && !b) { hexaItems.push({ impact: "down", rank: 99, label: "HEXA 스탯 코어 해제", detail: "HEXA 스탯: " + hexaCoreDescribe(a.core) + " 해제" }); return; }
+      const da = hexaCoreDescribe(a.core), db = hexaCoreDescribe(b.core);
+      if (da === db) return;
+      const aMain = Number(a.core.main_stat_level) || 0, bMain = Number(b.core.main_stat_level) || 0;
+      const aSub = (Number(a.core.sub_stat_level_1) || 0) + (Number(a.core.sub_stat_level_2) || 0);
+      const bSub = (Number(b.core.sub_stat_level_1) || 0) + (Number(b.core.sub_stat_level_2) || 0);
+      const dMain = bMain - aMain, dSub = bSub - aSub;
+      const mainShort = shortStatName(b.core.main_stat_name || a.core.main_stat_name || "");
+      const lbl = dMain !== 0
+        ? ("HEXA 스탯 " + mainShort + " Lv." + aMain + "→" + bMain)
+        : ("HEXA 스탯 " + mainShort + " 변동");
+      const imp = (dMain + dSub) > 0 ? "up" : ((dMain + dSub) < 0 ? "down" : "info");
+      hexaItems.push({ impact: imp, rank: Math.abs(dMain) + Math.abs(dSub), label: lbl,
+        detail: "HEXA 스탯: " + da + " → " + db });
+    });
+    if (hexaItems.length) {
+      hasStructural = true;
+      hexaItems.sort(function (a, b) { return b.rank - a.rank; });
+      hexaItems.slice(0, 2).forEach(function (h) {
+        push(23, "hexa_stat", h.label, h.detail, h.impact);
+      });
+      if (hexaItems.length > 2) {
+        push(23.5, "hexa_stat", "HEXA 스탯 외 " + (hexaItems.length - 2) + "개 코어 변동",
+          hexaItems.slice(2).map(function (h) { return h.label; }).join(" · "), changeImpact);
+      }
+    }
+  }
+
+  // 12) v2.5 — 심볼 (레벨·포스·주스탯)
+  const prevSym = mapSymbols(prevSymbol), curSym = mapSymbols(curSymbol);
+  if (prevSym && curSym) {
+    const symNames = [];
+    Object.keys(prevSym).forEach(function (k) { if (symNames.indexOf(k) < 0) symNames.push(k); });
+    Object.keys(curSym).forEach(function (k) { if (symNames.indexOf(k) < 0) symNames.push(k); });
+    const symItems = [];
+    symNames.forEach(function (n) {
+      const a = prevSym[n], b = curSym[n];
+      if (!a && b) { symItems.push({ impact: "up", rank: b.level, label: "심볼 장착 " + shortSymbolName(n), detail: "심볼 " + n + " 장착 (Lv." + b.level + ")" }); return; }
+      if (a && !b) { symItems.push({ impact: "down", rank: a.level, label: "심볼 해제 " + shortSymbolName(n), detail: "심볼 " + n + " 해제 (Lv." + a.level + ")" }); return; }
+      const lvA = Number(a.level) || 0, lvB = Number(b.level) || 0;
+      const statDelta = (b.str - a.str) + (b.dex - a.dex) + (b.int - a.int) + (b.luk - a.luk) + (b.hp - a.hp);
+      if (lvA === lvB && a.force === b.force && statDelta === 0) return;
+      const lbl = (lvA !== lvB)
+        ? ("심볼 " + shortSymbolName(n) + " Lv." + lvA + "→" + lvB)
+        : ("심볼 " + shortSymbolName(n) + " 변동");
+      const det = "심볼 " + n + ": Lv." + lvA + " → Lv." + lvB +
+        " · 포스 " + fmtCommaNum(a.force) + " → " + fmtCommaNum(b.force) +
+        (statDelta !== 0 ? (" · 주스탯 " + (statDelta > 0 ? "+" : "-") + fmtCommaNum(statDelta)) : "");
+      const symImp = (lvB > lvA || statDelta > 0 || b.force > a.force) ? "up"
+        : ((lvB < lvA || statDelta < 0 || b.force < a.force) ? "down" : "info");
+      symItems.push({ impact: symImp, rank: Math.abs(lvB - lvA) * 100 + Math.abs(statDelta), label: lbl, detail: det });
+    });
+    if (symItems.length) {
+      hasStructural = true;
+      symItems.sort(function (a, b) { return b.rank - a.rank; });
+      symItems.slice(0, 2).forEach(function (s) {
+        push(24, "symbol", s.label, s.detail, s.impact);
+      });
+      if (symItems.length > 2) {
+        push(24.5, "symbol", "심볼 외 " + (symItems.length - 2) + "개 변동",
+          symItems.slice(2).map(function (s) { return s.label; }).join(" · "), changeImpact);
+      }
+    }
+  }
+
+  // 13) v2.5 — 기타 능력치 영향 요소 (other-stat)
+  const prevOtherMap = flattenOtherStat(prevOther), curOtherMap = flattenOtherStat(curOther);
+  if (prevOtherMap && curOtherMap) {
+    const otherKeys = [];
+    Object.keys(prevOtherMap).forEach(function (k) { if (otherKeys.indexOf(k) < 0) otherKeys.push(k); });
+    Object.keys(curOtherMap).forEach(function (k) { if (otherKeys.indexOf(k) < 0) otherKeys.push(k); });
+    const otherItems = [];
+    otherKeys.forEach(function (k) {
+      const a = prevOtherMap[k], b = curOtherMap[k];
+      const va = a ? a.value : "", vb = b ? b.value : "";
+      if (va === vb) return;
+      const na = parseStatNum(va), nb = parseStatNum(vb);
+      const nm = b || a;
+      if (na !== null && nb !== null && na !== nb) {
+        const d = roundTo(nb - na, 2);
+        const pct = /%/.test(va) || /%/.test(vb) || isPctStatName(nm.name);
+        otherItems.push({ impact: d > 0 ? "up" : "down", rank: Math.abs(d),
+          label: "기타 스탯 " + shortStatName(nm.name) + " " + fmtSignedStat(d, pct),
+          detail: "기타 능력치(" + (nm.type || "기타") + ") " + nm.name + " " + fmtStatVal(na, pct) + " → " + fmtStatVal(nb, pct) });
+      } else {
+        otherItems.push({ impact: "info", rank: 0,
+          label: "기타 스탯 변동 " + shortStatName(nm.name),
+          detail: "기타 능력치(" + (nm.type || "기타") + ") " + nm.name + " " + (va || "없음") + " → " + (vb || "없음") });
+      }
+    });
+    if (otherItems.length) {
+      hasStructural = true;
+      otherItems.sort(function (a, b) { return b.rank - a.rank; });
+      otherItems.slice(0, 2).forEach(function (o) {
+        push(26, "other_stat", o.label, o.detail, o.impact);
+      });
+    }
+  }
+
+  // 14) v2.5 — 길드 스킬(보유 레벨) 변동 — 실제 적용 ON/OFF는 API에 없으므로 단정하지 않음
+  const prevGuildSkillMap = mapGuildSkills(prevGuildBasic), curGuildSkillMap = mapGuildSkills(curGuildBasic);
+  if (prevGuildSkillMap && curGuildSkillMap && prevGuild === curGuild) {
+    const gKeys = [];
+    Object.keys(prevGuildSkillMap).forEach(function (k) { if (gKeys.indexOf(k) < 0) gKeys.push(k); });
+    Object.keys(curGuildSkillMap).forEach(function (k) { if (gKeys.indexOf(k) < 0) gKeys.push(k); });
+    const gChanges = [];
+    let gSum = 0;
+    gKeys.forEach(function (k) {
+      const a = prevGuildSkillMap[k], b = curGuildSkillMap[k];
+      const la = a ? a.level : 0, lb = b ? b.level : 0;
+      if (la === lb) return;
+      gSum += (lb - la);
+      gChanges.push({ group: (b || a).group, name: (b || a).name, a: la, b: lb });
+    });
+    if (gChanges.length) {
+      hasStructural = true;
+      const shown = gChanges.slice(0, 2).map(function (c) { return c.group + " " + c.name + " Lv." + c.a + " → Lv." + c.b; }).join(" · ");
+      push(25, "guild_skill", "길드 스킬 Lv 변동",
+        "길드 보유 스킬 레벨 변동: " + shown + (gChanges.length > 2 ? " 외 " + (gChanges.length - 2) + "개" : "") +
+        " (보유 레벨 기준 — 실제 적용 여부는 API에서 확인 불가)",
+        gSum > 0 ? "up" : (gSum < 0 ? "down" : "info"));
+    }
+  }
+
+  // 15) 스탯 차이 (사실)
   const statDiffs = diffFinalStat(prevStat, curStat);
 
-  // 6) 구조적 변화 없이 전투력만 변함 → 버프·보약 추정
+  // 16) v2.4~v2.5 구조적 변화 없이 전투력만 변함 → 버프·보약 추정
   let estimated = false;
   if (!hasStructural) {
     estimated = true;
-    if (equipComparable) {
+    if (unavailable.length === 0) {
       const detail = statDiffs.length
-        ? "장비·프리셋·길드·레벨 변동 없이 스탯이 변했어요. 기간제 버프·보약·도핑·어빌리티·스탯 등의 영향일 수 있어요 (버프·보약·도핑 변동 가능, 추정)"
-        : "장비·프리셋·길드·레벨 변동 없이 전투력이 변했어요. 기간제 버프·보약·도핑·어빌리티·심볼 등의 영향일 수 있어요 (버프·보약·도핑 변동 가능, 추정)";
+        ? "장비·프리셋·길드·레벨·어빌리티·하이퍼스탯·링크·유니온 등 변동 없이 스탯이 변했어요. 기간제 버프·보약·도핑·길드 노블레스 적용 등의 영향일 수 있어요 (버프·보약·길드 노블레스·도핑 변동 가능, 추정)"
+        : "장비·프리셋·길드·레벨·어빌리티·하이퍼스탯·링크·유니온 등 변동 없이 전투력이 변했어요. 기간제 버프·보약·도핑·심볼 등의 영향일 수 있어요 (버프·보약·길드 노블레스·도핑 변동 가능, 추정)";
       push(0, "buff_hint", "버프·보약 변동 추정", detail, changeImpact, { estimated: true });
     } else {
       push(0, "buff_hint", "스탯·버프 변동 추정",
-        "일부 스냅샷(장비 등)을 불러오지 못해 정확한 원인은 확인하지 못했어요. 전투력·스탯 변동만 확인됨 (버프·보약·도핑 변동 가능, 추정)", changeImpact, { estimated: true });
+        "일부 스냅샷(" + unavailable.slice(0, 3).join("·") + " 등)을 불러오지 못해 정확한 원인은 확인하지 못했어요. 전투력·스탯 변동만 확인됨 (버프·보약·길드 노블레스·도핑 변동 가능, 추정)", changeImpact, { estimated: true });
     }
   }
 
   // 스탯 차이 아이템 (최대 4개)
   statDiffs.slice(0, 4).forEach(function (s, idx) {
-    push(20 + idx, "stat", s.label, s.detail, s.impact);
+    push(30 + idx, "stat", s.label, s.detail, s.impact);
   });
 
   items.sort(function (a, b) { return a._prio - b._prio; });
-  const finalItems = items.slice(0, 12).map(function (it) {
+  const finalItems = items.slice(0, 14).map(function (it) {
     const out = { kind: it.kind, label: it.label, detail: it.detail, impact: it.impact };
     if (it.estimated) out.estimated = true;
     return out;
@@ -983,24 +1775,59 @@ function summarizeGrowth(points, meta) {
 }
 
 /**
- * v2.4 — 직전 유효 날짜 스냅샷 조회
- *   어제 KST부터 최대 CP_REASON_LOOKBACK_DAYS(3)일 전까지 거슬러 올라가며
- *   basic · stat · item-equipment · ability 를 병렬 조회해 데이터가 있는 가장 최근 날짜를 반환합니다.
- *   하루당 4 subrequest, 최대 3일 → 12 subrequest (현재 조회 5 + 12 = 17 ≤ 50).
+ * v2.5 — 현재/과거 날짜에 함께 조회하는 전투력 영향 스냅샷 엔드포인트 (basic 제외 12개)
+ *   기존 3개(stat · item-equipment · ability) + v2.5 신규 9개
+ *   (hyper-stat · link-skill · union-raider · union-artifact · union-champion · set-effect ·
+ *    hexamatrix-stat · symbol-equipment · other-stat)
+ */
+const CP_EXTRA_ENDPOINTS = [
+  { key: "stat", path: "/maplestory/v1/character/stat" },
+  { key: "equip", path: "/maplestory/v1/character/item-equipment" },
+  { key: "ability", path: "/maplestory/v1/character/ability" },
+  { key: "hyper", path: "/maplestory/v1/character/hyper-stat" },
+  { key: "link", path: "/maplestory/v1/character/link-skill" },
+  { key: "union", path: "/maplestory/v1/user/union-raider" },
+  { key: "artifact", path: "/maplestory/v1/user/union-artifact" },
+  { key: "champion", path: "/maplestory/v1/user/union-champion" },
+  { key: "setEffect", path: "/maplestory/v1/character/set-effect" },
+  { key: "hexa", path: "/maplestory/v1/character/hexamatrix-stat" },
+  { key: "symbol", path: "/maplestory/v1/character/symbol-equipment" },
+  { key: "other", path: "/maplestory/v1/character/other-stat" }
+];
+
+/** date(없으면 현재) 기준으로 12개 엔드포인트를 병렬 조회. 실패한 항목은 null (비차단) */
+async function fetchExtraForDate(ocid, apiKey, date) {
+  const params = { ocid: ocid };
+  if (date) params.date = date;
+  const res = await Promise.all(CP_EXTRA_ENDPOINTS.map(function (ep) {
+    return nexonGet(ep.path, params, apiKey).catch(function () { return null; });
+  }));
+  const out = {};
+  CP_EXTRA_ENDPOINTS.forEach(function (ep, i) { out[ep.key] = res[i]; });
+  return out;
+}
+
+/**
+ * v2.5 — 직전 유효 날짜 스냅샷 조회
+ *   1) 어제 KST부터 최대 CP_REASON_LOOKBACK_DAYS(3)일 전까지 basic 1개씩만 순차 탐색해
+ *      데이터가 있는 가장 최근 날짜 1개를 확정 (최대 3 subrequest)
+ *   2) 확정한 날짜의 나머지 12개 엔드포인트를 병렬 조회 (12 subrequest)
+ *   → 최대 15 subrequest (id 1 + 현재 13 + 직전 15 + 길드 3 = 최대 32 ≤ 50)
  */
 async function fetchPrevSnapshot(ocid, apiKey, todayKST, createdAt) {
   for (let i = 1; i <= CP_REASON_LOOKBACK_DAYS; i++) {
     const d = addDaysYMD(todayKST, -i);
     if (createdAt && d < createdAt) break; // 캐릭터 생성 전 날짜는 조회하지 않음
-    const got = await Promise.all([
-      nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey).catch(function () { return null; }),
-      nexonGet("/maplestory/v1/character/stat", { ocid: ocid, date: d }, apiKey).catch(function () { return null; }),
-      nexonGet("/maplestory/v1/character/item-equipment", { ocid: ocid, date: d }, apiKey).catch(function () { return null; }),
-      nexonGet("/maplestory/v1/character/ability", { ocid: ocid, date: d }, apiKey).catch(function () { return null; })
-    ]);
-    const prevBasic = got[0];
+    const prevBasic = await nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey)
+      .catch(function () { return null; });
     if (prevBasic && Number(prevBasic.character_level) > 0) {
-      return { date: d, basic: prevBasic, stat: got[1], equip: got[2], ability: got[3] };
+      const extra = await fetchExtraForDate(ocid, apiKey, d);
+      return {
+        date: d, basic: prevBasic,
+        stat: extra.stat, equip: extra.equip, ability: extra.ability,
+        hyper: extra.hyper, link: extra.link, union: extra.union, artifact: extra.artifact,
+        champion: extra.champion, setEffect: extra.setEffect, hexa: extra.hexa, symbol: extra.symbol, other: extra.other
+      };
     }
   }
   return null;
@@ -1030,17 +1857,17 @@ async function handleCharacter(url, apiKey, cors) {
       return json({ ok: false, error: "character_not_found", message: "해당 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요." }, 404, cors);
     }
 
-    // 2) 기본 정보 · 스탯 · 장착 장비(+프리셋) · 어빌리티(+프리셋) (date 생략 → KST 전일 기준)
+    // 2) 기본 정보 · 스탯 · 장착 장비(+프리셋) · 어빌리티(+프리셋) · v2.5 확장 스냅샷 9종
+    //    (date 생략 → KST 전일 기준) — basic 1 + 나머지 12 = 13 subrequest
     const results = await Promise.all([
       nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey),
-      nexonGet("/maplestory/v1/character/stat", { ocid: ocid }, apiKey).catch(function () { return null; }),
-      nexonGet("/maplestory/v1/character/item-equipment", { ocid: ocid }, apiKey).catch(function () { return null; }),
-      nexonGet("/maplestory/v1/character/ability", { ocid: ocid }, apiKey).catch(function () { return null; })
+      fetchExtraForDate(ocid, apiKey, null)
     ]);
     const basic = results[0] || {};
-    const stat = results[1];
-    const equip = results[2];
-    const ability = results[3];
+    const curExtra = results[1] || {};
+    const stat = curExtra.stat;
+    const equip = curExtra.equip;
+    const ability = curExtra.ability;
 
     const now = kstNow();
     const expRate = parseFloat(String(basic.character_exp_rate || "0").replace(/,/g, ""));
@@ -1076,8 +1903,8 @@ async function handleCharacter(url, apiKey, cors) {
       ? basic.character_image
       : null;
 
-    // 4) v2.4 — 전투력 변동 원인: 직전 유효 날짜(어제부터 최대 3일 전) 스냅샷과 비교
-    //    subrequest: id 1 + 현재 4 + 직전 최대 3일 × 4 = 최대 17 (무료 한도 50 이내)
+    // 4) v2.5 — 전투력 변동 원인: 직전 유효 날짜(어제부터 최대 3일 전) 스냅샷과 전면 비교
+    //    subrequest: id 1 + 현재 13 + 직전 탐색 최대 3 + 직전 12 + 길드 3 = 최대 32 (무료 한도 50 이내)
     let cpChangeReason = null;
     try {
       const prevSnap = await fetchPrevSnapshot(ocid, apiKey, now.date, creation.createdAt);
@@ -1085,9 +1912,40 @@ async function handleCharacter(url, apiKey, cors) {
         const prevEquips = (prevSnap.equip && Array.isArray(prevSnap.equip.item_equipment))
           ? prevSnap.equip.item_equipment.map(mapEquip).slice(0, 30)
           : [];
+        // v2.5 길드 스킬(보유 레벨) — 같은 길드일 때만, 양쪽 날짜 길드 정보를 모두 불러왔을 때만 비교
+        const prevGuildName = String(prevSnap.basic.character_guild_name || "").trim();
+        const curGuildName = String(basic.character_guild_name || "").trim();
+        let prevGuildBasic = null, curGuildBasic = null;
+        if (curGuildName && prevGuildName === curGuildName) {
+          const guildWorld = String(basic.world_name || "").trim();
+          try {
+            const gid = guildWorld
+              ? await nexonGet("/maplestory/v1/guild/id", { guild_name: curGuildName, world_name: guildWorld }, apiKey)
+              : null;
+            const ogid = gid && gid.oguild_id;
+            if (ogid) {
+              const gpair = await Promise.all([
+                nexonGet("/maplestory/v1/guild/basic", { oguild_id: ogid }, apiKey).catch(function () { return null; }),
+                nexonGet("/maplestory/v1/guild/basic", { oguild_id: ogid, date: prevSnap.date }, apiKey).catch(function () { return null; })
+              ]);
+              curGuildBasic = gpair[0];
+              prevGuildBasic = gpair[1];
+            }
+          } catch (e) { prevGuildBasic = null; curGuildBasic = null; }
+        }
         cpChangeReason = buildCpChangeReason({
           curBasic: basic, curStat: stat, curEquip: equip, curAbility: ability, curEquips: equips,
           prevBasic: prevSnap.basic, prevStat: prevSnap.stat, prevEquip: prevSnap.equip, prevAbility: prevSnap.ability, prevEquips: prevEquips,
+          curHyper: curExtra.hyper, prevHyper: prevSnap.hyper,
+          curLink: curExtra.link, prevLink: prevSnap.link,
+          curUnion: curExtra.union, prevUnion: prevSnap.union,
+          curArtifact: curExtra.artifact, prevArtifact: prevSnap.artifact,
+          curChampion: curExtra.champion, prevChampion: prevSnap.champion,
+          curSetEffect: curExtra.setEffect, prevSetEffect: prevSnap.setEffect,
+          curHexa: curExtra.hexa, prevHexa: prevSnap.hexa,
+          curSymbol: curExtra.symbol, prevSymbol: prevSnap.symbol,
+          curOther: curExtra.other, prevOther: prevSnap.other,
+          curGuildBasic: curGuildBasic, prevGuildBasic: prevGuildBasic,
           prevDate: prevSnap.date, toDate: now.date
         });
       }
@@ -1361,7 +2219,7 @@ export default {
         version: WORKER_VERSION,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull"]
       }, 200, cors);
     }
 
