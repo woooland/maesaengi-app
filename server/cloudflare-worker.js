@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.2
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.3
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>        캐릭터 기본 정보 · 스탯 · 장착 장비(아이콘 포함)
@@ -8,6 +8,12 @@
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.3 변경
+ *   - /api/growth-history 표본 선택 개선:
+ *       · 표본 최대 개수를 10 → 16으로 확대 (subrequest 최대 35회 — 무료 한도 50회 이내)
+ *       · 구간이 표본 한도(16일) 이하이면 매일 빠짐없이 조회 — 12/26 같은 중간 날짜 누락 수정
+ *       · 긴 구간은 시작일 · 최근 7일 · 30일 전 · 7일 전을 우선 포함하고 나머지를 균등 간격으로 채움
  *
  * v2.2 변경
  *   - /character/ability 병렬 호출 추가(실패 시 null, 비차단) → abilityPresets (프리셋 1·2·3 등급·줄·자동 라벨)
@@ -37,7 +43,7 @@
  * (date 는 생략 → Nexon API 기본값인 KST 기준 전일 데이터를 사용합니다.)
  *
  * 성장 타임라인 표본 전략 (Cloudflare Workers 무료 요금제 subrequest 50회 한도 대응)
- *   id 1 + 현재 basic 1 + 현재 stat 1 + 표본 날짜 최대 10개 × (basic + stat) 20 = 최대 23회
+ *   id 1 + 현재 basic 1 + 현재 stat 1 + 표본 날짜 최대 16개 × (basic + stat) 32 = 최대 35회
  *   → 한도(50) 대비 여유 있음. 3쌍씩 나눠 순차 호출해 Nexon API 부하를 낮춥니다.
  *
  * 선택 환경 변수
@@ -48,14 +54,14 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.2";
+const WORKER_VERSION = "2.3";
 const MAX_NAME_LEN = 24;
 
 /** Nexon KMS 과거 데이터 조회 가능 하한 (이 날짜 이전 데이터는 API에서 제공되지 않음) */
 const HISTORY_FLOOR_DATE = "2023-12-21";
 
 /** 성장 타임라인 표본 시점 최대 개수 (표본 날짜 → 표본 1개당 2 subrequest) */
-const GROWTH_MAX_SAMPLES = 10;
+const GROWTH_MAX_SAMPLES = 16;
 
 /** 표본 조회를 한 번에 몇 날짜씩(쌍 단위) 처리할지 */
 const GROWTH_BATCH_SIZE = 3;
@@ -501,60 +507,56 @@ function buildEquipPresets(equip, activeItems) {
 }
 
 /**
- * 타임라인 표본 날짜 고르기 (최대 GROWTH_MAX_SAMPLES 개, 중복 제거 · 오름차순)
- * 항상 포함: startDate, endDate(어제 KST), today-30d(범위 내), today-7d(범위 내)
- * 나머지는 전체 구간에 균등 간격 이정표로 채움.
+ * 타임라인 표본 날짜 고르기 (최대 maxSamples 개, 중복 제거 · 오름차순)
+ *  - 구간이 maxSamples 일 이하이면 매일 빠짐없이 모두 포함 (v2.3 — 중간 날짜 누락 수정)
+ *  - 그보다 길면 startDate · 최근 7일 · endDate · today-30d/today-7d 를 우선 포함하고
+ *    남은 자리를 전체 구간에 균등 간격으로 채웁니다.
  */
 function pickSampleDates(startDate, endDate, todayKST, maxSamples) {
   if (!isYMD(startDate) || !isYMD(endDate)) return [];
   if (endDate < startDate) return [];
   const maxN = Math.max(1, maxSamples || GROWTH_MAX_SAMPLES);
   const span = diffDaysYMD(endDate, startDate);
-  if (span === 0) return [startDate];
+  const totalDays = span + 1;
 
-  const picked = [];
-  function add(dateStr, minGapDays) {
-    if (picked.length >= maxN) return false;
-    if (!isYMD(dateStr) || dateStr < startDate || dateStr > endDate) return false;
-    if (picked.indexOf(dateStr) >= 0) return false;
-    if (minGapDays > 0) {
-      for (let i = 0; i < picked.length; i++) {
-        if (Math.abs(diffDaysYMD(picked[i], dateStr)) < minGapDays) return false;
-      }
-    }
-    picked.push(dateStr);
-    return true;
+  // 1) 짧은 구간: 표본으로 건너뛰지 않고 매일 포함
+  if (totalDays <= maxN) {
+    const all = [];
+    for (let i = 0; i < totalDays; i++) all.push(addDaysYMD(startDate, i));
+    return all;
   }
 
-  // 1) 우선 포함 날짜: 생성일 · 어제 · 30일 전 · 7일 전
-  add(startDate, 0);
-  add(endDate, 0);
-  add(addDaysYMD(todayKST, -30), 0);
-  add(addDaysYMD(todayKST, -7), 0);
+  const picked = new Set();
+  function add(dateStr) {
+    if (!isYMD(dateStr)) return;
+    if (dateStr < startDate || dateStr > endDate) return;
+    if (picked.size >= maxN) return;
+    picked.add(dateStr);
+  }
 
-  // 2) 남은 자리를 균등 간격 이정표로 채움
-  const slots = maxN - picked.length;
-  if (slots > 0) {
-    for (let k = 1; k <= slots; k++) {
-      const frac = k / (slots + 1);
-      add(addDaysYMD(startDate, Math.round(span * frac)), 5);
+  // 2) 우선 포함 날짜: 시작일 · 최근 7일(어제부터) · 종료일 · 30일 전 · 7일 전
+  add(startDate);
+  for (let i = 0; i < 7; i++) add(addDaysYMD(endDate, -i));
+  add(endDate);
+  add(addDaysYMD(todayKST, -30));
+  add(addDaysYMD(todayKST, -7));
+
+  // 3) 남은 자리를 전체 구간에 균등 간격으로 채움
+  const remaining = maxN - picked.size;
+  if (remaining > 0) {
+    const denom = remaining + 1;
+    for (let k = 1; k <= remaining && picked.size < maxN; k++) {
+      add(addDaysYMD(startDate, Math.round(span * k / denom)));
     }
   }
-  // 3) 간격 제한 때문에 덜 찼으면 더 촘촘한 후보로 보충
-  if (picked.length < maxN) {
-    const steps = 240;
-    for (let s = 1; s < steps && picked.length < maxN; s++) {
-      add(addDaysYMD(startDate, Math.round(span * s / steps)), 2);
+  // 4) 중복 때문에 덜 찼으면 더 촘촘한 후보로 보충
+  if (picked.size < maxN) {
+    const steps = Math.max(8, maxN * 8);
+    for (let s = 1; s < steps && picked.size < maxN; s++) {
+      add(addDaysYMD(startDate, Math.round(span * s / steps)));
     }
   }
-  if (picked.length < maxN) {
-    const steps = 240;
-    for (let s = 1; s < steps && picked.length < maxN; s++) {
-      add(addDaysYMD(startDate, Math.round(span * s / steps)), 0);
-    }
-  }
-  picked.sort();
-  return picked;
+  return Array.from(picked).sort();
 }
 
 /** points(오름차순, 마지막이 현재)와 생성 메타로 summary 계산 */
@@ -798,8 +800,9 @@ async function handleGrowthHistory(url, apiKey, cors) {
     const currentCombatPower = extractCombatPower(stat);
 
     // 3) 표본 날짜 선정
-    //    - 기본: [floor, 어제] 전체 구간에서 최대 GROWTH_MAX_SAMPLES(10)개
-    //    - 기간 지정: [from, to] 안에서 최대 10개 (to가 오늘이면 현재 스냅샷 포함)
+    //    - 기본: [floor, 어제] 전체 구간에서 최대 GROWTH_MAX_SAMPLES(16)개
+    //    - 기간 지정: [from, to] 안에서 최대 16개 (to가 오늘이면 현재 스냅샷 포함)
+    //    - 구간이 16일 이하이면 매일 빠짐없이 모두 조회
     let sampleStart = floor;
     let sampleEnd = defaultEnd;
     let maxPastSamples = GROWTH_MAX_SAMPLES;
