@@ -12,6 +12,14 @@
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
  *
+ * v2.8.1 핫픽스 (version 2.8 유지 · /health patch "2.8.1") — NEXON Open API 실제 final_stat 키 반영
+ *   · NEXON API는 보스 데미지 스탯을 "보스 몬스터 데미지"로 반환(기존 코드의 "보스 몬스터 공격 시 데미지"는 다른 이름).
+ *   · buildHyperCpContext: "보스 몬스터 데미지" 우선 조회 + "보스 몬스터 공격 시 데미지" 폴백
+ *     → 실데이터에서 hyperStatEstCP cpMethod "formula-ratio" · estimatedCP 계산 활성화 (기존엔 부키 누락으로 level-sum-fallback)
+ *   · STAT_PICKS bossDmg: "보스 몬스터 데미지" 우선 조회(legacy 키 호환) → /api/character stats에 bossDmg 포함
+ *   · 다른 final_stat 키(데미지·크리티컬 데미지·공격력·마력·STR/DEX/INT/LUK 등)는 실제 응답과 동일함을 확인
+ *   · /health version 2.8 고정 · patch "2.8.1" 추가 · features 기존 9개 그대로 유지
+ *
  * v2.8 변경 — 속도 최적화 · Cloudflare Cache API(caches.default) 엣지 캐싱(edgeCache)
  *   · 캐시 키 = 정규화된 URL(경로 + 정렬된 파라미터) + 날짜 + Worker 버전.
  *     NEXON_API_KEY · Origin · 요청 헤더는 캐시 키/응답에 절대 포함하지 않습니다.
@@ -131,6 +139,7 @@
 
 const NEXON_BASE = "https://open.api.nexon.com";
 const WORKER_VERSION = "2.8";
+const WORKER_PATCH = "2.8.1";
 const MAX_NAME_LEN = 24;
 
 /* ================================================================== *
@@ -285,17 +294,27 @@ const GRADE_CODE = {
   "레어": "R"
 };
 
-/** 보여 줄 스탯 (Nexon final_stat 의 stat_name 과 정확히 일치) */
+/** 보여 줄 스탯 (Nexon final_stat 의 stat_name 과 정확히 일치 — v2.8.1 보스 데미지 실제 키/legacy 폴백) */
 const STAT_PICKS = [
   { key: "combatPower", label: "전투력", name: "전투력", suffix: "" },
   { key: "statAtk", label: "스탯 공격력", name: "최대 스탯공격력", suffix: "" },
-  { key: "bossDmg", label: "보스 공격 시 데미지", name: "보스 몬스터 공격 시 데미지", suffix: "%" },
+  { key: "bossDmg", label: "보스 공격 시 데미지", name: "보스 몬스터 데미지", legacyNames: ["보스 몬스터 공격 시 데미지"], suffix: "%" },
   { key: "ied", label: "방어율 무시", name: "방어율 무시", suffix: "%" },
   { key: "crit", label: "크리티컬 확률", name: "크리티컬 확률", suffix: "%" },
   { key: "starforce", label: "스타포스", name: "스타포스", suffix: "" },
   { key: "arcane", label: "아케인포스", name: "아케인포스", suffix: "" },
   { key: "authentic", label: "어센틱포스", name: "어센틱포스", suffix: "" }
 ];
+
+/** STAT_PICKS 항목에 해당하는 final_stat 행 — 실제 키(pick.name) 우선, legacyNames 폴백 */
+function findFinalStatEntry(finalStat, pick) {
+  const names = [pick.name].concat(Array.isArray(pick.legacyNames) ? pick.legacyNames : []);
+  for (let i = 0; i < names.length; i++) {
+    const hit = finalStat.find(function (s) { return s && s.stat_name === names[i]; });
+    if (hit) return hit;
+  }
+  return null;
+}
 
 function corsHeaders(request, env) {
   const allowed = String((env && env.ALLOWED_ORIGIN) || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -830,6 +849,15 @@ function parseStatNum(raw) {
   return isFinite(n) ? n : null;
 }
 
+/** v2.8.1 — 여러 후보 키 중 처음으로 숫자로 읽히는 final_stat 값 (실제 NEXON 키 우선 · legacy 폴백) */
+function parseStatNumFirst(statMap, keys) {
+  for (let i = 0; i < keys.length; i++) {
+    const n = parseStatNum(statMap[keys[i]]);
+    if (n !== null) return n;
+  }
+  return null;
+}
+
 function fmtCommaNum(n, digits) {
   let s = String(roundTo(Math.abs(n), digits === undefined ? 2 : digits));
   const parts = s.split(".");
@@ -1183,7 +1211,8 @@ function buildHyperCpContext(stat, basic) {
   const sub = parseStatNum(statMap[js.sub]);
   const atk = parseStatNum(statMap[js.atk]);
   const dmg = parseStatNum(statMap["데미지"]);
-  const boss = parseStatNum(statMap["보스 몬스터 공격 시 데미지"]);
+  // v2.8.1 — 실제 NEXON final_stat 키는 "보스 몬스터 데미지" (기존 키는 legacy 로 폴백)
+  const boss = parseStatNumFirst(statMap, ["보스 몬스터 데미지", "보스 몬스터 공격 시 데미지"]);
   const critDmg = parseStatNum(statMap["크리티컬 데미지"]);
   if (!(main > 0) || sub === null || !(atk > 0) || dmg === null || boss === null || critDmg === null) return null;
   return { currentCP: currentCP, mainKey: js.main, subKey: js.sub, atkKey: js.atk, main: main, sub: sub, atk: atk, dmg: dmg, boss: boss, critDmg: critDmg };
@@ -2327,7 +2356,7 @@ async function handleCharacter(url, apiKey, cors, opts) {
     const finalStat = (stat && Array.isArray(stat.final_stat)) ? stat.final_stat : [];
     const stats = [];
     STAT_PICKS.forEach(function (pick) {
-      const hit = finalStat.find(function (s) { return s && s.stat_name === pick.name; });
+      const hit = findFinalStatEntry(finalStat, pick);
       if (!hit || hit.stat_value === undefined || hit.stat_value === null || hit.stat_value === "") return;
       stats.push({
         key: pick.key,
@@ -2762,6 +2791,7 @@ export default {
         ok: true,
         service: "maesaengi-nexon-proxy",
         version: WORKER_VERSION,
+        patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
         features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache"]
