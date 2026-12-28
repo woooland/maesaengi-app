@@ -1,4 +1,4 @@
-/* 메생이 PWA 오프라인 셸 서비스 워커 (v27)
+/* 메생이 PWA 오프라인 셸 서비스 워커 (v28)
  * - 앱 셸(HTML/CSS/JS/아이콘/보스 이미지/픽셀 폰트)을 캐시해 오프라인에서도 화면이 열리게 합니다.
  * - HTML 페이지 요청(내비게이션 · / · /index.html · /pc/ · /pc/index.html)은 network-first(no-store):
  *   배포 직후에는 항상 최신 HTML을 먼저 받고, 오프라인/실패 시에만 캐시로 폴백합니다.
@@ -7,7 +7,7 @@
  * - CDN 폰트(jsDelivr) 등 외부 요청은 캐시하지 않고 네트워크로 보냅니다.
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  */
-const CACHE_NAME = "maesaengi-shell-v27";
+const CACHE_NAME = "maesaengi-shell-v28";
 
 const APP_SHELL = [
   "./",
