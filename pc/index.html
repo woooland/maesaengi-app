@@ -4238,9 +4238,12 @@ function normEquips(arr) {
       }
     }
 
-    /* 하이퍼스탯 보정 — 베이스 시점 프리셋 → 보스용 최고 프리셋 공식 비율 */
+    /* 하이퍼스탯 보정 — 베이스 시점 프리셋 → 보스용 최고 프리셋 공식 비율
+       (성장 기록 베이스는 그날의 프리셋 상태를 알 수 없어 이중 곱셈을 피하려고 보정을 생략한다) */
     var hyperRatio = 1, hyperApplied = false, hyperHow = "";
-    if (prevHyperNo === hpBestNo) {
+    if (baseSource === "history") {
+      hyperHow = "history";
+    } else if (prevHyperNo === hpBestNo) {
       hyperHow = "already";
     } else {
       var hpPrevP = v34PresetByNo(hyp, prevHyperNo) || hpActiveP;
@@ -4254,7 +4257,9 @@ function normEquips(arr) {
 
     /* 어빌리티 보정 — 보스용 어빌리티의 보공 델타만 KMS 전투력 공식 비율로 (상추뎀 등 제외) */
     var abilityRatio = 1, abilityApplied = false, abilityHow = "", abilityDeltaBoss = 0;
-    if (ab && ab.bossNo) {
+    if (baseSource === "history") {
+      abilityHow = "history";
+    } else if (ab && ab.bossNo) {
       if (prevAbilityNo === ab.bossNo) {
         abilityHow = "already";
       } else {
@@ -4301,6 +4306,9 @@ function normEquips(arr) {
     }
     if (hyperBoss) {
       rows.push({ key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " 적용 중", note: "실측", kind: "real" });
+    } else if (hyperHow === "history") {
+      rows.push({ key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " → " + hpBestNo + "번 " + hpBestLabel,
+        note: "베이스 기록 프리셋 미확인 · 보정 생략", kind: "none" });
     } else if (hyperHow === "already") {
       rows.push({ key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " · 보스 " + hpBestNo + "번 " + hpBestLabel + " 이미 반영",
         note: "베이스에 포함 · 재곱셈 없음", kind: "real" });
@@ -4314,6 +4322,9 @@ function normEquips(arr) {
     if (ab && ab.bossNo) {
       if (abilityBoss) {
         rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " 적용 중", note: "실측", kind: "real" });
+      } else if (abilityHow === "history") {
+        rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " → " + ab.bossNo + "번 보스용",
+          note: "베이스 기록 프리셋 미확인 · 보정 생략", kind: "none" });
       } else if (abilityHow === "already") {
         rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " · 보스 " + ab.bossNo + "번 이미 반영",
           note: "베이스에 포함 · 재곱셈 없음", kind: "real" });
