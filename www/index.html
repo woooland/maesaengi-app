@@ -1671,6 +1671,88 @@ noscript .wrap { padding-top: 40px; }
   .stat-grid.has-cp-basis .stat-card.primary { grid-column: 1 / -1; }
 }
 
+/* v31 — 이스터에그: 빈 검색 14번 → 진짜 매생이 모달 */
+.egg-backdrop {
+  z-index: 80;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5,6,12,0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.egg-card {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: linear-gradient(180deg, #22253c 0%, #151726 100%);
+  box-shadow: 0 28px 80px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(255,255,255,0.04);
+  color: #fff;
+  overflow: hidden;
+}
+.egg-card.is-pop { animation: eggPop 0.34s cubic-bezier(0.2, 1.35, 0.4, 1) both; }
+.egg-card:focus { outline: none; }
+@keyframes eggPop {
+  0% { transform: scale(0.82) translateY(8px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .egg-card.is-pop { animation: none; } }
+.egg-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(16,18,30,0.72);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.egg-close:hover { border-color: #ff8a3d; }
+.egg-close:focus-visible { outline: 2px solid rgba(255,138,61,0.7); outline-offset: 2px; }
+.egg-photo-wrap {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0c0d16;
+  border: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  justify-content: center;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.egg-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(64dvh, 620px);
+  object-fit: contain;
+  background: #0c0d16;
+}
+.egg-caption {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: #ffe6a8;
+  word-break: keep-all;
+}
+
 </style>
 </head>
 <body>
@@ -2016,6 +2098,17 @@ noscript .wrap { padding-top: 40px; }
         <button type="button" class="btn primary" data-close-modal>확인</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- v31 이스터에그: 빈 입력으로 검색을 연속 14번 하면 진짜 매생이가 짜잔! (이미지는 열릴 때 로드) -->
+<div class="modal-backdrop egg-backdrop" id="maesaengiEggModal" hidden>
+  <div class="egg-card" role="dialog" aria-modal="true" aria-labelledby="maesaengiEggCaption" tabindex="-1">
+    <button type="button" class="egg-close" id="maesaengiEggClose" aria-label="닫기">✕</button>
+    <div class="egg-photo-wrap">
+      <img class="egg-photo" id="maesaengiEggImg" alt="진짜 매생이 (해조류)" loading="lazy" decoding="async" />
+    </div>
+    <p class="egg-caption pixel" id="maesaengiEggCaption">진짜 매생이를 찾았어요!</p>
   </div>
 </div>
 
@@ -6607,6 +6700,37 @@ function normEquips(arr) {
     }
   }
 
+  /* v31 — 이스터에그: 빈 검색을 한 번 세고, 연속 14번째에 진짜 매생이 모달을 연다. */
+  function bumpEmptySearchStreak() {
+    emptySearchStreak += 1;
+    if (emptySearchStreak < MAESAENGI_EGG_NEED) return false;
+    openMaesaengiEgg();
+    return true;
+  }
+
+  function openMaesaengiEgg() {
+    emptySearchStreak = 0;
+    var modal = el("maesaengiEggModal");
+    if (!modal) return;
+    var img = el("maesaengiEggImg");
+    if (img && !img.getAttribute("src")) img.setAttribute("src", MAESAENGI_EGG_SRC);
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+    var card = modal.querySelector(".egg-card");
+    if (card) {
+      try { card.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      card.classList.remove("is-pop");
+      void card.offsetWidth;
+      card.classList.add("is-pop");
+    }
+  }
+
+  function closeMaesaengiEgg() {
+    var modal = el("maesaengiEggModal");
+    if (modal) closeModal(modal);
+    emptySearchStreak = 0;
+  }
+
   function setImportStatus(msg, isError) {
     var box = el("importStatus");
     box.textContent = msg || "";
@@ -6648,6 +6772,10 @@ function normEquips(arr) {
    * ------------------------------------------------------------------ */
   var liveLookupBusy = false;
   var searchBusy = false;
+  /* v31 — 이스터에그: 빈 입력 검색을 연속 14번 하면 진짜 매생이 사진이 짜잔! (1~13번은 평소 빈 검색 안내 그대로) */
+  var MAESAENGI_EGG_NEED = 14;
+  var emptySearchStreak = 0;
+  var MAESAENGI_EGG_SRC = "assets/real-maesaengi.jpg";
   var hasStoredCharacter = false;
 
   function getSavedApiServer() {
@@ -7227,10 +7355,12 @@ function normEquips(arr) {
     var input = el("searchName");
     var name = input ? input.value.trim().replace(/\s+/g, " ") : "";
     if (!name) {
+      if (bumpEmptySearchStreak()) return;
       setSearchStatus("캐릭터 닉네임을 입력해 주세요.", "error");
       if (input) input.focus();
       return;
     }
+    emptySearchStreak = 0;
     if (name.length > 24) name = name.slice(0, 24);
     setSearchBusy(true);
     setSearchStatus("'" + name + "' 캐릭터 정보를 불러오는 중…", "");
@@ -7632,6 +7762,15 @@ function normEquips(arr) {
     el("searchSampleBtn").addEventListener("click", function () { loadSample(); });
     el("searchBackBtn").addEventListener("click", function () { showAppShell(); });
 
+    // v31 — 이스터에그 모달 닫기(✕ · 바깥 클릭 · Esc는 공통 모달 처리) + 닉네임 입력 시 연속 카운터 초기화
+    el("maesaengiEggClose").addEventListener("click", closeMaesaengiEgg);
+    el("maesaengiEggModal").addEventListener("click", function (ev) {
+      if (ev.target === el("maesaengiEggModal")) closeMaesaengiEgg();
+    });
+    el("searchName").addEventListener("input", function () {
+      if (el("searchName").value.trim()) emptySearchStreak = 0;
+    });
+
     // Live lookup (optional user-supplied proxy server)
     el("liveFetchBtn").addEventListener("click", liveLookup);
     el("saveApiServerBtn").addEventListener("click", saveApiServerFromForm);
@@ -7717,7 +7856,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v30"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v31"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
