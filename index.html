@@ -3970,10 +3970,15 @@ function normEquips(arr) {
       rows.push({ key: "ability", name: "어빌리티", main: "프리셋 정보 없음", note: "미반영", kind: "none" });
     }
 
-    var calcParts = [cpFmtComma(baseCp)];
-    if (hyperApplied) calcParts.push("× " + v34RatioTxt(hyperRatio));
-    if (abilityApplied) calcParts.push("× " + v34RatioTxt(abilityRatio));
-    var calc = calcParts.join(" ") + " = " + cpFmtComma(value) + (anyEst ? " (추정)" : " (실측)");
+    var calc;
+    if (anyEst) {
+      var calcParts = [cpFmtComma(baseCp)];
+      if (hyperApplied) calcParts.push("× " + v34RatioTxt(hyperRatio));
+      if (abilityApplied) calcParts.push("× " + v34RatioTxt(abilityRatio));
+      calc = calcParts.join(" ") + " = " + cpFmtComma(value) + " (추정)";
+    } else {
+      calc = cpFmtComma(value) + " (실측)";
+    }
 
     var foot = (baseSource === "prev" ? "장비 실측 " + (parseYMD(baseDate) ? fmtMD(parseYMD(baseDate)) + " " : "") + "베이스"
       : (baseSource === "history" ? "성장 기록 " + (parseYMD(baseDate) ? fmtMD(parseYMD(baseDate)) + " " : "") + "실측 베이스"
