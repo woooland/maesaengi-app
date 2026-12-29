@@ -588,103 +588,56 @@ body.modal-open { overflow: hidden; }
   margin-bottom: 10px;
 }
 
+/* v38.2 — 컴팩트 보스 타일: 정사각 얼굴 + 난이도 리본 + 경고 원형 배지(LV/F) + 상태 pill + 실질 배율 % */
+.boss-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .boss-card {
-  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #212338 0%, #1b1d2e 100%);
   border: 1px solid var(--line);
-  background: var(--bg-soft);
-  border-radius: 14px;
-  padding: 12px 13px 11px;
-  margin-bottom: 8px;
-}
-
-.boss-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.boss-name-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  border-radius: 12px;
+  padding: 0 0 6px;
   min-width: 0;
-  flex-wrap: wrap;
-}
-
-.boss-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: #fff;
-}
-
-.tag.boss-tier-pill {
-  font-size: 10.5px;
-  padding: 2px 8px;
-  font-weight: 700;
-}
-
-.boss-pct {
-  font-size: 20px;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  line-height: 1;
-}
-
-.boss-gauge { display: block; }
-
-.boss-bar {
-  position: relative;
-  height: 12px;
-  border-radius: 999px;
-  background: #10121e;
-  border: 1px solid #353958;
   overflow: hidden;
+  transition: border-color 0.15s, transform 0.12s;
 }
-
-.boss-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.7s cubic-bezier(.22,.88,.36,1);
+.boss-face-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 35%, #2a2e4a 0%, #14162a 80%); overflow: hidden; }
+.boss-face { display: block; width: 100%; height: 100%; object-fit: cover; }
+.boss-face-none { background: radial-gradient(circle at 50% 40%, #343a5c 0%, #14162a 75%); }
+.boss-diff {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  text-align: center; font-size: 8px; font-weight: 800; letter-spacing: 0.05em;
+  line-height: 1.1; padding: 2px 0 3px; color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
 }
-
-/* Markers at 150% (37.5% of 400%) and 350% (87.5% of 400%) */
-.mark-150, .mark-350 {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgba(255,255,255,0.55);
+.boss-diff-easy { background: linear-gradient(180deg, rgba(90,100,125,0.92), rgba(58,65,85,0.96)); color: #d6dcee; }
+.boss-diff-normal { background: linear-gradient(180deg, rgba(40,126,196,0.94), rgba(24,86,146,0.97)); }
+.boss-diff-hard { background: linear-gradient(180deg, rgba(224,64,94,0.95), rgba(170,32,62,0.97)); }
+.boss-diff-chaos { background: linear-gradient(180deg, rgba(139,92,246,0.95), rgba(96,58,190,0.97)); }
+.boss-diff-extreme { background: linear-gradient(180deg, rgba(52,32,58,0.96), rgba(26,18,32,0.98)); color: #ffb3c0; }
+.boss-diff-champion { background: linear-gradient(180deg, rgba(214,142,42,0.95), rgba(155,92,22,0.97)); }
+.boss-warn {
+  position: absolute; top: 4px; width: 15px; height: 15px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 7px; font-weight: 900; line-height: 1;
+  color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.45); letter-spacing: -0.02em;
 }
-.mark-150 { left: 37.5%; }
-.mark-350 { left: 87.5%; }
-
-.boss-scale {
-  position: relative;
-  height: 13px;
-  margin-top: 3px;
+.boss-warn-lv { left: 4px; background: #e0405e; }
+.boss-warn-f { right: 4px; background: #3b82f6; }
+.boss-tile-body { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 3px 0; min-width: 0; }
+.boss-status {
+  display: inline-block; max-width: 100%; font-size: 8.5px; font-weight: 800; line-height: 1.35;
+  padding: 2px 4px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border: 1px solid transparent; box-sizing: border-box;
 }
-.boss-scale span {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  font-size: 10px;
-  line-height: 1;
-  color: #8d94b8;
-  white-space: nowrap;
-}
-
-.boss-sub {
-  margin-top: 6px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--muted);
-  word-break: keep-all;
-}
-.boss-sub-main { display: block; }
-.boss-sub-note { display: block; margin-top: 2px; color: #9aa1c4; }
+.boss-status-grad { background: rgba(75,227,161,0.18); color: #a5f2cf; border-color: rgba(75,227,161,0.42); }
+.boss-status-easy { background: rgba(255,200,87,0.18); color: #ffe6a8; border-color: rgba(255,200,87,0.45); }
+.boss-status-even { background: rgba(255,138,61,0.2); color: #ffd0a8; border-color: rgba(255,138,61,0.5); }
+.boss-status-low { background: rgba(108,184,255,0.14); color: #cfe6ff; border-color: rgba(108,184,255,0.36); }
+.boss-need { font-size: 8px; color: #7d84a8; white-space: nowrap; line-height: 1.2; }
+.boss-eff { font-size: 11.5px; font-weight: 800; color: #fff; white-space: nowrap; line-height: 1.15; letter-spacing: -0.01em; }
+.boss-tip-diff { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 6px; white-space: nowrap; color: #fff; }
+.boss-card:active { border-color: rgba(255,138,61,0.55); }
 
 .boss-group-label {
   font-size: 12px;
@@ -1550,15 +1503,7 @@ noscript .wrap { padding-top: 40px; }
 .ability-line { display: grid; grid-template-columns: 30px 64px minmax(0, 1fr); gap: 6px; align-items: center; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; font-size: 11.5px; }
 .ability-no { color: var(--muted); font-weight: 700; font-size: 10.5px; }
 .ability-value { color: #eef0ff; line-height: 1.45; word-break: keep-all; }
-/* v20 — 보스 레벨뻥·포스뻥 칩 (v29 다이어트: 한 줄 초간단 칩 + 호버/탭 상세 툴팁) */
-.boss-chips { display: flex; flex-wrap: nowrap; gap: 5px; margin-top: 8px; }
-.boss-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; border: 1px solid transparent; line-height: 1.5; white-space: nowrap; word-break: keep-all; letter-spacing: -0.01em; }
-.boss-chip.is-ok { background: rgba(75,227,161,0.14); color: #a5f2cf; border-color: rgba(75,227,161,0.36); }
-.boss-chip.is-mid { background: rgba(255,200,87,0.14); color: #ffe6a8; border-color: rgba(255,200,87,0.4); }
-.boss-chip.is-short { background: rgba(255,107,129,0.16); color: #ffc2cc; border-color: rgba(255,107,129,0.45); }
-.boss-chip.is-pending { background: rgba(255,255,255,0.06); color: var(--muted); border-color: var(--line); }
-.boss-chip.is-none { background: rgba(255,255,255,0.04); color: #9aa1c4; border-color: var(--line-soft); }
-.boss-sum-eff { color: #ffe6a8; font-weight: 800; }
+/* v29 — 보스 카드 상세 툴팁 + 포커스/열림 표시 */
 .boss-card:focus-visible { outline: 2px solid var(--maple); outline-offset: 2px; }
 .boss-card.is-tip-open { border-color: rgba(255,138,61,0.55); }
 .boss-tip { position: fixed; z-index: 10050; width: min(300px, calc(100vw - 16px)); box-sizing: border-box; background: rgba(16,18,32,0.94); border: 1px solid rgba(150,160,220,0.34); border-radius: 14px; padding: 12px 13px; box-shadow: 0 18px 48px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.06); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); color: #eef0ff; font-size: 12px; line-height: 1.45; text-align: left; display: none; }
@@ -2095,7 +2040,7 @@ noscript .wrap { padding-top: 40px; }
       <div class="boss-est-banner" id="bossEstBanner" hidden>📐 <span><strong>전투력 기준 추정치 (환산/컨트롤 미반영)</strong> — 실시간 전투력으로 보스별 100% 기준 전투력과 비교한 참고용 배율이에요. 레벨뻥·포스뻥 보정까지 함께 표시해요.</span></div>
       <div class="boss-basis-chip" id="bossBasisChip" hidden></div>
       <div class="boss-legend">
-        <span>눈금선: 150% (진입) · 350% (졸업)</span>
+        <span>타일을 누르면 상세 · 150%↑ 솔플 가능 · 350%↑ 졸업</span>
       </div>
       <div id="bossList"></div>
     </div>
@@ -6721,28 +6666,6 @@ function normEquips(arr) {
     out.effPct = out.cpPct * (lvPct / 100) * (frPct === null ? 1 : frPct / 100);
     return out;
   }
-  /* v29 — 보스 카드 다이어트: 한 줄 초간단 상태 칩(✓/! 레벨·포스·전투력) + 상세 툴팁 소스 */
-  function bossShortChipsHtml(info) {
-    if (!info.meta) return "";
-    var out = [];
-    if (info.level) {
-      var lvShort = info.level.state === "short";
-      out.push('<span class="boss-chip ' + (lvShort ? "is-short" : "is-ok") + '">' + (lvShort ? "! " : "✓ ") + "레벨</span>");
-    } else {
-      out.push('<span class="boss-chip is-pending">· 레벨</span>');
-    }
-    var f = info.force;
-    if (f && f.kind !== "none") {
-      if (f.state === "pending") out.push('<span class="boss-chip is-pending">· 포스</span>');
-      else if (f.state === "short") out.push('<span class="boss-chip is-short">! ' + esc(f.label) + "</span>");
-      else out.push('<span class="boss-chip is-ok">✓ ' + esc(f.label) + "</span>");
-    }
-    var cp = info.cpPct;
-    var cpCls = cp >= 100 ? "is-ok" : (cp >= 95 ? "is-mid" : "is-short");
-    out.push('<span class="boss-chip ' + cpCls + '">' + (cp >= 100 ? "✓ " : "! ") + "전투력</span>");
-    return '<div class="boss-chips">' + out.join("") + "</div>";
-  }
-
   /* v32 — 배지 기준/보정 기여도 분해/목표 배율까지 남은 전투력 (툴팁 전용) */
   function fmtSignedDeltaPct(pct) {
     var d = Math.round((Number(pct) - 100) * 10) / 10;
@@ -6820,6 +6743,7 @@ function normEquips(arr) {
     var pctText = b.pct >= 999 ? "999%+" : Number(b.pct).toFixed(1) + "%";
     return '<div class="boss-tip-src" hidden>' +
       '<div class="boss-tip-head"><span class="boss-tip-name">' + esc(b.name) + '</span>' +
+        '<span class="boss-tip-diff boss-diff-' + bossDiffInfo(b.name).key + '">' + bossDiffInfo(b.name).label + '</span>' +
         (tier ? '<span class="boss-tip-tag">' + esc(tier.label) + "</span>" : "") +
         '<span class="boss-tip-pct pixel">' + esc(pctText) + "</span></div>" +
       '<div class="boss-tip-rule">배지 기준: 전투력 배율(보정 전) · 150%↑ 가능 · 200%↑ 여유컷 · 350%↑ 졸업</div>' +
@@ -6835,38 +6759,53 @@ function normEquips(arr) {
     return { level: level > 0 ? level : null, arcane: parseForceStat(stats, "arcane"), authentic: parseForceStat(stats, "authentic") };
   }
 
+    /* v38.2 — 보스 타일: 난이도 리본(EASY/NORMAL/HARD/CHAOS/EXTREME) + 얼굴 이미지 */
+  function bossDiffInfo(name) {
+    var n = String(name || "");
+    if (/^익스트림/.test(n)) return { key: "extreme", label: "EXTREME" };
+    if (/^카오스/.test(n)) return { key: "chaos", label: "CHAOS" };
+    if (/^하드/.test(n)) return { key: "hard", label: "HARD" };
+    if (/^노멀/.test(n)) return { key: "normal", label: "NORMAL" };
+    if (/^이지/.test(n)) return { key: "easy", label: "EASY" };
+    return { key: "champion", label: "CHAMPION" };
+  }
+  function bossBenchImg(name) {
+    for (var i = 0; i < BOSS_CP_BENCHMARKS.length; i++) {
+      if (BOSS_CP_BENCHMARKS[i].name === name) return BOSS_CP_BENCHMARKS[i].img || "";
+    }
+    return "";
+  }
+  function bossImgSrc(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^(https?:|data:)/i.test(s)) return s;
+    return s.replace(/^\.\.?\//, "").replace(/^\/+/, "");
+  }
   function bossCardHtml(b) {
     var tier = bossTierInfo(b.pct);
-    var width = clamp((b.pct / 400) * 100, 0, 100).toFixed(1);
-    var diff = (b.pct - b.prev).toFixed(1);
-    var sign = b.pct >= b.prev ? "+" : "";
-    var isEst = !!b.estimated;
-    var pctText = b.pct >= 999 ? "999%+" : b.pct.toFixed(1) + "%";
     var ctx = bossContext();
     var info = bossBonusInfo(b.name, b.pct, ctx);
     var cpNeed = (b.cpNeed !== undefined && b.cpNeed !== null) ? b.cpNeed : (b.cp || 0);
-    var effSpan = '<span class="boss-sum-eff">' + esc(fmtPct1(info.effPct)) + "</span>";
-    var mainLine = isEst
-      ? "기준 " + esc(fmtMan(cpNeed)) + " · 실질 " + effSpan
-      : "어제 " + b.prev.toFixed(1) + "% → 오늘 " + pctText + " (" + sign + diff + "%p) · 실질 " + effSpan;
-    var noteLine = (!isEst && b.note) ? '<span class="boss-sub-note">' + esc(b.note) + "</span>" : "";
-    var bonusHtml = bossShortChipsHtml(info) + bossTipHtml(b, info, ctx, tier);
-    var aria = b.name + " 배율 " + pctText + " · " + tier.label;
+    var diff = bossDiffInfo(b.name);
+    var pctText = b.pct >= 999 ? "999%+" : b.pct.toFixed(1) + "%";
+    var effText = info.effPct >= 999 ? "999%+" : fmtPct1(info.effPct);
+    var imgSrc = bossImgSrc(b.img || bossBenchImg(b.name));
+    var warnLv = !!(info.level && info.level.state === "short");
+    var warnF = !!(info.force && info.force.state === "short");
+    var aria = b.name + " " + diff.label + " · 실질 배율 " + effText + " · " + tier.label;
     return '<article class="boss-card" tabindex="0" aria-label="' + esc(aria) + '">' +
-      '<div class="boss-top">' +
-        '<div class="boss-name-wrap"><span class="boss-name">' + esc(b.name) + "</span>" +
-          '<span class="tag ' + tier.tone + ' boss-tier-pill">' + tier.label + "</span></div>" +
-        '<span class="boss-pct pixel">' + pctText + "</span>" +
+      '<div class="boss-face-wrap">' +
+        (imgSrc ? '<img class="boss-face" src="' + esc(imgSrc) + '" alt="" loading="lazy" decoding="async" />' : '<div class="boss-face boss-face-none" aria-hidden="true"></div>') +
+        (warnLv ? '<span class="boss-warn boss-warn-lv" title="레벨 부족" aria-label="레벨 부족">LV</span>' : "") +
+        (warnF ? '<span class="boss-warn boss-warn-f" title="포스 부족" aria-label="포스 부족">F</span>' : "") +
+        '<span class="boss-diff boss-diff-' + diff.key + '">' + diff.label + "</span>" +
       "</div>" +
-      '<div class="boss-gauge">' +
-        '<div class="boss-bar" role="img" aria-label="' + esc(aria) + '">' +
-          '<div class="boss-fill" style="width:' + width + "%;background:" + tier.bar + '"></div>' +
-          '<span class="mark-150"></span><span class="mark-350"></span>' +
-        "</div>" +
-        '<div class="boss-scale" aria-hidden="true"><span style="left:37.5%">150%</span><span style="left:87.5%">350%</span></div>' +
+      '<div class="boss-tile-body">' +
+        '<span class="boss-status boss-status-' + tier.key + '">' + esc(tier.label) + "</span>" +
+        (cpNeed > 0 ? '<span class="boss-need">기준 ' + esc(fmtMan(cpNeed)) + "</span>" : "") +
+        '<span class="boss-eff pixel">' + esc(effText) + "</span>" +
       "</div>" +
-      '<div class="boss-sub"><span class="boss-sub-main">' + mainLine + "</span>" + noteLine + "</div>" +
-      bonusHtml +
+      bossTipHtml(b, info, ctx, tier) +
       "</article>";
   }
 
@@ -7019,7 +6958,8 @@ function normEquips(arr) {
       }
       if (!open) return;
       var wrap = document.createElement("div");
-      wrap.innerHTML = items.map(bossCardHtml).join("");
+      wrap.className = "boss-grid";
+      wrap.innerHTML = items.map(function (b) { return bossCardHtml(b); }).join("");
       list.appendChild(wrap);
     });
   }
@@ -9606,7 +9546,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v38-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v38-2"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
