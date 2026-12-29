@@ -11,7 +11,7 @@
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  *   (HTML 안의 SW_SHELL_CACHE 도 함께 맞춰 주세요)
  */
-const CACHE_NAME = "maesaengi-shell-v38-2";
+const CACHE_NAME = "maesaengi-shell-v39";
 
 const APP_SHELL = [
   "./",

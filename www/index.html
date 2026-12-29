@@ -2274,8 +2274,8 @@ noscript .wrap { padding-top: 40px; }
 
   /* 100% 솔플 클리어 기준 전투력 벤치마크 (참고용 추정치 — 환산/포스·컨트롤 미반영) */
   var BOSS_CP_BENCHMARKS = [
-    { name: "카오스 핑크빈", img: "bosses/slime.png", cp: 2000000 },
-    { name: "카오스 자쿰", img: "bosses/orange_mushroom.png", cp: 3000000 },
+    { name: "카오스 핑크빈", img: "bosses/pinkbean.png", cp: 2000000 },
+    { name: "카오스 자쿰", img: "bosses/zakum.png", cp: 3000000 },
     { name: "하드 매그너스", img: "bosses/darknell.png", cp: 3000000 },
     { name: "카오스 시그너스", img: "bosses/hilde.png", cp: 3000000 },
     { name: "카오스 벨룸", img: "bosses/gloom.png", cp: 5000000 },
@@ -2285,10 +2285,10 @@ noscript .wrap { padding-top: 40px; }
     { name: "이지 윌", img: "bosses/will.png", cp: 9000000 },
     { name: "노멀 윌", img: "bosses/will.png", cp: 12000000 },
     { name: "노멀 더스크", img: "bosses/gloom.png", cp: 13000000 },
-    { name: "노멀 듄켈", img: "bosses/darknell.png", cp: 13000000 },
+    { name: "노멀 듄켈", img: "bosses/djunkel.png", cp: 13000000 },
     { name: "노멀 루시드", img: "bosses/lucid.png", cp: 14000000 },
     { name: "하드 스우", img: "bosses/kalos.png", cp: 15000000 },
-    { name: "하드 데미안", img: "bosses/adversary.png", cp: 17000000 },
+    { name: "하드 데미안", img: "bosses/damien.png", cp: 17000000 },
     { name: "노멀 진 힐라", img: "bosses/verus_hilla.png", cp: 22000000 },
     { name: "이지 대적자", img: "bosses/adversary.png", cp: 53700000 },
     { name: "이지 칼로스", img: "bosses/kalos.png", cp: 42200000 },
@@ -2299,7 +2299,7 @@ noscript .wrap { padding-top: 40px; }
     { name: "노멀 힐데", img: "bosses/hilde.png", cp: 22100000 },
     { name: "카오스 가디언 엔젤 슬라임", img: "bosses/slime.png", cp: 23500000 },
     { name: "하드 진 힐라", img: "bosses/verus_hilla.png", cp: 18400000 },
-    { name: "하드 듄켈", img: "bosses/darknell.png", cp: 16000000 },
+    { name: "하드 듄켈", img: "bosses/djunkel.png", cp: 16000000 },
     { name: "카오스 더스크", img: "bosses/gloom.png", cp: 15200000 },
     { name: "하드 세렌", img: "bosses/seren.png", cp: 85000000 },
     { name: "이지 카링", img: "bosses/seren.png", cp: 100000000 },
@@ -9546,7 +9546,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v38-2"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v39"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
