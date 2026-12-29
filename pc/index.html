@@ -542,7 +542,7 @@ button { font-family: inherit; }
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
   padding-top: 12px;
   border-top: 1px dashed #343958;
 }
@@ -551,24 +551,59 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 7px;
-  background: transparent;
-  border: 0;
-  color: var(--muted);
+  background: rgba(255,255,255,0.035);
+  border: 1px solid #343958;
+  color: #c9cde8;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   text-align: left;
   text-decoration: none;
-  padding: 7px 6px;
-  border-radius: 8px;
+  padding: 10px 10px;
+  border-radius: 10px;
   cursor: pointer;
 }
-.util-link:hover { color: #fff; background: rgba(255,255,255,0.05); }
-.side-foot {
-  margin-top: 8px;
-  padding: 0 6px;
+.util-link:hover { color: #fff; background: rgba(255,255,255,0.07); border-color: #4a5080; }
+.side-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 2px;
+}
+.side-meta-line {
   font-size: 10.5px;
-  color: #5f6688;
+  font-weight: 600;
+  color: #8f96b9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-meta-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 7px;
+  font-size: 10.5px;
+  color: #3f4568;
+}
+.side-meta-links a,
+.side-meta-links button {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 1px 0;
+  color: #6f7699;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.side-meta-links a:hover,
+.side-meta-links button:hover { color: #dfe3ff; }
+.side-meta-ver {
+  font-size: 10px;
+  color: #525a7c;
 }
 
 .main { margin-left: var(--sidebar-w); min-width: 0; }
@@ -1732,9 +1767,18 @@ textarea {
 .boss-tip-row.is-short .boss-tip-val { color: #ffc2cc; }
 .boss-tip-row.is-pending .boss-tip-val { color: #a6acc9; }
 .boss-tip-sub { margin: -2px 0 3px; text-align: right; font-size: 10.5px; color: #7d84a8; }
+.boss-tip-rule { margin: -3px 0 7px; font-size: 10px; line-height: 1.4; color: #7d84a8; word-break: keep-all; }
 .boss-tip-eff { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(150,160,220,0.2); font-size: 11.5px; color: #a6acc9; line-height: 1.5; word-break: keep-all; }
-.boss-tip-eff .boss-tip-label { display: block; margin-bottom: 2px; }
-.boss-tip-eff strong { color: #ffe6a8; font-size: 13px; }
+.boss-tip-eff-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 1px 0; }
+.boss-tip-eff-row span { color: #8f96b9; font-size: 11px; font-weight: 700; }
+.boss-tip-eff-row b { color: #dfe3ff; font-weight: 700; font-size: 11.5px; white-space: nowrap; }
+.boss-tip-eff-row.is-total { margin-top: 3px; padding-top: 4px; border-top: 1px dashed rgba(150,160,220,0.16); }
+.boss-tip-eff-row.is-total span { color: #a6acc9; }
+.boss-tip-eff-row.is-total strong { color: #ffe6a8; font-size: 13px; }
+.boss-tip-goal { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(150,160,220,0.2); font-size: 11.5px; line-height: 1.45; color: #c9cde8; word-break: keep-all; }
+.boss-tip-goal strong { color: #fff; }
+.boss-tip-goal-note { font-size: 10px; color: #7d84a8; }
+.boss-tip-goal-sub { margin-top: 2px; font-size: 10.5px; color: #8f96b9; }
 @media (max-width: 640px) {
   .ability-line { grid-template-columns: 30px 64px minmax(0, 1fr); padding: 7px 8px; font-size: 12px; }
   .preset-card { padding: 12px; }
@@ -1989,10 +2033,17 @@ textarea {
 
     <div class="side-util">
       <button class="util-link" id="openSettingsSide" type="button"><span aria-hidden="true">⚙️</span> 설정 / 서버 / 백업</button>
-      <a class="util-link" href="../?view=mobile"><span aria-hidden="true">📱</span> 모바일 버전</a>
-      <a class="util-link" href="../privacy.html"><span aria-hidden="true">🔒</span> 개인정보처리방침</a>
-      <button class="util-link" id="openInfoSide" type="button"><span aria-hidden="true">ℹ️</span> 출처·면책 안내</button>
-      <div class="side-foot">메생이 v1.0.0 · PC 와이드 에디션</div>
+      <div class="side-meta">
+        <div class="side-meta-line" id="sideCpSummary">전투력 - · 갱신 -</div>
+        <div class="side-meta-links">
+          <a href="../?view=mobile">📱 모바일</a>
+          <span aria-hidden="true">·</span>
+          <a href="../privacy.html">개인정보처리방침</a>
+          <span aria-hidden="true">·</span>
+          <button type="button" id="openInfoSide">출처·면책</button>
+        </div>
+        <div class="side-meta-ver">메생이 v1.0.0 · PC 와이드 에디션</div>
+      </div>
     </div>
   </aside>
 
@@ -2207,10 +2258,9 @@ textarea {
 
         <div class="boss-filter-row" id="bossTierFilters" role="group" aria-label="배율 구간 필터">
           <button class="pill active" data-btier="all" type="button">전체</button>
-          <button class="pill" data-btier="even" type="button">박빙 95~140%</button>
-          <button class="pill" data-btier="edge" type="button">우세 141~200%</button>
-          <button class="pill" data-btier="win" type="button">완승 200%+</button>
-          <button class="pill" data-btier="low" type="button">도전 준비 &lt;95%</button>
+          <button class="pill" data-btier="next" type="button">도전 준비 &lt;150%</button>
+          <button class="pill" data-btier="active" type="button">주력 공략 150~350%</button>
+          <button class="pill" data-btier="graduated" type="button">졸업 350%+</button>
         </div>
 
         <div id="bossGrid"></div>
@@ -5099,6 +5149,16 @@ function normEquips(arr) {
     el("sideSampleChip").hidden = source !== "sample";
     renderPortrait(el("sideAvatar"), c.characterImage);
     el("sideBadges").innerHTML = createdBadgeHtml() + libPillHtml(c.liberationClear);
+    var sumEl = el("sideCpSummary");
+    if (sumEl) {
+      var cpNow = (typeof effectiveCombatPower === "function") ? effectiveCombatPower() : 0;
+      if (!(cpNow > 0)) cpNow = 0;
+      else if (source !== "user" && cpNow < 1000000) cpNow = cpNow * 10000; /* 샘플 "5,820만" → 58,200,000 */
+      var parts = ["전투력 " + (cpNow > 0 ? fmtMan(cpNow) : "-")];
+      var upd = c.updatedDate ? (parseYMD(c.updatedDate) ? fmtMD(parseYMD(c.updatedDate)) : String(c.updatedDate)) : "";
+      if (upd) parts.push(upd + (c.updatedTime ? " " + c.updatedTime : "") + " 갱신");
+      sumEl.textContent = parts.join(" · ");
+    }
   }
 
   function renderHero() {
@@ -5617,21 +5677,20 @@ function normEquips(arr) {
     BOSS_CP_BENCHMARKS.forEach(function (b) {
       var pct = Math.round((cp / b.cp) * 1000) / 10;
       pct = clamp(pct, 0, 999);
-      var group = pct >= 350 ? "graduated" : (pct >= 141 ? "active" : "next");
-      var status = pct > 200 ? "솔플 여유컷" : (pct >= 141 ? "솔플 가능" : (pct >= 95 ? "솔플 최소컷" : "도전 준비"));
-      var badge = pct >= 350 ? "졸업" : (pct > 200 ? "완승" : (pct >= 141 ? "우세" : (pct >= 95 ? "박빙" : "<95%")));
-      var tone = pct > 200 ? "tag-gold" : (pct >= 141 ? "tag-mint" : "tag-sky");
+      var tier = bossTierInfo(pct);
+      var group = pct >= 350 ? "graduated" : (pct >= 150 ? "active" : "next");
       out[group].push({
         name: b.name,
         img: b.img,
         pct: pct,
         prev: pct,
-        status: status,
-        badge: badge,
-        tone: tone,
+        status: tier.label,
+        badge: tier.label,
+        tone: tier.tone,
         note: "전투력 기준 추정치 (환산/포스·컨트롤 미반영) — 실제 솔플컷과 차이가 있을 수 있어요.",
         estimated: true,
-        cpNeed: b.cp
+        cpNeed: b.cp,
+        cpNow: cp
       });
     });
     ["active", "graduated", "next"].forEach(function (g) {
@@ -5811,6 +5870,37 @@ function normEquips(arr) {
     return '<div class="boss-chips">' + out.join("") + "</div>";
   }
 
+  /* v32 — 배지 기준/보정 기여도 분해/목표 배율까지 남은 전투력 (툴팁 전용) */
+  function fmtSignedDeltaPct(pct) {
+    var d = Math.round((Number(pct) - 100) * 10) / 10;
+    if (!isFinite(d) || d === 0) return "0%";
+    return (d > 0 ? "+" : "−") + String(Math.abs(d)) + "%";
+  }
+  function fmtFactor(pct) {
+    var f = Math.round((Number(pct) / 100) * 1000) / 1000;
+    if (!isFinite(f)) return "1.00";
+    var parts = f.toFixed(3).replace(/0+$/, "").split(".");
+    while ((parts[1] || "").length < 2) parts[1] = (parts[1] || "") + "0";
+    return parts.join(".");
+  }
+  function bossGoalHtml(pct, cpNeed, cpNow) {
+    if (!(cpNeed > 0)) return "";
+    var cur = (cpNow > 0) ? cpNow : cpNeed * (Number(pct) || 0) / 100;
+    if (!(cur > 0)) return "";
+    var note = ' <span class="boss-tip-goal-note">현재 보정 기준</span>';
+    if (pct >= 350) {
+      var over = Math.max(0, cur - cpNeed * 3.5);
+      return '<div class="boss-tip-goal">350% 졸업 기준 <strong>+' + esc(fmtMan(over)) + "</strong> 여유" + note + "</div>";
+    }
+    if (pct < 150) {
+      var need150 = Math.max(0, cpNeed * 1.5 - cur);
+      return '<div class="boss-tip-goal">150%까지 <strong>+' + esc(fmtMan(need150)) + "</strong> 필요" + note + "</div>";
+    }
+    var need350 = Math.max(0, cpNeed * 3.5 - cur);
+    var over150 = Math.max(0, cur - cpNeed * 1.5);
+    return '<div class="boss-tip-goal">350%까지 <strong>+' + esc(fmtMan(need350)) + "</strong> 필요" + note + "</div>" +
+      '<div class="boss-tip-goal-sub">150% 기준 +' + esc(fmtMan(over150)) + " 여유</div>";
+  }
   function bossTipHtml(b, info, ctx, tier) {
     if (!info.meta) return "";
     function tipRow(label, val, state, sub) {
@@ -5841,16 +5931,28 @@ function normEquips(arr) {
     var cpPct = info.cpPct;
     var cpCls = cpPct >= 100 ? "is-ok" : (cpPct >= 95 ? "is-mid" : "is-short");
     var cpNeed = (b && b.cpNeed) ? b.cpNeed : ((b && b.cp) ? b.cp : 0);
+    var cpNow = (b && b.cpNow > 0) ? Number(b.cpNow) : 0;
+    if (!(cpNow > 0) && source === "user" && typeof effectiveCombatPower === "function") cpNow = effectiveCombatPower() || 0;
+    if (!(cpNow > 0) && cpNeed > 0) cpNow = cpNeed * (Number(b.pct) || 0) / 100;
     var cpVal = cpNeed > 0 ? "기준 " + fmtMan(cpNeed) + " (" + fmtPct1(cpPct) + ")" : "배율 " + fmtPct1(cpPct);
-    rows.push(tipRow("전투력", cpVal, cpCls, ""));
-    var effNote = "<strong>" + esc(fmtPct1(info.effPct)) + "</strong> = " + esc(fmtPct1(cpPct)) + " × 레벨 " + (lv ? (lv.pct / 100).toFixed(2) : "1.00") + (info.pendingForce ? " × 포스 확인 대기" : (f && f.kind !== "none" ? " × 포스 " + (f.pct / 100).toFixed(2) : ""));
+    rows.push(tipRow("전투력", cpVal, cpCls, cpNeed > 0 && cpNow > 0 ? "현재 기준 전투력 " + fmtMan(cpNow) : ""));
+    var lvPct = lv ? lv.pct : 100;
+    var effRows = '<div class="boss-tip-eff-row"><span>전투력 배율</span><b>' + esc(fmtPct1(cpPct)) + "</b></div>";
+    if (lv) effRows += '<div class="boss-tip-eff-row"><span>레벨 보정</span><b>×' + fmtFactor(lvPct) + " (" + esc(fmtSignedDeltaPct(lvPct)) + ")</b></div>";
+    if (f && f.kind !== "none") {
+      if (info.pendingForce) effRows += '<div class="boss-tip-eff-row"><span>' + esc(f.label) + "포스 보정</span><b>확인 대기</b></div>";
+      else effRows += '<div class="boss-tip-eff-row"><span>' + esc(f.label) + "포스 보정</span><b>×" + fmtFactor(f.pct) + " (" + esc(fmtSignedDeltaPct(f.pct)) + ")</b></div>";
+    }
+    effRows += '<div class="boss-tip-eff-row is-total"><span>= 실질 배율</span><strong>' + esc(fmtPct1(info.effPct)) + "</strong></div>";
     var pctText = b.pct >= 999 ? "999%+" : Number(b.pct).toFixed(1) + "%";
     return '<div class="boss-tip-src" hidden>' +
       '<div class="boss-tip-head"><span class="boss-tip-name">' + esc(b.name) + '</span>' +
         (tier ? '<span class="boss-tip-tag">' + esc(tier.label) + "</span>" : "") +
         '<span class="boss-tip-pct pixel">' + esc(pctText) + "</span></div>" +
+      '<div class="boss-tip-rule">배지 기준: 전투력 배율(보정 전) · 150%↑ 가능 · 200%↑ 여유컷 · 350%↑ 졸업</div>' +
       rows.join("") +
-      '<div class="boss-tip-eff"><span class="boss-tip-label">실질 참고 배율</span> ' + effNote + "</div>" +
+      '<div class="boss-tip-eff">' + effRows + "</div>" +
+      bossGoalHtml(b.pct, cpNeed, cpNow) +
       "</div>";
   }
 
@@ -6506,20 +6608,20 @@ function normEquips(arr) {
   /* ------------------------------------------------------------------ *
    *  Bosses view — clean gauge cards + tier filter
    * ------------------------------------------------------------------ */
-  /* 배율 구간별 티어(도전 준비 / 솔플 가능 / 솔플 여유컷 / 졸업) — 색상도 티어별로 구분해요 */
+  /* 배율 구간별 티어 — 기준 전투력 배율(레벨·포스 보정 전) · 150%↑ 솔플 가능 / 200%↑ 솔플 여유컷 / 350%↑ 졸업 */
   function bossTierInfo(pct) {
     var p = Number(pct) || 0;
     if (p >= 350) return { key: "grad", label: "졸업", tone: "tag-mint", bar: "linear-gradient(90deg, #2fbf85, #7de8c0)" };
-    if (p > 200) return { key: "edge", label: "솔플 여유컷", tone: "tag-gold", bar: "linear-gradient(90deg, #f5a524, #ffe28a)" };
-    if (p >= 141) return { key: "even", label: "솔플 가능", tone: "tag-maple", bar: "linear-gradient(90deg, #ff7a3d, #ffc857)" };
+    if (p >= 200) return { key: "easy", label: "솔플 여유컷", tone: "tag-gold", bar: "linear-gradient(90deg, #f5a524, #ffe28a)" };
+    if (p >= 150) return { key: "even", label: "솔플 가능", tone: "tag-maple", bar: "linear-gradient(90deg, #ff7a3d, #ffc857)" };
     return { key: "low", label: "도전 준비", tone: "tag-sky", bar: "linear-gradient(90deg, #6b78b5, #6cb8ff)" };
   }
 
+  /* 섹션·필터 공통 구간: <150% 도전 준비 / 150~350% 주력 공략 / 350%+ 졸업 */
   function bossTierKey(pct) {
-    if (pct > 200) return "win";
-    if (pct >= 141) return "edge";
-    if (pct >= 95) return "even";
-    return "low";
+    if (pct >= 350) return "graduated";
+    if (pct >= 150) return "active";
+    return "next";
   }
 
   function bossCardHtml(b) {
@@ -6680,16 +6782,15 @@ function normEquips(arr) {
       return;
     }
     var groups = [
-      { key: "active", label: "150% ~ 350% 주력 공략 구간" },
-      { key: "graduated", label: "350% 이상 졸업 보스" },
-      { key: "next", label: "140% 이하 · 도전 준비 구간" }
+      { key: "active", label: "150~350% 주력 공략 구간" },
+      { key: "graduated", label: "350%+ 졸업 구간" },
+      { key: "next", label: "<150% 도전 준비 구간" }
     ];
     var html = "";
     groups.forEach(function (g) {
       var allItems = (bossRatios[g.key] || []).slice().sort(function (a, b) { return b.pct - a.pct; });
-      var items = allItems.filter(function (b) {
-        return state.bossTier === "all" || bossTierKey(b.pct) === state.bossTier;
-      });
+      /* 필터와 섹션은 같은 구간키(g.key)를 그대로 써서 누락·중복이 생기지 않게 해요 */
+      var items = (state.bossTier === "all" || state.bossTier === g.key) ? allItems : [];
       if (!items.length) return;
       var collapsible = g.key !== "active";
       var open = !collapsible || state.bossTier !== "all" || !!state.bossGroupOpen[g.key];
@@ -8679,7 +8780,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v31"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v32"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
