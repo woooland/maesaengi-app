@@ -7355,6 +7355,7 @@ function normEquips(arr) {
    *   · v37: Worker v2.10 실제 넥슨 스킬 아이콘(hexaMatrix.cores[].icon · skillIcons{스킬명:URL}) —
    *          노드·툴팁 헤더·전체 코어 목록 행에 표시, 이미지 로드 실패(onerror) 시 기존 코어 타입별 SVG 육각 아이콘 폴백
    *          (구 Worker v2.8.2/v2.9 = icon 없음 → 그대로 SVG · gs_hexa_matrix 저장값에 icon/skillIcons 있으면 자동 표시)
+   *   · v37.1: '솔 헥사테' 오타 → '솔 헤카테'(넥슨 실제 코어명, 아이콘·Lv 매칭) · 슬래시(/) 코어 노드 라벨은 앞의 핵심 이름만
    * ================================================================== */
   var HEXA_KEY = "gs_hexa_matrix";
   var HEXA_COST = {
@@ -7405,7 +7406,7 @@ function normEquips(arr) {
     return out;
   }
 
-  /* 핵심 종류(cat): skill(오리진·어센트) · skill3(3rd 스킬) · mastery · boost(강화) · common(솔 야누스·헥사테) · jobcommon(직업군 공용) */
+  /* 핵심 종류(cat): skill(오리진·어센트) · skill3(3rd 스킬) · mastery · boost(강화) · common(솔 야누스·헤카테) · jobcommon(직업군 공용) */
   function hexaCatOf(c) {
     var t = String((c && c.type) || "");
     var n = String((c && c.name) || "");
@@ -7413,10 +7414,10 @@ function normEquips(arr) {
     if (t.indexOf("직업군") >= 0) return "jobcommon";
     if (t.indexOf("마스터리") >= 0) return "mastery";
     if (t.indexOf("강화") >= 0) return "boost";
-    if (t.indexOf("공용") >= 0 || /솔\s*(야누스|헥사테)/.test(n)) return "common";
+    if (t.indexOf("공용") >= 0 || /솔\s*(야누스|헤카테)/.test(n)) return "common";
     if (t.indexOf("스킬") >= 0) return "skill";
     if (/강화$/.test(n) || /\s강화$/.test(n)) return "boost";
-    if (/솔\s*(야누스|헥사테)/.test(n)) return "common";
+    if (/솔\s*(야누스|헤카테)/.test(n)) return "common";
     return "skill";
   }
 
@@ -7492,7 +7493,7 @@ function normEquips(arr) {
       targets: hexaAllM(1) },
     { title: "핵심 서브 코어 개방", hint: "추천 13·17·21·22·27순위 · 개방 가성비",
       targets: [
-        hexaT({ name: "솔 헥사테", type: "common" }, 1),
+        hexaT({ name: "솔 헤카테", type: "common" }, 1),
         hexaT({ name: "잔영의 시 강화", type: "boost", aliases: ["잔영의 시"] }, 1),
         hexaT({ name: "이볼브 VI", type: "jobcommon", aliases: ["이볼브"] }, 1),
         hexaT({ name: "퀴버 풀버스트 강화", type: "boost", aliases: ["퀴버 풀버스트"] }, 1),
@@ -7500,11 +7501,11 @@ function normEquips(arr) {
       ] },
     { title: "주력 마스터리 10레벨", hint: "마스터리 4종 균등 강화 · 9→10 비용 급증",
       targets: hexaAllM(10) },
-    { title: "서브 스킬 10레벨 · 개방", hint: "추천 40~65구간 · 강화 2종·솔 헥사테 10, 나머지 개방",
+    { title: "서브 스킬 10레벨 · 개방", hint: "추천 40~65구간 · 강화 2종·솔 헤카테 10, 나머지 개방",
       targets: [
         hexaT({ name: "잔영의 시 강화", type: "boost", aliases: ["잔영의 시"] }, 10),
         hexaT({ name: "퀴버 풀버스트 강화", type: "boost", aliases: ["퀴버 풀버스트"] }, 10),
-        hexaT({ name: "솔 헥사테", type: "common" }, 10),
+        hexaT({ name: "솔 헤카테", type: "common" }, 10),
         hexaT({ name: "애로우 레인 강화", type: "boost", aliases: ["애로우 레인"] }, 1),
         hexaT({ name: "실루엣 미라주 강화", type: "boost", aliases: ["실루엣 미라주"] }, 1),
         hexaT({ name: "아이 오브 아퀼라", type: "skill3" }, 1),
@@ -7514,12 +7515,12 @@ function normEquips(arr) {
       targets: hexaAllM(20) },
     { title: "주력 마스터리 30레벨", hint: "29→30 비용 급증 · 주력 마스터리 마감",
       targets: hexaAllM(30) },
-    { title: "오리진 · 주력 강화 30레벨", hint: "추천 후반 순서 · 오리진 30 · 솔 헥사테 30",
+    { title: "오리진 · 주력 강화 30레벨", hint: "추천 후반 순서 · 오리진 30 · 솔 헤카테 30",
       targets: [
         hexaT({ name: "어센던트 셰이드", type: "skill" }, 30),
         hexaT({ name: "잔영의 시 강화", type: "boost", aliases: ["잔영의 시"] }, 30),
         hexaT({ name: "퀴버 풀버스트 강화", type: "boost", aliases: ["퀴버 풀버스트"] }, 30),
-        hexaT({ name: "솔 헥사테", type: "common" }, 30)
+        hexaT({ name: "솔 헤카테", type: "common" }, 30)
       ] },
     { title: "나머지 30레벨 완성", hint: "추천 272~393순위 마무리",
       targets: [
@@ -7539,7 +7540,7 @@ function normEquips(arr) {
       targets: [hexaT({ cat: "mastery" }, 10)] },
     { title: "강화 코어 10레벨", hint: "5차 주력 스킬 강화",
       targets: [hexaT({ cat: "boost" }, 10)] },
-    { title: "공용 코어 10레벨", hint: "솔 헥사테 · 솔 야누스 · 직업군 공용",
+    { title: "공용 코어 10레벨", hint: "솔 헤카테 · 솔 야누스 · 직업군 공용",
       targets: [hexaT({ cat: "common" }, 10), hexaT({ cat: "jobcommon" }, 10)] },
     { title: "스킬 코어 10레벨", hint: "오리진 · 어센트 · 3rd 스킬",
       targets: [hexaT({ cat: "skill" }, 10), hexaT({ cat: "skill3" }, 10)] },
@@ -7677,9 +7678,10 @@ function normEquips(arr) {
   /* ------------------------------------------------------------------ *
    *  v36 — 시각적 노드 로드맵
    * ------------------------------------------------------------------ */
-  /* 이름은 2줄 안에 쏙 들어가게 짧게 (자세한 전체 이름은 툴팁) */
+  /* 이름은 노드 안에서 1줄로 쏙 들어가게 짧게 — 슬래시(/)로 이어진 코어는 앞의 핵심 이름만 (전체 이름은 툴팁·전체 코어 목록·aria-label) */
   function hexaShortName(name) {
-    return String(name || "").replace(/\s*강화$/, "").replace(/\s+VI$/, "");
+    var s = String(name || "").split("/")[0].trim();
+    return s.replace(/\s*강화$/, "").replace(/\s+VI$/, "").trim();
   }
 
   /* 코어 종류별 HEXA 육각 아이콘 (넥슨 API는 스킬 아이콘 URL을 주지 않아 자체 SVG) */
@@ -9354,7 +9356,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v37"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v37-1"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
