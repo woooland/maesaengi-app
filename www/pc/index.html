@@ -7891,6 +7891,8 @@ function normEquips(arr) {
    *   · v37.3: '3rd' 표기를 한글로 풀어 쓰기 — 라벨 '3번째 스킬' · 종류명 '3번째 6차 스킬 코어' · 로드맵 hint '3번째 스킬(코어)'(감지 정규식 /3rd/i 는 유지)
    *   · v37.4: '3번째 스킬' 표기 제거 — skill3 라벨 '스킬' · 종류명 '스킬 코어'(할인 비용표 HEXA_COST.skill3 그대로) · 범용 로드맵 hint 에 캐릭터 실제 스킬 코어 이름 동적 삽입
    *          · 로드맵을 1레벨 단위 스텝으로 펼침(단계 안 코어 라운드 순 · 앞 단계 레벨 이어받기) · 노드마다 1레벨 업 '조각 N' · 앞 25개 + '다음 스텝 더 보기 (+25개) ▾'
+   *   · v37.5: 전 직업 3번째 6차 스킬 코어 공식 이름표(HEXA_SKILL3_BY_JOB · 2026-07-23 1.2.417) —
+   *          미개방 skill3 placeholder 도 '스킬 코어' 대신 실제 스킬명(섀도어 → 무아지경) · 이미 개방한 skill3 코어는 API 이름/아이콘 우선
    * ================================================================== */
   var HEXA_KEY = "gs_hexa_matrix";
   var HEXA_COST = {
@@ -7945,10 +7947,11 @@ function normEquips(arr) {
   }
 
   /* 핵심 종류(cat): skill(오리진·어센트) · skill3(3rd 스킬) · mastery · boost(강화) · common(솔 야누스·헤카테) · jobcommon(직업군 공용) */
-  function hexaCatOf(c) {
+  function hexaCatOf(c, job) {
     var t = String((c && c.type) || "");
     var n = String((c && c.name) || "");
     if (/3rd/i.test(t) || /3rd\s*스킬/i.test(n)) return "skill3";
+    if (hexaIsSkill3ByName(n, job)) return "skill3";
     if (t.indexOf("직업군") >= 0) return "jobcommon";
     if (t.indexOf("마스터리") >= 0) return "mastery";
     if (t.indexOf("강화") >= 0) return "boost";
@@ -8089,29 +8092,133 @@ function normEquips(arr) {
   function hexaJobKey(job) { return /보우마스터|보마/.test(String(job || "")) ? "bowmaster" : "generic"; }
   function hexaRoadmapFor(job) { return hexaJobKey(job) === "bowmaster" ? HEXA_ROADMAP_BOWMASTER : HEXA_ROADMAP_GENERIC; }
 
+  /* v37.5 — 전 직업 3번째 6차 스킬 코어 공식 이름표 (2026-07-23 클라이언트 1.2.417 신규 HEXA 스킬 · 2026-12 1.2.422 동일)
+   *   · 출처: Nexon 공식 업데이트 안내(1.2.417) + 나무위키/메이플스캐너/메이플증권/인벤 교차 확인 — KMS 전 직업 48개
+   *   · 에반(드래곤 소어/버티컬 피니셔) · 카인([발현] 스트라이크 임팩트/[처형] 팬텀 레퀴엠)은 연계 스킬이 한 코어에 묶여 '/'로 함께 표기
+   *   · 직업 문자열은 Nexon API character_class 표기 변형(공백·괄호·캐논마스터/듀얼블레이더 등)을 정규화해 매칭 */
+  var HEXA_SKILL3_BY_JOB = {
+    "히어로": "레이지 익스플로젼",
+    "팔라딘": "디바인 컨버전스",
+    "다크나이트": "다크니스 오브 그레이스",
+    "아크메이지(불,독)": "인페르날 웨이브",
+    "아크메이지(썬,콜)": "서브제로 퍼미네이션",
+    "비숍": "엔젤스 플레지",
+    "보우마스터": "아이 오브 아퀼라",
+    "신궁": "리썰 퍼니셔",
+    "패스파인더": "마테리얼 버스트",
+    "나이트로드": "쉐도우 리츄얼",
+    "섀도어": "무아지경",
+    "듀얼블레이드": "암영난참",
+    "바이퍼": "넵투누스 어드밴트",
+    "캡틴": "에어리얼 봄바드먼트",
+    "캐논슈터": "메가 캐논 봄바드",
+    "소울마스터": "셀레스티얼 클리브",
+    "플레임위자드": "이그니스 레퀴엠",
+    "윈드브레이커": "실프스 브레스",
+    "나이트워커": "싱귤래러티 스로우",
+    "스트라이커": "해황폭쇄",
+    "미하일": "레디언스 오브 발러",
+    "아란": "마하 언리시드",
+    "에반": "드래곤 소어/버티컬 피니셔",
+    "루미너스": "앱솔루트 스페이스",
+    "메르세데스": "베리안 서지",
+    "팬텀": "플레슈 르투르",
+    "은월": "연우격풍",
+    "블래스터": "오버히트 펀치",
+    "배틀메이지": "모티스 엣지",
+    "와일드헌터": "레조넌스 : 와일드 피어스",
+    "제논": "레일 건 캐노네이드",
+    "메카닉": "버스터 스테이션",
+    "데몬슬레이어": "래쓰 오브 세이튼",
+    "데몬어벤져": "래비드 카니지",
+    "카이저": "드라코닉 익스팅션",
+    "카인": "[발현] 스트라이크 임팩트/[처형] 팬텀 레퀴엠",
+    "카데나": "체인아츠:토렌트",
+    "엔젤릭버스터": "팝핑 하트",
+    "제로": "타임 어소리티",
+    "키네시스": "그래비티 오브젝트",
+    "아델": "에테르 뤼페",
+    "일리움": "글로리 윙 : 스플렌더",
+    "칼리": "헥스 : 듄 버스트",
+    "아크": "원초의 격류",
+    "렌": "창룡파천검 : 만참",
+    "라라": "한아름 아우른 숨결",
+    "호영": "선기 : 사흉해방 도철",
+    "레테": "보이드 오리진"
+  };
+  var HEXA_SKILL3_JOB_ALIAS = {
+    "캐논마스터": "캐논슈터",
+    "듀얼블레이더": "듀얼블레이드"
+  };
+  function hexaJobNorm(s) {
+    return String(s === undefined || s === null ? "" : s)
+      .replace(/\s+/g, "")
+      .replace(/（/g, "(").replace(/）/g, ")")
+      .toLowerCase();
+  }
+  function hexaSkill3NameFor(job) {
+    var key = hexaJobNorm(job);
+    if (!key) return "";
+    if (Object.prototype.hasOwnProperty.call(HEXA_SKILL3_JOB_ALIAS, key)) key = hexaJobNorm(HEXA_SKILL3_JOB_ALIAS[key]);
+    if (Object.prototype.hasOwnProperty.call(HEXA_SKILL3_BY_JOB, key)) return HEXA_SKILL3_BY_JOB[key];
+    return "";
+  }
+  /* v37.5 — 이미 개방한 3rd 스킬 코어는 Nexon API type 이 일반 '스킬 코어'라 이름으로 판별 (API 이름·아이콘 우선 사용) */
+  function hexaIsSkill3ByName(name, job) {
+    var s3 = hexaSkill3NameFor(job);
+    if (!s3) return false;
+    var want = String(s3).split("/").map(hexaNormSkillName).filter(function (x) { return x.length >= 2; });
+    if (!want.length) return false;
+    var have = String(name || "").split("/").map(hexaNormSkillName);
+    var i, j;
+    for (i = 0; i < have.length; i++) {
+      if (have[i].length < 2) continue;
+      for (j = 0; j < want.length; j++) { if (have[i] === want[j]) return true; }
+    }
+    return false;
+  }
+  /* v37.5 — 비어 있는 자리(placeholder) 코어 이름: skill3 이면 직업별 실제 3번째 6차 스킬명, 매핑에 없을 때만 "스킬 코어" */
+  function hexaPlaceholderName(job, target, cores) {
+    if (target && target.cat === "skill3") {
+      var s3 = hexaSkill3NameFor(job);
+      if (s3) return s3;
+    }
+    if (target && target.name) return target.name;
+    return (HEXA_CAT_META[target && target.cat] || {}).name || "코어";
+  }
+
   /* v37.4 — 범용 로드맵 hint 의 {S3} · {SKILLS} 를 캐릭터의 실제 스킬 코어 이름으로 채움
-   *   {S3}     = skill3 코어가 있으면 그 이름, 없으면 일반 스킬 코어 이름, 없으면 "스킬 코어"
+   * v37.5 — skill3 코어를 아직 개방하지 않았으면 직업별 공식 3번째 6차 스킬명(HEXA_SKILL3_BY_JOB) 사용
+   *   {S3}     = skill3 코어가 있으면 그 이름, 없으면 직업별 3번째 스킬명, 그래도 없으면 일반 스킬 코어 이름, 없으면 "스킬 코어"
    *   {SKILLS} = skill · skill3 코어 이름을 " · " 로 이어 (없으면 "스킬 코어") */
-  function hexaSkill3Short(cores) {
+  function hexaSkill3Short(cores, job) {
     var i, c, n;
     for (i = 0; i < cores.length; i++) {
       c = cores[i];
-      if (hexaCatOf(c) === "skill3") { n = hexaShortName(c.name); if (n) return n; }
+      if (hexaCatOf(c, job) === "skill3") { n = hexaShortName(c.name); if (n) return n; }
     }
+    var s3 = hexaSkill3NameFor(job);
+    if (s3) { n = hexaShortName(s3); if (n) return n; }
     for (i = 0; i < cores.length; i++) {
       c = cores[i];
-      if (hexaCatOf(c) === "skill") { n = hexaShortName(c.name); if (n) return n; }
+      if (hexaCatOf(c, job) === "skill") { n = hexaShortName(c.name); if (n) return n; }
     }
     return "스킬 코어";
   }
-  function hexaSkillNamesShort(cores) {
-    var names = [];
+  function hexaSkillNamesShort(cores, job) {
+    var names = [], hasSkill3 = false;
     cores.forEach(function (c) {
-      var cat = hexaCatOf(c);
+      var cat = hexaCatOf(c, job);
+      if (cat === "skill3") hasSkill3 = true;
       if (cat !== "skill" && cat !== "skill3") return;
       var n = hexaShortName(c.name);
       if (n && names.indexOf(n) < 0) names.push(n);
     });
+    if (!hasSkill3) {
+      var s3 = hexaSkill3NameFor(job);
+      var s3n = s3 ? hexaShortName(s3) : "";
+      if (s3n && names.indexOf(s3n) < 0) names.push(s3n);
+    }
     return names.length ? names.join(" · ") : "스킬 코어";
   }
   function hexaStepsWithHints(job, cores) {
@@ -8119,34 +8226,36 @@ function normEquips(arr) {
     if (hexaJobKey(job) === "bowmaster") return steps;
     return steps.map(function (st) {
       var h = String(st.hint || "");
-      if (h.indexOf("{S3}") >= 0) h = h.replace("{S3}", hexaSkill3Short(cores));
-      if (h.indexOf("{SKILLS}") >= 0) h = h.replace("{SKILLS}", hexaSkillNamesShort(cores));
+      if (h.indexOf("{S3}") >= 0) h = h.replace("{S3}", hexaSkill3Short(cores, job));
+      if (h.indexOf("{SKILLS}") >= 0) h = h.replace("{SKILLS}", hexaSkillNamesShort(cores, job));
       return { title: st.title, hint: h, targets: st.targets };
     });
   }
 
-  function hexaEvalStep(cores, step, state) {
+  function hexaEvalStep(cores, step, state, job) {
     var entries = [];
     step.targets.forEach(function (t) {
       var list = [];
       if (t.cat) {
-        cores.forEach(function (c) { if (hexaCatOf(c) === t.cat) list.push(c); });
+        cores.forEach(function (c) { if (hexaCatOf(c, job) === t.cat) list.push(c); });
       } else {
         var hit = hexaFindCore(cores, [t.name].concat(t.aliases || []));
         if (hit) list.push(hit);
       }
       if (!list.length) {
+        /* v37.5 — 미개방 skill3 placeholder 도 직업별 실제 3번째 6차 스킬명으로 (비용은 HEXA_COST.skill3 그대로) */
+        var phName = hexaPlaceholderName(job, t, cores);
         entries.push({
-          name: t.name || ((HEXA_CAT_META[t.cat] || {}).name || "코어"),
+          name: phName,
           type: t.cat || t.type || "skill", from: 0, to: t.to, done: false, placeholder: true,
           rem: hexaRange(t.cat || t.type || "skill", 0, t.to),
           base: hexaRange(t.cat || t.type || "skill", 0, t.to),
-          icon: hexaLookupSkillIcon(t.name || "")
+          icon: hexaLookupSkillIcon(t.name || "") || hexaLookupSkillIcon(phName)
         });
         return;
       }
       list.forEach(function (c) {
-        var cat = hexaCatOf(c);
+        var cat = hexaCatOf(c, job);
         var key = cat + "|" + c.name;
         /* v37.4 — 앞 단계에서 이미 올린 레벨을 이어받아 1레벨 스텝이 겹치지 않게 */
         var cur = (state && typeof state[key] === "number") ? state[key] : c.level;
@@ -8173,10 +8282,10 @@ function normEquips(arr) {
     return { entries: entries, base: [baseE, baseF], rem: [remE, remF], progress: progress, done: allDone && entries.length > 0 };
   }
 
-  function hexaSummary(cores) {
+  function hexaSummary(cores, job) {
     var totalLevel = 0, max = 0, usedE = 0, usedF = 0, count30 = 0;
     cores.forEach(function (c) {
-      var cat = hexaCatOf(c);
+      var cat = hexaCatOf(c, job);
       totalLevel += c.level;
       max += 30;
       var cum = hexaCum(cat, c.level);
@@ -8623,12 +8732,12 @@ function normEquips(arr) {
       return titleBar + hexaNoticeHtml("💎", "실시간 조회로 불러오면 HEXA 로드맵이 표시돼요", "캐릭터를 불러오거나 새로고침하면 6차 코어 레벨과 남은 솔 에르다·조각을 계산해요.");
     }
     var cores = hexaRoad.cores;
-    var sum = hexaSummary(cores);
     var job = String(char.job || "");
+    var sum = hexaSummary(cores, job);
     var isBossJob = hexaJobKey(job) === "bowmaster";
     var steps = hexaStepsWithHints(job, cores);
     var hexaState = {};
-    var evals = steps.map(function (st) { return hexaEvalStep(cores, st, hexaState); });
+    var evals = steps.map(function (st) { return hexaEvalStep(cores, st, hexaState, job); });
     var allNodes = hexaBuildNodes(steps, evals);
     var doneCount = 0;
     allNodes.forEach(function (nd) { if (nd.entry.done) doneCount++; });
@@ -8691,16 +8800,16 @@ function normEquips(arr) {
       '<div class="hexa-note">범용/직업 추천 순서 기준 (딜 비중 API 미제공)</div></section>';
 
     var sorted = cores.slice().sort(function (a, b) {
-      var ca = hexaCatOf(a), cb = hexaCatOf(b);
+      var ca = hexaCatOf(a, job), cb = hexaCatOf(b, job);
       var oa = (HEXA_CAT_META[ca] || HEXA_CAT_META.skill).order, ob = (HEXA_CAT_META[cb] || HEXA_CAT_META.skill).order;
       if (oa !== ob) return oa - ob;
       if (b.level !== a.level) return b.level - a.level;
       return String(a.name).localeCompare(String(b.name), "ko");
     });
     var counts = { all: sorted.length, skill: 0, mastery: 0, boost: 0, common: 0 };
-    sorted.forEach(function (c) { counts[hexaFilterGroup(hexaCatOf(c))] += 1; });
+    sorted.forEach(function (c) { counts[hexaFilterGroup(hexaCatOf(c, job))] += 1; });
     var shown = sorted.filter(function (c) {
-      return hexaFilter === "all" || hexaFilterGroup(hexaCatOf(c)) === hexaFilter;
+      return hexaFilter === "all" || hexaFilterGroup(hexaCatOf(c, job)) === hexaFilter;
     });
 
     h += '<section class="card hexa-card hexa-cores-card">' +
@@ -8717,7 +8826,7 @@ function normEquips(arr) {
           return '<button class="pill' + (hexaFilter === f.key ? ' active' : '') + '" type="button" data-hexa-filter="' + f.key + '">' + f.label + ' ' + counts[f.key] + '</button>';
         }).join('') + '</div><div class="hexa-cores">';
       shown.forEach(function (c) {
-        var cat = hexaCatOf(c);
+        var cat = hexaCatOf(c, job);
         var meta = HEXA_CAT_META[cat] || HEXA_CAT_META.skill;
         var maxed = c.level >= 30;
         var nxt = hexaNextGoal(c.level);
@@ -10415,7 +10524,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v37-4"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v37-5"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
