@@ -1661,6 +1661,15 @@ noscript .wrap { padding-top: 40px; }
 .cp-val-kind { display: inline-block; font-size: 9px; font-weight: 800; line-height: 1.45; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
 .cp-val-kind.is-real { border: 1px solid rgba(75,227,161,0.5); background: rgba(75,227,161,0.14); color: #b8ffe0; }
 .cp-val-kind.is-est { border: 1px solid rgba(122,168,255,0.5); background: rgba(122,168,255,0.15); color: #cfe0ff; }
+/* v34 — 장비·하이퍼스탯·어빌리티 3종 통합 보스용 최고 기준 상세 */
+.cp-v34-rows { display: grid; gap: 4px; }
+.cp-v34-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 1px 8px; align-items: baseline; font-size: 10.5px; line-height: 1.45; padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,0.035); }
+.cp-v34-k { font-weight: 800; color: #ffe6a8; white-space: nowrap; }
+.cp-v34-m { color: #e7e9fb; font-weight: 600; word-break: keep-all; }
+.cp-v34-n { grid-column: 2; font-size: 9.5px; font-weight: 700; color: #9aa3c0; word-break: keep-all; }
+.cp-v34-n.is-est { color: #a9c3ff; }
+.cp-v34-n.is-real { color: #8fe6bf; }
+.cp-v34-calc { margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 10px; font-weight: 700; color: #ffe6a8; font-variant-numeric: tabular-nums; word-break: keep-all; }
 .cp-cmp-rows { display: grid; gap: 3px; }
 .cp-cmp-row { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; font-size: 10px; line-height: 1.5; padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,0.035); }
 .cp-cmp-row.is-best { background: rgba(255,200,87,0.09); }
@@ -3619,12 +3628,399 @@ function normEquips(arr) {
     return "빈";
   }
 
+  /* ------------------------------------------------------------------ *
+   *  v34 — 장비 · 하이퍼스탯 · 어빌리티 3종 통합 보스용 최고 기준
+   *   · 3종 모두 보스용 최고 프리셋이면 현재 실측 전투력을 그대로 ('실측')
+   *   · 하나라도 사냥용이면 보스용 장비 실측 베이스(cpChangeReason.prevCombatPower
+   *     또는 growthHistory 의 더 높은 실측) + 하이퍼스탯 공식 비율(Worker estimatedRatio)
+   *     + 어빌리티 보공 델타(KMS 전투력 공식 비율) 로 보정 ('추정')
+   *   · 이중 곱셈 방지 — 베이스 시점에 이미 보스용이던 항목은 다시 곱하지 않는다
+   *     (cpChangeReason.items 에 프리셋 전환이 없으면 전일과 같은 프리셋이었다는 근거)
+   * ------------------------------------------------------------------ */
+  function v34PresetByNo(pack, no) {
+    if (!pack || !Array.isArray(pack.presets)) return null;
+    var out = null;
+    pack.presets.forEach(function (p) { if (p && p.presetNo === no) out = p; });
+    return out;
+  }
+  function v34EquipRole(p) {
+    if (!p) return "";
+    var autoKey = p.label ? roleKeyFromLabel(p.label) : autoEquipPresetRole(p.items || []);
+    return presetRole("equip", p.presetNo, autoKey).key;
+  }
+  function v34AbilityRole(p) {
+    if (!p) return "";
+    var autoKey = p.label ? roleKeyFromLabel(p.label) : autoAbilityRole(p.lines || []);
+    return presetRole("ability", p.presetNo, autoKey).key;
+  }
+  function v34RoleLabel(role) {
+    if (role === "boss") return "보스용";
+    if (role === "hunt") return "사냥용";
+    if (role === "mixed") return "혼합";
+    return "프리셋";
+  }
+  /* cpChangeReason.items 에서 "장비/어빌리티/하이퍼스탯 프리셋 A→B번" 전환을 읽는다 */
+  function v34PresetChangeOf(reason, kind, word) {
+    if (!reason || !Array.isArray(reason.items)) return null;
+    var out = null;
+    var re = new RegExp(word + "\\s*프리셋\\s*(\\d)\\s*(?:→|->|에서)\\s*(\\d)\\s*번");
+    reason.items.forEach(function (it) {
+      if (!it || it.kind !== kind) return;
+      var txt = String(it.label || "") + " " + String(it.detail || "");
+      var m = txt.match(re);
+      if (m && !out) out = { from: Number(m[1]), to: Number(m[2]) };
+    });
+    return out;
+  }
+  function v34EquipChange(reason) { return v34PresetChangeOf(reason, "preset", "장비"); }
+  function v34AbilityChange(reason) { return v34PresetChangeOf(reason, "ability", "어빌리티"); }
+  function v34HyperChange(reason) { return v34PresetChangeOf(reason, "hyper_stat", "하이퍼스탯"); }
+  /* 어빌리티 옵션 중 전투력 공식에 들어가는 보공% (상추뎀·크확·재사용·드롭률 등은 제외) */
+  function v34AbilityBossPct(lines) {
+    var total = 0;
+    (lines || []).forEach(function (l) {
+      var v = String(l && l.value ? l.value : "");
+      if (!/보스\s*몬스터/.test(v) || !/데미지/.test(v)) return;
+      var m = v.match(/(\d+(?:\.\d+)?)\s*%\s*증가/);
+      if (m) total += Number(m[1]);
+    });
+    return total;
+  }
+  /* 어빌리티의 주스탯·공마 고정 증가 — 전투력 공식 비율 계산에 필요한 기준값이 API에 없어 표기만 한다 */
+  function v34AbilityFlatNote(lines) {
+    var parts = [];
+    (lines || []).forEach(function (l) {
+      var v = String(l && l.value ? l.value : "");
+      if (/보스\s*몬스터/.test(v) && /데미지/.test(v)) return;
+      var m = v.match(/(?:STR|DEX|INT|LUK|공격력|마력)\s*\d+\s*증가/g);
+      if (m) m.forEach(function (x) { if (parts.indexOf(x) < 0) parts.push(x); });
+    });
+    return parts.join(" · ");
+  }
+  function v34StatNum(stats, key) {
+    if (!Array.isArray(stats)) return null;
+    for (var i = 0; i < stats.length; i++) {
+      var s = stats[i];
+      if (s && s.key === key) {
+        var n = parseFloat(String(s.value === null || s.value === undefined ? "" : s.value).replace(/,/g, ""));
+        return isFinite(n) ? n : null;
+      }
+    }
+    return null;
+  }
+  /* cpChangeReason 의 보공 stat diff detail("보스 몬스터 데미지 383% → 341%")에서 전일 보공%를 읽는다 */
+  function v34PrevBossDmg(reason) {
+    if (!reason || !Array.isArray(reason.items)) return null;
+    var out = null;
+    reason.items.forEach(function (it) {
+      if (!it || it.kind !== "stat" || out !== null) return;
+      var detail = String(it.detail || "");
+      if (!/보스\s*몬스터\s*데미지|보스\s*몬스터\s*공격\s*시\s*데미지/.test(detail)) return;
+      var m = detail.match(/(\d+(?:\.\d+)?)\s*%\s*→\s*(\d+(?:\.\d+)?)\s*%/);
+      if (m) out = Number(m[1]);
+    });
+    return out;
+  }
+  function v34RatioTxt(r) {
+    var n = Math.round(Number(r) * 10000) / 10000;
+    return String(n);
+  }
+  function v34NumTxt(n) {
+    var x = Math.round(Number(n) * 100) / 100;
+    return String(x);
+  }
+  function v34HistoryRecord(currentCp, today, name) {
+    var gh = growthHistory;
+    var best = null;
+    if (gh && Array.isArray(gh.points) && (!gh.name || gh.name === name)) {
+      gh.points.forEach(function (p) {
+        if (!p || !p.date || p.date >= today) return;
+        var cp = Number(p.combatPower);
+        if (!(cp > currentCp)) return;
+        if (!best || p.date > best.date || (p.date === best.date && cp > best.cp)) best = { date: p.date, cp: cp };
+      });
+    }
+    return best;
+  }
+
+  function computeCpBasisV34(currentCp, today, name) {
+    var hyp = (cpEstReady() && hyperStatPresetsName === name) ? hyperStatPresets : null;
+    if (!hyp) return null; // 하이퍼 공식 비율이 없으면(v2.6 이하) 기존 경로 그대로
+    var eqPack = (typeof presetData !== "undefined" && presetData && presetData.equip && Array.isArray(presetData.equip.presets) && presetData.equip.presets.length) ? presetData.equip : null;
+    var abPack = (typeof presetData !== "undefined" && presetData && presetData.ability && Array.isArray(presetData.ability.presets) && presetData.ability.presets.length) ? presetData.ability : null;
+
+    var hpActiveNo = hyp.presetNo;
+    var hpBestNo = hyp.bestPresetNo;
+    var hpActiveP = v34PresetByNo(hyp, hpActiveNo);
+    var hpBestP = v34PresetByNo(hyp, hpBestNo);
+    if (!hpActiveP || !hpBestP || !(hpBestP.estimatedCP > 0)) return null;
+    var hpActiveRatio = (hpActiveP.estimatedRatio > 0) ? hpActiveP.estimatedRatio : 1;
+    var hpBestRatio = (hpBestP.estimatedRatio > 0) ? hpBestP.estimatedRatio : 1;
+    var hpActiveLabel = (hpActiveP.role === "hunt" || (hpActiveP.huntLevels >= 10 && hpActiveP.bossLevels < hpBestP.bossLevels)) ? "사냥용" : cpEstPresetLabel(hpActiveP);
+    var hpBestLabel = cpEstPresetLabel(hpBestP);
+
+    /* 장비 프리셋 */
+    var eq = null;
+    if (eqPack) {
+      var eqActiveP = v34PresetByNo(eqPack, eqPack.presetNo);
+      if (!eqActiveP) eqPack.presets.forEach(function (p) { if (p && p.active) eqActiveP = p; });
+      if (eqActiveP) {
+        var eqActiveRole = v34EquipRole(eqActiveP);
+        var eqCh = v34EquipChange(cpChangeReason);
+        var eqBossP = null, eqBossHow = "";
+        if (eqActiveRole === "boss") { eqBossP = eqActiveP; eqBossHow = "active"; }
+        else if (eqCh && eqCh.to === eqActiveP.presetNo) {
+          var eqFromP = v34PresetByNo(eqPack, eqCh.from);
+          if (eqFromP && v34EquipRole(eqFromP) === "boss") { eqBossP = eqFromP; eqBossHow = "change"; }
+        }
+        if (!eqBossP) {
+          eqPack.presets.forEach(function (p) {
+            if (!p || eqBossP || p.presetNo === eqActiveP.presetNo) return;
+            if (v34EquipRole(p) === "boss") { eqBossP = p; eqBossHow = "inactive"; }
+          });
+        }
+        eq = {
+          activeNo: eqActiveP.presetNo, activeP: eqActiveP, activeRole: eqActiveRole,
+          activeLabel: v34RoleLabel(eqActiveRole), bossNo: eqBossP ? eqBossP.presetNo : 0,
+          bossP: eqBossP, bossHow: eqBossHow, change: eqCh
+        };
+      }
+    }
+
+    /* 어빌리티 프리셋 */
+    var ab = null;
+    if (abPack) {
+      var abActiveP = v34PresetByNo(abPack, abPack.presetNo);
+      if (!abActiveP) abPack.presets.forEach(function (p) { if (p && p.active) abActiveP = p; });
+      if (abActiveP) {
+        var abActiveRole = v34AbilityRole(abActiveP);
+        var abCh = v34AbilityChange(cpChangeReason);
+        var abBossP = null, abBossHow = "";
+        if (abActiveRole === "boss") { abBossP = abActiveP; abBossHow = "active"; }
+        else if (abCh && abCh.to === abActiveP.presetNo) {
+          var abFromP = v34PresetByNo(abPack, abCh.from);
+          if (abFromP && v34AbilityRole(abFromP) === "boss") { abBossP = abFromP; abBossHow = "change"; }
+        }
+        if (!abBossP) {
+          var abScore = -1;
+          abPack.presets.forEach(function (p) {
+            if (!p || p.presetNo === abActiveP.presetNo) return;
+            if (v34AbilityRole(p) !== "boss") return;
+            var sc = v34AbilityBossPct(p.lines);
+            if (sc > abScore) { abScore = sc; abBossP = p; abBossHow = "inactive"; }
+          });
+        }
+        ab = {
+          activeNo: abActiveP.presetNo, activeP: abActiveP, activeRole: abActiveRole,
+          activeLabel: v34RoleLabel(abActiveRole), bossNo: abBossP ? abBossP.presetNo : 0,
+          bossP: abBossP, bossHow: abBossHow, change: abCh
+        };
+      }
+    }
+
+    var equipBoss = !!(eq && eq.activeRole === "boss");
+    var hyperBoss = (hpActiveNo === hpBestNo);
+    var abilityBoss = !!(ab && ab.activeRole === "boss");
+    var allBoss = equipBoss && hyperBoss && abilityBoss && !!eq && !!ab;
+
+    /* 3종 모두 보스용 최고 프리셋 → 현재 실측 그대로 */
+    if (allBoss) {
+      return {
+        mode: "v34", value: currentCp, valueKind: "실측", currentCp: currentCp, allBoss: true,
+        activePresetNo: hpActiveNo, bestPresetNo: hpBestNo, activeLabel: hpActiveLabel, bestLabel: hpBestLabel,
+        rows: [
+          { key: "equip", name: "장비", main: "현재 " + eq.activeNo + "번 " + eq.activeLabel + " 적용 중", note: "실측", kind: "real" },
+          { key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " 적용 중", note: "실측", kind: "real" },
+          { key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " 적용 중", note: "실측", kind: "real" }
+        ],
+        calc: "보스용 3종 실측 " + cpFmtComma(currentCp),
+        foot: "장비 · 하이퍼스탯 · 어빌리티 3종 모두 보스용 · NEXON Open API",
+        estCP: hpBestP.estimatedCP, estimated: false
+      };
+    }
+
+    /* 베이스 전투력: 보스용 장비 실측(전일 전환) → 성장 기록의 더 높은 실측 → 현재 실측 */
+    var baseCp = currentCp, baseDate = "", baseSource = "current";
+    var prevHyperNo = hpActiveNo;
+    var prevAbilityNo = ab ? ab.activeNo : 0;
+
+    if (!equipBoss && eq) {
+      var prevCpRec = (cpChangeReason && Number(cpChangeReason.prevCombatPower) > 0) ? Number(cpChangeReason.prevCombatPower) : 0;
+      var chEq = eq.change;
+      var eqSwitchOk = !!(chEq && eq.bossNo && chEq.from === eq.bossNo && chEq.to === eq.activeNo
+        && cpChangeReason && cpChangeReason.fromDate && cpChangeReason.fromDate < today && prevCpRec > currentCp);
+      if (eqSwitchOk) {
+        baseCp = prevCpRec;
+        baseDate = cpChangeReason.fromDate;
+        baseSource = "prev";
+        var chHy = v34HyperChange(cpChangeReason);
+        prevHyperNo = (chHy && chHy.to === hpActiveNo) ? chHy.from : hpActiveNo;
+        if (ab) {
+          var chAb = v34AbilityChange(cpChangeReason);
+          prevAbilityNo = (chAb && chAb.to === ab.activeNo) ? chAb.from : ab.activeNo;
+        }
+      } else {
+        var hist = v34HistoryRecord(currentCp, today, name);
+        if (hist && hist.cp > currentCp) {
+          baseCp = hist.cp; baseDate = hist.date; baseSource = "history";
+        }
+      }
+    }
+
+    /* 하이퍼스탯 보정 — 베이스 시점 프리셋 → 보스용 최고 프리셋 공식 비율 */
+    var hyperRatio = 1, hyperApplied = false, hyperHow = "";
+    if (prevHyperNo === hpBestNo) {
+      hyperHow = "already";
+    } else {
+      var hpPrevP = v34PresetByNo(hyp, prevHyperNo) || hpActiveP;
+      var hpPrevRatio = (hpPrevP.estimatedRatio > 0) ? hpPrevP.estimatedRatio : (prevHyperNo === hpActiveNo ? hpActiveRatio : 0);
+      if (hpPrevRatio > 0 && hpBestRatio > 0) {
+        var hr = hpBestRatio / hpPrevRatio;
+        if (hr > 1.00005) { hyperRatio = hr; hyperApplied = true; hyperHow = "applied"; }
+      }
+      if (!hyperApplied) hyperHow = "none";
+    }
+
+    /* 어빌리티 보정 — 보스용 어빌리티의 보공 델타만 KMS 전투력 공식 비율로 (상추뎀 등 제외) */
+    var abilityRatio = 1, abilityApplied = false, abilityHow = "", abilityDeltaBoss = 0;
+    if (ab && ab.bossNo) {
+      if (prevAbilityNo === ab.bossNo) {
+        abilityHow = "already";
+      } else {
+        var abPrevP = v34PresetByNo(abPack, prevAbilityNo) || ab.activeP;
+        var prevBossPct = v34AbilityBossPct(abPrevP.lines);
+        var bestBossPct = v34AbilityBossPct(ab.bossP.lines);
+        abilityDeltaBoss = bestBossPct - prevBossPct;
+        if (abilityDeltaBoss > 0) {
+          var bossBase = (baseSource === "prev") ? v34PrevBossDmg(cpChangeReason) : null;
+          if (bossBase === null || !(bossBase >= 0)) bossBase = v34StatNum(DATA.stats, "bossDmg");
+          if (bossBase !== null && bossBase >= 0) {
+            abilityRatio = (1 + (bossBase + abilityDeltaBoss) / 100) / (1 + bossBase / 100);
+            if (abilityRatio > 1.00005) { abilityApplied = true; abilityHow = "applied"; }
+          }
+        }
+        if (!abilityApplied) abilityHow = "none";
+      }
+    }
+
+    var anyEst = hyperApplied || abilityApplied;
+    var hasBossBasis = equipBoss || baseSource === "prev" || baseSource === "history" || anyEst;
+    if (!hasBossBasis) return null; // 보정할 것도, 확인된 보스용 실측 베이스도 없으면 기존 경로로
+
+    var value = Math.round(baseCp * hyperRatio * abilityRatio);
+    var valueKind = anyEst ? "추정" : "실측";
+
+    /* 3줄 상세 — 장비 / 하이퍼스탯 / 어빌리티 */
+    var rows = [];
+    if (eq) {
+      if (equipBoss) {
+        rows.push({ key: "equip", name: "장비", main: "현재 " + eq.activeNo + "번 " + eq.activeLabel + " 적용 중", note: "실측", kind: "real" });
+      } else if (baseSource === "prev") {
+        rows.push({ key: "equip", name: "장비", main: "현재 " + eq.activeNo + "번 " + eq.activeLabel + " → " + eq.bossNo + "번 보스용",
+          note: (parseYMD(baseDate) ? fmtMD(parseYMD(baseDate)) + " " : "") + "실측 " + cpFmtComma(baseCp) + " 베이스", kind: "real" });
+      } else if (baseSource === "history") {
+        rows.push({ key: "equip", name: "장비", main: "현재 " + eq.activeNo + "번 " + eq.activeLabel + " → " + (eq.bossNo ? eq.bossNo + "번 보스용" : "보스용"),
+          note: fmtMD(parseYMD(baseDate)) + " 최고 실측 " + cpFmtComma(baseCp) + " 베이스(프리셋 미확인)", kind: "real" });
+      } else {
+        rows.push({ key: "equip", name: "장비", main: "현재 " + eq.activeNo + "번 " + eq.activeLabel + (eq.bossNo ? " → " + eq.bossNo + "번 보스용" : ""),
+          note: "보스용 실측 기록 없음 · 현재 실측 베이스", kind: "none" });
+      }
+    } else {
+      rows.push({ key: "equip", name: "장비", main: "프리셋 정보 없음", note: "미반영", kind: "none" });
+    }
+    if (hyperBoss) {
+      rows.push({ key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " 적용 중", note: "실측", kind: "real" });
+    } else if (hyperHow === "already") {
+      rows.push({ key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " · 보스 " + hpBestNo + "번 " + hpBestLabel + " 이미 반영",
+        note: "베이스에 포함 · 재곱셈 없음", kind: "real" });
+    } else if (hyperHow === "applied") {
+      rows.push({ key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " → " + hpBestNo + "번 " + hpBestLabel,
+        note: "×" + v34RatioTxt(hyperRatio) + " 추정", kind: "est" });
+    } else {
+      rows.push({ key: "hyper", name: "하이퍼스탯", main: "현재 " + hpActiveNo + "번 " + hpActiveLabel + " → " + hpBestNo + "번 " + hpBestLabel,
+        note: "비율 추정 불가", kind: "none" });
+    }
+    if (ab && ab.bossNo) {
+      if (abilityBoss) {
+        rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " 적용 중", note: "실측", kind: "real" });
+      } else if (abilityHow === "already") {
+        rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " · 보스 " + ab.bossNo + "번 이미 반영",
+          note: "베이스에 포함 · 재곱셈 없음", kind: "real" });
+      } else if (abilityHow === "applied") {
+        rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " → " + ab.bossNo + "번 보스용",
+          note: "보공 +" + v34NumTxt(abilityDeltaBoss) + "%p → ×" + v34RatioTxt(abilityRatio) + " 추정", kind: "est" });
+      } else {
+        rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " → " + ab.bossNo + "번 보스용",
+          note: "보공 차이 없음 · 반영 안 함", kind: "none" });
+      }
+    } else if (ab) {
+      rows.push({ key: "ability", name: "어빌리티", main: "현재 " + ab.activeNo + "번 " + ab.activeLabel + " · 보스용 프리셋 없음", note: "반영 안 함", kind: "none" });
+    } else {
+      rows.push({ key: "ability", name: "어빌리티", main: "프리셋 정보 없음", note: "미반영", kind: "none" });
+    }
+
+    var calcParts = [cpFmtComma(baseCp)];
+    if (hyperApplied) calcParts.push("× " + v34RatioTxt(hyperRatio));
+    if (abilityApplied) calcParts.push("× " + v34RatioTxt(abilityRatio));
+    var calc = calcParts.join(" ") + " = " + cpFmtComma(value) + (anyEst ? " (추정)" : " (실측)");
+
+    var foot = (baseSource === "prev" ? "장비 실측 " + (parseYMD(baseDate) ? fmtMD(parseYMD(baseDate)) + " " : "") + "베이스"
+      : (baseSource === "history" ? "성장 기록 " + (parseYMD(baseDate) ? fmtMD(parseYMD(baseDate)) + " " : "") + "실측 베이스"
+        : (equipBoss ? "보스용 장비 실측 베이스" : "현재 실측 베이스(보스용 장비 기록 없음)")))
+      + (anyEst ? " + 하이퍼·어빌 KMS 전투력 공식 비율 추정" : "")
+      + ((ab && ab.bossP && v34AbilityFlatNote(ab.bossP.lines)) ? " · 어빌 주스탯·공마 소폭 미반영" : "")
+      + " · NEXON Open API";
+
+    return {
+      mode: "v34", value: value, valueKind: valueKind, currentCp: currentCp, allBoss: false,
+      activePresetNo: hpActiveNo, bestPresetNo: hpBestNo, activeLabel: hpActiveLabel, bestLabel: hpBestLabel,
+      baseCp: baseCp, baseDate: baseDate, baseSource: baseSource,
+      hyperRatio: hyperApplied ? hyperRatio : null, abilityRatio: abilityApplied ? abilityRatio : null,
+      rows: rows, calc: calc, foot: foot, estCP: value, estimated: anyEst
+    };
+  }
+
+  function cpV34BasisHtml(basis) {
+    var isReal = basis.valueKind === "실측";
+    var kindCls = isReal ? "is-real" : "is-est";
+    var kindTxt = isReal ? "실측" : "추정";
+    var caret = '<span class="cp-reason-caret" aria-hidden="true">' + (cpReasonOpen ? "▴" : "▾") + "</span>";
+    var headBadge = basis.allBoss ? "⚔️ 보스용 3종" : "⚔️ 보스용 최고 기준";
+    var curTxt = basis.allBoss
+      ? "현재 보스용: " + cpFmtComma(basis.currentCp)
+      : "현재 사냥용: " + cpFmtComma(basis.currentCp);
+    var detail = "";
+    if (cpReasonOpen) {
+      var rowsHtml = (basis.rows || []).map(function (r) {
+        var cls = r.kind === "est" ? " is-est" : (r.kind === "real" ? " is-real" : " is-none");
+        return '<div class="cp-v34-row" data-kind="' + esc(r.key || "") + '">' +
+          '<span class="cp-v34-k">' + esc(r.name) + "</span>" +
+          '<span class="cp-v34-m">' + esc(r.main) + "</span>" +
+          '<span class="cp-v34-n' + cls + '">' + esc(r.note) + "</span></div>";
+      }).join("");
+      detail = '<div class="cp-reason-detail cp-basis-detail cp-v34-detail" role="region" aria-label="3종 보스용 최고 기준 상세">' +
+        '<div class="cp-v34-rows">' + rowsHtml + "</div>" +
+        (basis.calc ? '<div class="cp-v34-calc">' + esc(basis.calc) + "</div>" : "") +
+        (basis.foot ? '<div class="cp-reason-foot">' + esc(basis.foot) + "</div>" : "") +
+        "</div>";
+    }
+    return '<div class="cp-reason cp-basis is-boss-basis is-v34' + (isReal ? "" : " is-est-basis") + (cpReasonOpen ? " is-open" : "") + '">' +
+      '<div class="cp-basis-head"><span class="cp-val-kind ' + kindCls + '">' + kindTxt + "</span>" +
+      '<span class="cp-basis-badge">' + esc(headBadge) + "</span>" +
+      '<button type="button" class="cp-basis-cur" data-cp-reason-toggle aria-expanded="' + (cpReasonOpen ? "true" : "false") + '" aria-label="3종 보스용 최고 기준 ' + (cpReasonOpen ? "접기" : "자세히 보기") + '">' + esc(curTxt) + " " + caret + "</button></div>" +
+      detail + "</div>";
+  }
+
   function computeCpBasis() {
     if (source !== "user" || !DATA || !DATA.character) return null;
     var currentCp = parseCombatPowerNumber(DATA.stats);
     if (!(currentCp > 0)) return null;
     var name = String(DATA.character.name || "");
     var today = String(DATA.character.updatedDate || "");
+
+    /* v34 — 장비 · 하이퍼스탯 · 어빌리티 3종 통합 보스용 최고 기준 */
+    var v34Basis = computeCpBasisV34(currentCp, today, name);
+    if (v34Basis) return v34Basis;
 
     /* v2.7 — 공식 비율 기반 추정 전투력이 있으면 estimatedCP 가 가장 높은 프리셋을 기준으로 본다.
         · 최고 프리셋의 실측 기록(프리셋 전환까지 확인된 prevCombatPower)이 있으면 실측값을 우선 쓰고 '실측' 배지
@@ -3792,6 +4188,7 @@ function normEquips(arr) {
 
   function cpBasisHtml(basis) {
     if (!basis) return "";
+    if (basis.mode === "v34") return cpV34BasisHtml(basis);
     if (basis.mode === "estimate-basis") return cpEstBasisHtml(basis);
     if (basis.mode !== "boss-basis") return "";
     var caret = '<span class="cp-reason-caret" aria-hidden="true">' + (cpReasonOpen ? "▴" : "▾") + "</span>";
@@ -3816,6 +4213,13 @@ function normEquips(arr) {
     var chip = el("bossBasisChip");
     if (!chip) return;
     var b = computeCpBasis();
+    if (b && b.mode === "v34") {
+      if (b.allBoss) { chip.hidden = true; chip.innerHTML = ""; return; }
+      chip.hidden = false;
+      chip.innerHTML = (b.valueKind === "실측" ? "⚔️ " : "📐 ") + "보스용 최고 기준 · " + esc(b.valueKind) + " · <strong>" + esc(cpFmtComma(b.value)) + "</strong>";
+      chip.title = "사냥용 세팅 대신 장비·하이퍼스탯·어빌리티 3종 보스용 최고 기준(" + b.valueKind + ")으로 보스 배율을 계산했어요.";
+      return;
+    }
     var showEst = b && b.mode === "estimate-basis" && b.activePresetNo !== b.bestPresetNo;
     if (!b || (b.mode !== "boss-basis" && !showEst)) { chip.hidden = true; chip.innerHTML = ""; return; }
     chip.hidden = false;
@@ -5177,7 +5581,8 @@ function normEquips(arr) {
     var cpDelta = cp && cp.delta ? cp.delta : "";
     if (!cpDelta) cpDelta = statCpDeltaFallback();
     if (cpBasisInfo) {
-      if (cpBasisInfo.mode === "estimate-basis") {
+      if (cpBasisInfo.mode === "v34") cpDelta = cpBasisInfo.allBoss ? "보스용 3종 적용 중" : "사냥용 세팅 적용 중 (보스용 기준 유지)";
+      else if (cpBasisInfo.mode === "estimate-basis") {
         if (cpBasisInfo.activePresetNo !== cpBasisInfo.bestPresetNo) {
           cpDelta = cpBasisInfo.activeLabel + " 프리셋 " + cpBasisInfo.activePresetNo + "번 적용 중 (" + cpBasisInfo.bestLabel + " " + cpBasisInfo.bestPresetNo + "번 " + cpBasisInfo.valueKind + " 기준)";
         }
@@ -5193,7 +5598,7 @@ function normEquips(arr) {
       '<div class="stat-card primary">' +
         '<div class="stat-title">전투력</div>' +
         '<div class="stat-num pixel">' + esc(cpValue) + "</div>" +
-        (cpDelta ? '<div class="stat-delta' + (/^▼/.test(cpDelta) ? " is-neg" : (/^변동 없음/.test(cpDelta) ? " is-flat" : (/프리셋 \d+번 (적용|기준)/.test(cpDelta) ? " is-basis" : ""))) + '">' + esc(cpDelta) + "</div>" : "") +
+        (cpDelta ? '<div class="stat-delta' + (/^▼/.test(cpDelta) ? " is-neg" : (/^변동 없음/.test(cpDelta) ? " is-flat" : (/프리셋 \d+번 (적용|기준)|보스용 기준 유지|보스용 3종 적용 중/.test(cpDelta) ? " is-basis" : ""))) + '">' + esc(cpDelta) + "</div>" : "") +
         cpReasonHtml() +
         (cpSub ? '<div class="stat-sub">' + esc(cpSub) + "</div>" : "") +
       "</div>" +
@@ -7982,7 +8387,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v33"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v34"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
