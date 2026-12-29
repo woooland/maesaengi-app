@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.9
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.10
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
@@ -11,6 +11,18 @@
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.10 변경 — HEXA 실제 스킬 아이콘(skillIcons)
+ *   · /maplestory/v1/character/skill?ocid=...&character_skill_grade=6 · 5 를 현재 날짜에서만 각 1회 병렬 조회
+ *     - 과거 날짜 스냅샷(CP_EXTRA_ENDPOINTS · fetchExtraForDate) · 성장 표본에는 넣지 않음
+ *     - 엣지 캐시: 현재 날짜 1,800초(30분, HEXA_SKILLS) · 과거 날짜 7일 · fresh=1 우회
+ *     - 일시 오류(429·5xx·네트워크) 1회 재시도(추가 subrequest 최대 2) · 400/404는 null (비차단)
+ *     - subrequest 최악 45 + 2(grade 6·5) + 2(재시도) = 49 ≤ 50 (무료 한도 준수)
+ *   · hexaMatrix 확장 (실패·매칭 없음이면 기존 응답 그대로 유지 — 프론트 SVG 폴백):
+ *       cores[].icon = 정확히 매칭된 실제 넥슨 skill_icon URL (없으면 null)
+ *       skillIcons = { 스킬명: skill_icon URL } 맵 (6차 스킬 우선, 5차 스킬 보완)
+ *     매칭: linkedSkills 중 이름 형태 → 코어명 정확 일치 → 정규화(공백·'강화'·'VI' 제거) 일치 (6차 → 5차)
+ *   · /health version "2.10" · patch "2.10.0" · features 에 "skillIcons" 추가
  *
  * v2.9 변경 — HEXA 코어 강화 로드맵(hexaMatrix)
  *   · /maplestory/v1/character/hexamatrix 1개 추가 (기존 hexamatrix-stat 은 그대로 유지)
@@ -161,8 +173,8 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.9";
-const WORKER_PATCH = "2.9.0";
+const WORKER_VERSION = "2.10";
+const WORKER_PATCH = "2.10.0";
 const MAX_NAME_LEN = 24;
 
 /* ================================================================== *
@@ -177,6 +189,7 @@ const EDGE_TTL = {
   PAST_MISSING: 21600,    // 6시간 — 과거 날짜 데이터 없음(400/404/빈 응답)
   CURRENT_NEXON: 90,      // 90초 — 현재 날짜 Nexon 응답
   HEXA_CORES: 1800,       // 30분 — HEXA 코어 레벨(현재 날짜, 자주 안 바뀜) · v2.9
+  HEXA_SKILLS: 1800,      // 30분 — HEXA 스킬 아이콘(/character/skill grade 6·5, 현재 날짜) · v2.10
   GUILD: 21600,           // 6시간 — 길드 id/basic
   CHARACTER_RESPONSE: 90, // 90초 — /api/character 응답
   GROWTH_RESPONSE: 300    // 5분 — /api/growth-history 응답
@@ -293,6 +306,17 @@ function nexonCachePolicy(path, params, todayKST) {
     return {
       key: key,
       ttl: past ? EDGE_TTL.PAST_NEXON : EDGE_TTL.HEXA_CORES,
+      negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0,
+      past: past,
+      bypassOnFresh: !past,
+      kind: past ? "past" : "current"
+    };
+  }
+  // v2.10 — HEXA 스킬 아이콘(/character/skill grade 6·5)도 현재 날짜 30분 캐시
+  if (path === "/maplestory/v1/character/skill") {
+    return {
+      key: key,
+      ttl: past ? EDGE_TTL.PAST_NEXON : EDGE_TTL.HEXA_SKILLS,
       negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0,
       past: past,
       bypassOnFresh: !past,
@@ -667,6 +691,77 @@ function mapHexaMatrix(hx) {
     };
   });
   return { cores: cores };
+}
+
+/* ================================================================== *
+ * v2.10 — HEXA 코어 실제 스킬 아이콘 매칭
+ *   · /maplestory/v1/character/skill 응답의 skill_name · skill_icon 만 그대로 사용
+ *     (아이콘 URL 을 추측·생성하지 않고, API 가 준 URL 이 http(s) 인 항목만 채택)
+ *   · 매칭 우선순위
+ *       1) linkedSkills 중 이름 형태(숫자 ID 가 아닌 값)와 일치
+ *       2) 코어명 정확 일치 (6차 스킬 목록 → 5차 스킬 목록)
+ *       3) 정규화 일치 — 공백 제거 · 끝 '강화' 제거 · 끝 'VI' 제거 (6차 → 5차)
+ *     못 찾으면 icon: null → 프론트가 기존 코어 타입별 SVG 육각 아이콘으로 폴백
+ * ================================================================== */
+function mapSkillList(sk) {
+  if (!sk || typeof sk !== "object" || !Array.isArray(sk.character_skill)) return [];
+  const out = [];
+  sk.character_skill.forEach(function (s) {
+    if (!s || typeof s !== "object") return;
+    const name = (typeof s.skill_name === "string") ? s.skill_name.trim() : "";
+    const icon = (typeof s.skill_icon === "string") ? s.skill_icon.trim() : "";
+    if (!name || !/^https?:\/\/[^\s"'<>]+$/i.test(icon)) return;
+    out.push({ name: name, icon: icon });
+  });
+  return out;
+}
+
+function normHexaSkillKey(s) {
+  return String(s === undefined || s === null ? "" : s)
+    .replace(/\s+/g, "")
+    .replace(/강화$/, "")
+    .replace(/VI$/i, "")
+    .toLowerCase();
+}
+
+function findHexaSkillIcon(name, list) {
+  if (!name || !list || !list.length) return null;
+  let i;
+  for (i = 0; i < list.length; i++) { if (list[i].name === name) return list[i].icon; }
+  const key = normHexaSkillKey(name);
+  if (key.length < 2) return null;
+  for (i = 0; i < list.length; i++) { if (normHexaSkillKey(list[i].name) === key) return list[i].icon; }
+  return null;
+}
+
+function resolveHexaCoreIcon(core, list6, list5) {
+  const linked = (core && Array.isArray(core.linkedSkills)) ? core.linkedSkills : [];
+  for (let i = 0; i < linked.length; i++) {
+    const ln = String(linked[i] === undefined || linked[i] === null ? "" : linked[i]).trim();
+    if (!ln || /^[0-9]+$/.test(ln)) continue; // hexa_skill_id(숫자 ID)는 skill 목록에 ID 필드가 없어 이름 매칭에 쓰지 않음
+    const hitLinked = findHexaSkillIcon(ln, list6) || findHexaSkillIcon(ln, list5);
+    if (hitLinked) return hitLinked;
+  }
+  const name = (core && typeof core.name === "string") ? core.name : "";
+  return findHexaSkillIcon(name, list6) || findHexaSkillIcon(name, list5);
+}
+
+function attachHexaSkillIcons(hexaMatrix, sk6, sk5) {
+  if (!hexaMatrix || !Array.isArray(hexaMatrix.cores)) return hexaMatrix;
+  const list6 = mapSkillList(sk6);
+  const list5 = mapSkillList(sk5);
+  if (!list6.length && !list5.length) return hexaMatrix; // 스킬 조회 실패 → 기존 응답 그대로 (icon 없음)
+  const skillIcons = {};
+  list6.forEach(function (s) { if (!Object.prototype.hasOwnProperty.call(skillIcons, s.name)) skillIcons[s.name] = s.icon; });
+  list5.forEach(function (s) { if (!Object.prototype.hasOwnProperty.call(skillIcons, s.name)) skillIcons[s.name] = s.icon; });
+  const cores = hexaMatrix.cores.map(function (c) {
+    const out = Object.assign({}, c);
+    out.icon = resolveHexaCoreIcon(c, list6, list5);
+    return out;
+  });
+  const out = Object.assign({}, hexaMatrix, { cores: cores });
+  if (Object.keys(skillIcons).length) out.skillIcons = skillIcons;
+  return out;
 }
 
 /* ================================================================== *
@@ -2420,6 +2515,25 @@ async function fetchHexaMatrix(ocid, apiKey, opts) {
 }
 
 /**
+ * v2.10 — 스킬 목록 조회(/maplestory/v1/character/skill?character_skill_grade=6|5, 현재 날짜 전용)
+ *   · 엣지 캐시: 현재 30분(HEXA_SKILLS) · fresh=1 이면 우회
+ *   · 일시 오류(429·5xx·네트워크)는 1회 재시도(추가 subrequest 최대 1) · 400/404 데이터 없음은 null
+ *   · 실패해도 응답을 깨지 않음 — 호출부에서 skillIcons 없이(null) 기존 형식 유지
+ */
+async function fetchHexaSkillList(ocid, grade, apiKey, opts) {
+  const params = { ocid: ocid, character_skill_grade: String(grade) };
+  try {
+    return await nexonGet("/maplestory/v1/character/skill", params, apiKey, opts);
+  } catch (e) {
+    if (!isTransientNexonError(e)) return null;
+    try {
+      await nexonSleep(NEXON_RETRY_DELAY_MS);
+      return await nexonGet("/maplestory/v1/character/skill", params, apiKey, opts);
+    } catch (e2) { return null; }
+  }
+}
+
+/**
  * v2.5 — 직전 유효 날짜 스냅샷 조회
  *   1) 어제 KST부터 최대 CP_REASON_LOOKBACK_DAYS(3)일 전까지 basic 1개씩만 순차 탐색해
  *      데이터가 있는 가장 최근 날짜 1개를 확정 (최대 3 subrequest)
@@ -2479,14 +2593,18 @@ async function handleCharacter(url, apiKey, cors, opts) {
     // 2) 기본 정보 · 스탯 · 장착 장비(+프리셋) · 어빌리티(+프리셋) · v2.5 확장 스냅샷 9종
     //    (date 생략 → KST 전일 기준) — basic 1 + 나머지 12 = 13 subrequest
     //    v2.9 — 현재 날짜에서만 HEXA 코어 목록(/character/hexamatrix) 1회 추가 (subrequest 14)
+    //    v2.10 — 현재 날짜에서만 스킬 목록(/character/skill grade 6·5) 2회 추가 (subrequest 16)
     const results = await Promise.all([
       nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey, opts),
       fetchExtraForDate(ocid, apiKey, null, opts),
-      fetchHexaMatrix(ocid, apiKey, opts)
+      fetchHexaMatrix(ocid, apiKey, opts),
+      fetchHexaSkillList(ocid, 6, apiKey, opts),
+      fetchHexaSkillList(ocid, 5, apiKey, opts)
     ]);
     const basic = results[0] || {};
     const curExtra = results[1] || {};
-    const hexaMatrix = results[2] || null;
+    // v2.10 — 코어에 실제 스킬 아이콘(icon) + skillIcons 맵 부착 (스킬 조회 실패 시 기존 hexaMatrix 그대로)
+    const hexaMatrix = attachHexaSkillIcons(results[2] || null, results[3], results[4]);
     const stat = curExtra.stat;
     const equip = curExtra.equip;
     const ability = curExtra.ability;
@@ -2986,7 +3104,7 @@ export default {
         patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons"]
       }, 200, cors);
     }
 

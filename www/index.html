@@ -1803,6 +1803,15 @@ noscript .wrap { padding-top: 40px; }
 .hexa-ico-inner { fill: var(--hc, #8f7bff); }
 .hexa-ico-glyph { fill: #10121f; }
 
+/* v37 — 실제 넥슨 스킬 아이콘(skill_icon) 라운드 프레임 · 로드 실패 시 자동 SVG 폴백 */
+.hexa-skill-img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.hexa-node-ico.has-img { box-sizing: border-box; padding: 1.5px; border-radius: 10px; border: 1.5px solid var(--hc-out, #a78bfa); background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.12), rgba(8,10,18,0.88)); overflow: hidden; }
+.hexa-node.is-done .hexa-node-ico.has-img { border-color: rgba(75,227,161,0.62); background: radial-gradient(circle at 50% 30%, rgba(75,227,161,0.14), rgba(8,10,18,0.88)); }
+.hexa-node.is-next .hexa-node-ico.has-img { border-color: #ffbf5a; box-shadow: 0 0 10px rgba(255,138,61,0.55); background: radial-gradient(circle at 50% 30%, rgba(255,160,80,0.18), rgba(8,10,18,0.9)); }
+.hexa-tip-ico.has-img { box-sizing: border-box; padding: 1px; border-radius: 8px; border: 1.5px solid var(--hc-out, #a78bfa); background: #0b0d16; overflow: hidden; }
+.hexa-core-ico { width: 26px; height: 26px; flex: 0 0 26px; display: inline-flex; box-sizing: border-box; }
+.hexa-core-ico.has-img { padding: 1px; border-radius: 8px; border: 1.5px solid var(--hc-out, #a78bfa); background: #0b0d16; overflow: hidden; }
+
 /* 시각적 노드 로드맵 (S자 트랙) */
 .hexa-road { display: grid; grid-auto-rows: auto; }
 .hexa-row { display: grid; column-gap: 0; align-items: stretch; }
@@ -7343,6 +7352,9 @@ function normEquips(arr) {
    *   · v36: 텍스트 칩 목록 → 코어 타깃(마일스톤)을 1→2→3 순번의 HEXA 육각 노드 + 화살표 트랙으로 (PC 5열 · 모바일 3열 S자 연결)
    *          완료(초록 ✓) / NEXT(주황 발광 + 노드 아래 조각 N) / 대기 · 호버(PC)·탭(모바일) 다크 글래스 툴팁
    *          전체 코어 목록은 기본 접힘(전체 코어 상세 보기 ▾)
+   *   · v37: Worker v2.10 실제 넥슨 스킬 아이콘(hexaMatrix.cores[].icon · skillIcons{스킬명:URL}) —
+   *          노드·툴팁 헤더·전체 코어 목록 행에 표시, 이미지 로드 실패(onerror) 시 기존 코어 타입별 SVG 육각 아이콘 폴백
+   *          (구 Worker v2.8.2/v2.9 = icon 없음 → 그대로 SVG · gs_hexa_matrix 저장값에 icon/skillIcons 있으면 자동 표시)
    * ================================================================== */
   var HEXA_KEY = "gs_hexa_matrix";
   var HEXA_COST = {
@@ -7369,7 +7381,7 @@ function normEquips(arr) {
     { key: "common", label: "공용" }
   ];
   var hexaFilter = "all";
-  var hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "" };
+  var hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "", skillIcons: {} };
   var hexaMoreOpen = false;   // v36 — 전체 코어 상세 보기 기본 접힘
   var hexaNodes = [];         // v36 — 현재 렌더된 로드맵 노드 데이터 (툴팁용)
   var hexaCols = 0;           // v36 — 현재 로드맵 한 줄 노드 수
@@ -7386,7 +7398,8 @@ function normEquips(arr) {
         name: String(c.name === undefined || c.name === null ? "6차 코어" : c.name),
         type: String(c.type === undefined || c.type === null ? "" : c.type),
         level: lv,
-        linkedSkills: Array.isArray(c.linkedSkills) ? c.linkedSkills : []
+        linkedSkills: Array.isArray(c.linkedSkills) ? c.linkedSkills : [],
+        icon: hexaSafeIconUrl(c.icon) || null
       });
     });
     return out;
@@ -7552,7 +7565,8 @@ function normEquips(arr) {
           name: t.name || ((HEXA_CAT_META[t.cat] || {}).name || "코어"),
           type: t.cat || t.type || "skill", from: 0, to: t.to, done: false,
           rem: hexaRange(t.cat || t.type || "skill", 0, t.to),
-          base: hexaRange(t.cat || t.type || "skill", 0, t.to)
+          base: hexaRange(t.cat || t.type || "skill", 0, t.to),
+          icon: hexaLookupSkillIcon(t.name || "")
         });
         return;
       }
@@ -7562,7 +7576,8 @@ function normEquips(arr) {
         var to = Math.max(cur, t.to);
         entries.push({
           name: c.name, type: cat, from: cur, to: t.to, done: cur >= t.to,
-          rem: hexaRange(cat, cur, to), base: hexaRange(cat, 0, t.to)
+          rem: hexaRange(cat, cur, to), base: hexaRange(cat, 0, t.to),
+          icon: hexaIconFor(c.name, c.icon)
         });
       });
     });
@@ -7609,7 +7624,7 @@ function normEquips(arr) {
       var o = JSON.parse(raw);
       var cores = o ? normHexaCores(o.cores) : null;
       if (o && o.name === cname && cores && cores.length) {
-        hexaRoad = { name: cname, date: String(o.date || ""), cores: cores, status: "ok", from: "stored" };
+        hexaRoad = { name: cname, date: String(o.date || ""), cores: cores, status: "ok", from: "stored", skillIcons: normSkillIcons(o.skillIcons) };
       }
     } catch (e) { /* 깨진 저장값은 무시 */ }
   }
@@ -7617,7 +7632,9 @@ function normEquips(arr) {
   function saveHexaStored() {
     try {
       if (hexaRoad && hexaRoad.status === "ok" && hexaRoad.cores && hexaRoad.cores.length) {
-        localStorage.setItem(HEXA_KEY, JSON.stringify({ name: hexaRoad.name, date: hexaRoad.date, cores: hexaRoad.cores }));
+        var saved = { name: hexaRoad.name, date: hexaRoad.date, cores: hexaRoad.cores };
+        if (hexaRoad.skillIcons && Object.keys(hexaRoad.skillIcons).length) saved.skillIcons = hexaRoad.skillIcons;
+        localStorage.setItem(HEXA_KEY, JSON.stringify(saved));
       }
     } catch (e) { /* 저장 공간 없으면 메모리만 사용 */ }
   }
@@ -7627,7 +7644,7 @@ function normEquips(arr) {
   }
 
   function resetHexa() {
-    hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "" };
+    hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "", skillIcons: {} };
     clearHexaStored();
   }
 
@@ -7638,15 +7655,15 @@ function normEquips(arr) {
       var hm = src.hexaMatrix;
       var cores = hm && Array.isArray(hm.cores) ? normHexaCores(hm.cores) : null;
       if (cores) {
-        hexaRoad = { name: charName, date: updatedDate || "", cores: cores, status: cores.length ? "ok" : "empty", from: "live" };
+        hexaRoad = { name: charName, date: updatedDate || "", cores: cores, status: cores.length ? "ok" : "empty", from: "live", skillIcons: normSkillIcons(hm && hm.skillIcons) };
         if (cores.length) saveHexaStored(); else clearHexaStored();
       } else {
-        hexaRoad = { name: charName, date: updatedDate || "", cores: null, status: "error", from: "live" };
+        hexaRoad = { name: charName, date: updatedDate || "", cores: null, status: "error", from: "live", skillIcons: {} };
         clearHexaStored();
       }
     } else {
       if (charName !== prevCharName) clearHexaStored();
-      hexaRoad = { name: charName, date: updatedDate || "", cores: null, status: "legacy", from: "live" };
+      hexaRoad = { name: charName, date: updatedDate || "", cores: null, status: "legacy", from: "live", skillIcons: {} };
     }
   }
 
@@ -7681,6 +7698,74 @@ function normEquips(arr) {
       '<polygon class="hexa-ico-inner" points="24,9.2 36.5,16.4 36.5,31.6 24,38.8 11.5,31.6 11.5,16.4"/>' +
       '<path class="hexa-ico-glyph"' + (g.even ? ' fill-rule="evenodd"' : '') + ' d="' + g.d + '"/>' +
     '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  v37 — 실제 넥슨 스킬 아이콘 (Worker v2.10 hexaMatrix.cores[].icon · skillIcons)
+   *   · icon URL 은 Worker 가 /character/skill 응답의 skill_icon 을 그대로 넘긴 http(s) 값만 사용
+   *   · 이미지 로드 실패 시 onerror=hexaImgErr() → 기존 코어 타입별 SVG 육각 아이콘으로 자동 폴백
+   * ------------------------------------------------------------------ */
+  function hexaSafeIconUrl(u) {
+    var s = String(u === undefined || u === null ? "" : u).trim();
+    return /^https?:\/\/[^\s"'<>]+$/i.test(s) ? s : "";
+  }
+  function hexaNormSkillName(s) {
+    return String(s === undefined || s === null ? "" : s).replace(/\s+/g, "").replace(/강화$/, "").replace(/VI$/i, "").toLowerCase();
+  }
+  function hexaLookupSkillIcon(name) {
+    var map = hexaRoad && hexaRoad.skillIcons;
+    if (!map || typeof map !== "object") return "";
+    var n = String(name === undefined || name === null ? "" : name).trim();
+    if (!n) return "";
+    if (Object.prototype.hasOwnProperty.call(map, n)) return hexaSafeIconUrl(map[n]);
+    var key = hexaNormSkillName(n);
+    if (key.length < 2) return "";
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      if (hexaNormSkillName(keys[i]) === key) return hexaSafeIconUrl(map[keys[i]]);
+    }
+    return "";
+  }
+  function hexaIconFor(name, icon) {
+    return hexaSafeIconUrl(icon) || hexaLookupSkillIcon(name);
+  }
+  function normSkillIcons(map) {
+    var out = {};
+    if (!map || typeof map !== "object" || Array.isArray(map)) return out;
+    var keys = Object.keys(map).slice(0, 200);
+    for (var i = 0; i < keys.length; i++) {
+      var k = String(keys[i] || "").trim();
+      var u = hexaSafeIconUrl(map[keys[i]]);
+      if (k && k.length <= 60 && u) out[k] = u;
+    }
+    return out;
+  }
+  function hexaSkillImgHtml(url) {
+    return '<img class="hexa-skill-img" src="' + esc(url) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="hexaImgErr(this)">';
+  }
+  function hexaImgErr(img) {
+    if (!img || !img.parentNode) return;
+    var box = img.parentNode;
+    var cat = box.getAttribute("data-hexa-cat") || "skill";
+    box.classList.remove("has-img");
+    box.removeAttribute("data-hexa-cat");
+    box.innerHTML = hexaIconSvg(cat);
+  }
+  if (typeof window !== "undefined") window.hexaImgErr = hexaImgErr; // 인라인 onerror="hexaImgErr(this)" 용 전역 노출 (IIFE 밖)
+  function hexaNodeIconHtml(cat, icon) {
+    var url = hexaSafeIconUrl(icon);
+    if (!url) return '<span class="hexa-node-ico" aria-hidden="true">' + hexaIconSvg(cat) + '</span>';
+    return '<span class="hexa-node-ico has-img hexa-cat-' + cat + '" aria-hidden="true" data-hexa-cat="' + cat + '">' + hexaSkillImgHtml(url) + '</span>';
+  }
+  function hexaTipIconHtml(cat, icon) {
+    var url = hexaSafeIconUrl(icon);
+    if (!url) return '<span class="hexa-tip-ico hexa-cat-' + cat + '" aria-hidden="true">' + hexaIconSvg(cat) + '</span>';
+    return '<span class="hexa-tip-ico hexa-cat-' + cat + ' has-img" aria-hidden="true" data-hexa-cat="' + cat + '">' + hexaSkillImgHtml(url) + '</span>';
+  }
+  function hexaCoreRowIconHtml(cat, icon) {
+    var url = hexaSafeIconUrl(icon);
+    if (!url) return '<span class="hexa-core-ico hexa-cat-' + cat + '" aria-hidden="true">' + hexaIconSvg(cat) + '</span>';
+    return '<span class="hexa-core-ico hexa-cat-' + cat + ' has-img" aria-hidden="true" data-hexa-cat="' + cat + '">' + hexaSkillImgHtml(url) + '</span>';
   }
 
   var HEXA_ARROW_SVG = '<svg viewBox="0 0 24 14" aria-hidden="true" focusable="false"><path d="M2.5 7 H20.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15 2.5 L21 7 L15 11.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -7732,7 +7817,7 @@ function normEquips(arr) {
         '<span class="hexa-node-no" aria-hidden="true">' + nd.no + '</span>' +
         (done ? '<span class="hexa-node-check" aria-hidden="true">✓</span>' : '') +
         (next ? '<span class="hexa-node-next" aria-hidden="true">NEXT</span>' : '') +
-        '<span class="hexa-node-ico" aria-hidden="true">' + hexaIconSvg(cat) + '</span>' +
+        hexaNodeIconHtml(cat, e.icon) +
         '<span class="hexa-node-name">' + esc(short) + '</span>' +
         '<span class="hexa-node-lv">' + esc(lvTxt) + '</span>' +
       '</button>' +
@@ -7793,7 +7878,7 @@ function normEquips(arr) {
         '<div class="hexa-tip-row"><span class="hexa-tip-label">필요 조각</span><span class="hexa-tip-val">' + grpNum(e.rem[1]) + '</span></div>';
     }
     return '<div class="hexa-tip-head">' +
-        '<span class="hexa-tip-ico hexa-cat-' + e.type + '">' + hexaIconSvg(e.type) + '</span>' +
+        hexaTipIconHtml(e.type, e.icon) +
         '<span class="hexa-tip-name">' + esc(e.name) + '</span>' + badge +
       '</div>' + rows +
       '<div class="hexa-tip-step"><span class="hexa-tip-step-no">' + (nd.stepIdx + 1) + '단계</span><b>' + esc(nd.stepTitle) + '</b>' +
@@ -7995,7 +8080,7 @@ function normEquips(arr) {
         var rem = hexaRange(cat, c.level, nxt);
         var pct = Math.round((c.level / 30) * 100);
         h += '<div class="hexa-core' + (maxed ? ' is-max' : '') + '">' +
-          '<div class="hexa-core-top"><strong class="hexa-core-name">' + esc(c.name) + '</strong>' +
+          '<div class="hexa-core-top">' + hexaCoreRowIconHtml(cat, hexaIconFor(c.name, c.icon)) + '<strong class="hexa-core-name">' + esc(c.name) + '</strong>' +
           '<span class="tag ' + meta.tone + '">' + meta.label + '</span>' +
           (maxed ? '<span class="hexa-max-badge">30 완</span>' : '') +
           '<span class="hexa-core-lv">Lv.' + c.level + ' <em>/ 30</em></span></div>' +
@@ -9269,7 +9354,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v36"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v37"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
