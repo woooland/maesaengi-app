@@ -1552,6 +1552,7 @@ button { font-family: inherit; }
 .sf-chip-atk { background: rgba(255,138,61,0.16); color: #ffc79e; border-color: rgba(255,138,61,0.36); }
 .sf-chip-pct { background: rgba(166,172,201,0.12); color: var(--muted); border-color: var(--line-soft); }
 .sf-warn { font-size: 11px; color: #ffcf9a; margin-top: 6px; line-height: 1.45; }
+.sf-notice { font-size: 12px; font-weight: 700; color: #ffe9a8; background: rgba(245,197,66,0.12); border: 1px solid rgba(245,197,66,0.42); border-radius: 10px; padding: 9px 11px; line-height: 1.45; }
 .sf-nobasis { font-size: 11.5px; color: #cfd5ef; line-height: 1.5; }
 .sf-nobasis span { color: var(--muted-2); font-size: 11px; }
 .sf-rank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -2917,9 +2918,9 @@ textarea {
     { name: "카오스 핑크빈", img: "bosses/pinkbean.png", cp: 2000000 },
     { name: "카오스 자쿰", img: "bosses/zakum.png", cp: 3000000 },
     { name: "하드 매그너스", img: "bosses/magnus.png", cp: 3000000 },
-    { name: "카오스 시그너스", img: "bosses/hilde.png", cp: 3000000 },
-    { name: "카오스 벨룸", img: "bosses/gloom.png", cp: 5000000 },
-    { name: "카오스 파풀라투스", img: "bosses/kalos.png", cp: 6000000 },
+    { name: "카오스 시그너스", img: "bosses/cygnus.png", cp: 3000000 },
+    { name: "카오스 벨룸", img: "bosses/vellum.png", cp: 5000000 },
+    { name: "카오스 파풀라투스", img: "bosses/papulatus.png", cp: 6000000 },
     { name: "노멀 가디언 엔젤 슬라임", img: "bosses/slime.png", cp: 8000000 },
     { name: "이지 루시드", img: "bosses/lucid.png", cp: 8000000 },
     { name: "이지 윌", img: "bosses/will.png", cp: 9000000 },
@@ -7783,7 +7784,7 @@ function normEquips(arr) {
     [/데스티니/, 200]
   ];
   var SF_NO_SLOT_RE = /훈장|뱃지|엠블렘|포켓|안드로이드|보조무기|기계\s*심장|특수\s*스킬\s*반지|예비\s*특수\s*반지/;
-  var SF_EVENT_RING_RE = /리스트레인트|컨티뉴어스|웨폰퍼프|링\s*오브\s*썸|리스크테이커|얼티메이텀|크라이시스|리플렉티브|리미트\s*링|오버패스|듀러빌리티|버든\s*리프트|헬스컷|테네브리스\s*원정대|이터널\s*플레임|결속의\s*반지|글로리온|어웨이크|어드벤저|딥다크|마스터\s*쥬얼링|어비스\s*헌터스|카오스\s*링|실버블라썸|고귀한\s*이피아/;
+  var SF_EVENT_RING_RE = /리스트레인트|컨티뉴어스|웨폰퍼프|링\s*오브\s*썸|리스크테이커|얼티메이텀|크라이시스|리플렉티브|리미트\s*링|오버패스|듀러빌리티|버든\s*리프트|헬스컷|테네브리스\s*원정대|이터널\s*플레임|결속의\s*반지|글로리온|어웨이크|어드벤저|딥다크|마스터\s*쥬얼링|어비스\s*헌터스|카오스\s*링|고귀한\s*이피아|코스모스\s*링|벤젼스\s*링|어센던트\s*펄스\s*링/;
   var SF_BASIS_KEY = "gs_sf_basis";
 
   function sfItemLevel(e) {
@@ -7825,16 +7826,44 @@ function normEquips(arr) {
     if (!a) return 0;
     return Math.round(Number(a) / 50) + 1;
   }
-  function sfStarforceable(e) {
+  /* v39.3 — 실제 인게임에서 스타포스 강화가 가능한 장비인지 판정 (TOP 5 · 시뮬레이터 대상 공용)
+   *   제외: 도전자의 * · 챌린저스 * 기간제/이벤트 고정 장비(별이 붙어 있어도 강화 불가)
+   *         · 이벤트/특수 링(이터널 플레임 · 테네브리스 원정대 · 어웨이크 · 딥다크 · 결속 · 코스모스 · 벤젼스 · 글로리온 · 카오스 · 어센던트 펄스 …)
+   *         · 특수·유틸(정령의 펜던트 · 그리드 펜던트 · 시드링/리스트레인트 · 컨티뉴어스 · 웨폰퍼프 …)
+   *         · 슈페리얼/스타포스 불가 플래그 · 해방 무기(22성 고정)
+   *         · 스타포스 슬롯이 아닌 부위(뱃지 · 엠블렘 · 포켓 · 훈장 · 칭호 · 보조무기 · 기계 심장 · 안드로이드)
+   *   유지: 17★ 일반 보스 장신구/칠흑/여명/에테르넬/아케인/앱솔/루타비스 (여명 가엔링 · 데이브레이크 펜던트 · 트와일라이트 마크 …) */
+  var SF_ENHANCE_BLOCKED_NAME_RE = /도전자의|챌린저스|이터널\s*플레임|테네브리스\s*원정대|어웨이크\s*링|딥다크\s*크리티컬|어드벤처\s*다크\s*크리티컬|결속의\s*반지|코스모스\s*링|벤젼스\s*링|글로리온\s*링|카오스\s*링|어센던트\s*펄스\s*링|마스터\s*쥬얼링|어비스\s*헌터스|고귀한\s*이피아/;
+  var SF_ENHANCE_RING_RE = /리스트레인트|컨티뉴어스|웨폰퍼프|링\s*오브\s*썸|리스크테이커|얼티메이텀|크라이시스|리플렉티브|리미트\s*링|오버패스|듀러빌리티|버든\s*리프트|헬스컷|크리티컬\s*데미지\s*링|크리데미지\s*링/;
+  var SF_ENHANCE_SLOT_RE = /무기|모자|상의|하의|한벌옷|신발|장갑|망토|어깨|벨트|반지|펜던트|얼굴|눈|귀고리|귀걸이/;
+  function sfIsEnhancable(e) {
     if (!e) return false;
+    var name = String(e.name || "");
+    var slotAll = String(e.slot || "") + " " + String(e.part || "");
+    /* 기간제·이벤트 고정 장비(도전자의 *, 챌린저스 *) — 별이 붙어 있어도 인게임 강화 불가 */
+    if (SF_ENHANCE_BLOCKED_NAME_RE.test(name)) return false;
+    /* 특수·유틸 / 시드링 / 경험치·드롭 유틸 */
+    if (EQUIP_EXP_NAME_RE.test(name) || EQUIP_UTIL_NAME_RE.test(name)) return false;
+    if (isSeedRingEquip(e) || SF_ENHANCE_RING_RE.test(name)) return false;
+    var meta = equipMetaInfo(e);
+    if (meta && meta.special) return false;
+    /* 슈페리얼 / 스타포스 불가 플래그(있을 때만) */
+    if (e.superior === true || e.isSuperior === true || e.superiorItem === true || /슈페리얼/.test(name)) return false;
+    if (e.starforce_scroll_flag === 0 || e.starforce_scroll_flag === "0" || e.starforceScrollFlag === 0 || e.starforceScrollFlag === "0") return false;
+    /* 해방 무기(스타포스 22성 고정) */
+    if (EQUIP_LIBERATION_WEAPON_RE.test(name) && equipKindOf(e) === "weapon") return false;
+    /* 스타포스 슬롯이 아닌 부위 */
+    if (SF_NO_SLOT_RE.test(slotAll)) return false;
+    var kind = equipKindOf(e);
+    if (kind === "emblem" || kind === "heart" || kind === "subweapon" || kind === "other") return false;
+    if (!SF_ENHANCE_SLOT_RE.test(slotAll)) return false;
     var star = Number(e.star) || 0;
     if (star > 0) return true;
-    var slot = String(e.slot || "");
-    if (SF_NO_SLOT_RE.test(slot)) return false;
-    if (/정령의\s*펜던트|그리드\s*펜던트/.test(String(e.name || ""))) return false;
-    if (/반지/.test(slot) && SF_EVENT_RING_RE.test(String(e.name || ""))) return false;
-    return /무기|모자|상의|하의|한벌옷|신발|장갑|망토|어깨|벨트|반지|펜던트|얼굴|눈|귀고리|귀걸이/.test(slot);
+    /* 0성 장비: 반지·장신구 이벤트 링은 제외, 나머지 스타포스 가능 부위만 */
+    if (/반지/.test(slotAll) && SF_EVENT_RING_RE.test(name)) return false;
+    return true;
   }
+  function sfStarforceable(e) { return sfIsEnhancable(e); }
   /* from★ → to★ 증가량 { stat, atk, ok, lv, bracket } */
   function sfGain(e, from, to) {
     var lv = sfItemLevel(e), br = sfBracket(lv);
@@ -8028,7 +8057,7 @@ function normEquips(arr) {
     var pct = sfPotPct(jk.main, jk.atk);
     var out = [];
     eq.forEach(function (e, i) {
-      if (!sfStarforceable(e)) return;
+      if (!sfIsEnhancable(e)) return;
       var meta = equipMetaInfo(e);
       if (meta && meta.special) return;
       var star = Number(e.star) || 0;
@@ -8079,16 +8108,71 @@ function normEquips(arr) {
     return (v > 0 ? "+" : "-") + fmtMan(Math.abs(Math.round(v)));
   }
 
+  /* v39.3 — 추천 TOP 5 정렬 칩 · 행 목록 (정상 선택 카드와 '강화 불가 안내' 카드가 같이 씀) */
+  function sfSortHtml() {
+    return '<div class="chart-pills sf-sort" role="group" aria-label="추천 정렬 기준">' +
+      '<button class="pill' + (state.sfSort !== "value" ? " active" : "") + '" type="button" data-sf-sort="cp">전투력↑ 순</button>' +
+      '<button class="pill' + (state.sfSort === "value" ? " active" : "") + '" type="button" data-sf-sort="value">가성비 순</button>' +
+      '</div>';
+  }
+  function sfRankRowsHtml(rank, selIdx) {
+    var rowsHtml = rank.list.map(function (it, n) {
+      var rowCls = "sf-rank-row" + (it.idx === selIdx ? " is-selected" : "") + (n === 0 ? " is-first" : "");
+      var gainTxt, subTxt;
+      if (it.calc) {
+        gainTxt = "+" + fmtMan(Math.max(0, it.calc.dCp));
+        subTxt = sfFmtWon(it.cost) + " / 1성";
+      } else {
+        gainTxt = it.gain.stat > 0 ? ("주스탯 +" + it.gain.stat) : ("공마 +" + it.gain.atk);
+        subTxt = sfFmtWon(it.cost);
+      }
+      return '<button type="button" class="' + rowCls + '" data-sf-pick="' + it.idx + '" aria-pressed="' + (it.idx === selIdx ? "true" : "false") + '">' +
+        '<span class="sf-rank-no">' + (n + 1) + '</span>' +
+        (it.e.icon ? '<span class="sf-rank-icon"><img src="' + esc(it.e.icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>' : '<span class="sf-rank-icon sf-rank-icon-empty">📦</span>') +
+        '<span class="sf-rank-main"><span class="sf-rank-name">' + esc(it.e.name) + '</span>' +
+        '<span class="sf-rank-sub">' + it.star + '★ → ' + it.next + '★' + (lvNote(it) ? " · " + lvNote(it) : "") + '</span></span>' +
+        '<span class="sf-rank-right"><span class="sf-rank-gain">' + esc(gainTxt) + '</span>' +
+        '<span class="sf-rank-cost">' + esc(subTxt) + '</span></span>' +
+        '</button>';
+    }).join("");
+    return rowsHtml || '<div class="slot-hint">추천할 수 있는 강화 대상이 없어요.</div>';
+  }
+  /* v39.3 — 강화 불가 장비를 직접 클릭했을 때: 가짜 강화 결과 없이 정직 안내 + 추천 목록 */
+  function sfBlockedCardHtml(be, rank) {
+    var bKey = (POT_ORDER[be.adi] || 0) > (POT_ORDER[be.pot] || 0) ? be.adi : be.pot;
+    var bIcon = be.icon
+      ? '<span class="sf-icon-box pot-' + bKey + '"><img class="sf-icon" src="' + esc(be.icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>'
+      : '<span class="sf-icon-box sf-icon-empty pot-' + bKey + '" aria-hidden="true">📦</span>';
+    return '<div class="sf-card" id="sfSimCard">' +
+      '<div class="sf-head">' +
+        '<span class="sf-title pixel">⚡ 아이템 강화 시뮬레이터</span>' +
+        '<span class="sf-est-badge sf-est-head">추정</span>' +
+      '</div>' +
+      '<div class="sf-target">' + bIcon +
+        '<div class="sf-target-main">' +
+          '<div class="sf-name">' + esc(be.name) + '</div>' +
+          '<div class="sf-meta">' + esc(be.slot || "장비") + ' · 이벤트·강화 불가 장비</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sf-notice" role="status">이벤트·강화 불가 장비예요 — 아래 추천 장비를 눌러 시뮬레이션하세요</div>' +
+      '<div class="sf-rank-head"><span class="sf-rank-title">🔥 추천 강화 우선순위 TOP 5</span>' + sfSortHtml() + '</div>' +
+      '<div class="sf-rank-list">' + sfRankRowsHtml(rank, -1) + '</div>' +
+      '<div class="sf-foot">※ 스타포스 강화가 불가능한 장비(이벤트·기간제·특수·유틸·강화 불가 부위)는 추천에서 뺐어요</div>' +
+      '</div>';
+  }
+
   function sfSimHtml() {
     if (!DATA || !DATA.equips || !DATA.equips.length) return "";
     var eq = DATA.equips;
     var rank = sfRankList();
+    /* v39.3 — 강화 불가 장비를 직접 클릭한 경우: 가짜 강화 결과 없이 안내만 */
+    if (state.sfSel >= 0 && eq[state.sfSel] && !sfIsEnhancable(eq[state.sfSel])) {
+      return sfBlockedCardHtml(eq[state.sfSel], rank);
+    }
     var idx = sfSelectedIdx();
     if (idx < 0) {
-      /* 선택 전: 대표 희귀 장비(스타포스 가능하면) → 없으면 추천 1위를 기본 타겟으로 */
-      var sig0 = pickRarestEquip(eq);
-      if (sig0 >= 0 && sfStarforceable(eq[sig0])) sfPick(sig0);
-      else if (rank.all.length) sfPick(rank.all[0].idx);
+      /* v39.3 — 기본 자동 선택: 실제 강화 가능한 TOP 1 장비 */
+      if (rank.all.length) sfPick(rank.all[0].idx);
       idx = state.sfSel;
       if (idx < 0) return '<div class="sf-card" id="sfSimCard"><div class="sf-head"><span class="sf-title pixel">⚡ 아이템 강화 시뮬레이터</span></div><div class="slot-hint">스타포스로 강화할 수 있는 장비가 아직 없어요.</div></div>';
     }
@@ -8147,30 +8231,8 @@ function normEquips(arr) {
 
     /* 추천 TOP 5 */
     var hasBasis = !!rank.basis;
-    var sortHtml = '<div class="chart-pills sf-sort" role="group" aria-label="추천 정렬 기준">' +
-      '<button class="pill' + (state.sfSort !== "value" ? " active" : "") + '" type="button" data-sf-sort="cp">전투력↑ 순</button>' +
-      '<button class="pill' + (state.sfSort === "value" ? " active" : "") + '" type="button" data-sf-sort="value">가성비 순</button>' +
-      '</div>';
-    var rowsHtml = rank.list.map(function (it, n) {
-      var rowCls = "sf-rank-row" + (it.idx === idx ? " is-selected" : "") + (n === 0 ? " is-first" : "");
-      var gainTxt, subTxt;
-      if (it.calc) {
-        gainTxt = "+" + fmtMan(Math.max(0, it.calc.dCp));
-        subTxt = sfFmtWon(it.cost) + " / 1성";
-      } else {
-        gainTxt = it.gain.stat > 0 ? ("주스탯 +" + it.gain.stat) : ("공마 +" + it.gain.atk);
-        subTxt = sfFmtWon(it.cost);
-      }
-      return '<button type="button" class="' + rowCls + '" data-sf-pick="' + it.idx + '" aria-pressed="' + (it.idx === idx ? "true" : "false") + '">' +
-        '<span class="sf-rank-no">' + (n + 1) + '</span>' +
-        (it.e.icon ? '<span class="sf-rank-icon"><img src="' + esc(it.e.icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>' : '<span class="sf-rank-icon sf-rank-icon-empty">📦</span>') +
-        '<span class="sf-rank-main"><span class="sf-rank-name">' + esc(it.e.name) + '</span>' +
-        '<span class="sf-rank-sub">' + it.star + '★ → ' + it.next + '★' + (lvNote(it) ? " · " + lvNote(it) : "") + '</span></span>' +
-        '<span class="sf-rank-right"><span class="sf-rank-gain">' + esc(gainTxt) + '</span>' +
-        '<span class="sf-rank-cost">' + esc(subTxt) + '</span></span>' +
-        '</button>';
-    }).join("");
-    if (!rowsHtml) rowsHtml = '<div class="slot-hint">추천할 수 있는 강화 대상이 없어요.</div>';
+    var sortHtml = sfSortHtml();
+    var rowsHtml = sfRankRowsHtml(rank, idx);
 
     var footBits = ["KMS 공식 스타포스 증가표"];
     if (hasBasis) {
@@ -8515,7 +8577,12 @@ function normEquips(arr) {
   function openEquipDetail(idx) {
     if (!DATA || !DATA.equips || !DATA.equips[idx]) return;
     state.equipSel = idx;
-    if (typeof sfStarforceable === "function" && sfStarforceable(DATA.equips[idx])) sfPick(idx);
+    if (typeof sfIsEnhancable === "function" && sfIsEnhancable(DATA.equips[idx])) {
+      sfPick(idx);
+    } else if (typeof sfIsEnhancable === "function") {
+      /* v39.3 — 강화 불가 장비를 직접 눌렀을 때: 시뮬레이터는 가짜 계산 없이 안내(추천 장비 선택 유도) */
+      state.sfSel = idx;
+    }
     if (state.view !== "equips" || state.eqTab !== "current") {
       state.eqTab = "current";
       setView("equips");
@@ -11235,7 +11302,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v39-2"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v39-3"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
