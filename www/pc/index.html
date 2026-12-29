@@ -2041,6 +2041,13 @@ textarea {
 .hexa-legend .lg-done { background: rgba(75,227,161,0.35); border-color: rgba(75,227,161,0.6); }
 .hexa-legend .lg-next { background: #ff8a3d; border-color: #ffbf5a; box-shadow: 0 0 6px rgba(255,138,61,0.6); }
 .hexa-legend .lg-wait { background: rgba(255,255,255,0.05); }
+/* v37.2 — 완료 노드 기본 숨김 토글 · 전부 완료 안내 */
+.hexa-sec-right { display: inline-flex; align-items: center; gap: 6px 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.hexa-done-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(150,160,220,0.34); background: rgba(255,255,255,0.06); color: #cfd5f5; font-family: inherit; font-size: 11px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .12s, background .12s, color .12s; }
+.hexa-done-toggle:hover { border-color: rgba(180,190,255,0.62); background: rgba(255,255,255,0.11); color: #fff; }
+.hexa-done-toggle:active { transform: translateY(1px); }
+.hexa-done-toggle:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.hexa-all-done { text-align: center; padding: 22px 12px; border-radius: 14px; border: 1px dashed rgba(75,227,161,0.42); background: rgba(75,227,161,0.08); font-size: 13.5px; font-weight: 800; color: #9ff0c9; word-break: keep-all; }
 .hexa-note { margin-top: 10px; font-size: 10.5px; color: var(--muted-2); text-align: right; }
 
 /* 전체 코어 상세 (기본 접힘) */
@@ -2106,6 +2113,9 @@ textarea {
 .hexa-sec-head { gap: 10px; margin-bottom: 10px; }
 .hexa-sec-title { font-size: 17px; }
 .hexa-sec-note { font-size: 12px; }
+.hexa-sec-right { gap: 8px 10px; }
+.hexa-done-toggle { min-height: 30px; padding: 4px 12px; font-size: 11.5px; }
+.hexa-all-done { padding: 28px 16px; font-size: 15px; }
 .hexa-legend { font-size: 11px; margin-bottom: 12px; gap: 6px 16px; }
 .hexa-node { padding: 13px 8px 9px; border-radius: 15px; gap: 3px; }
 .hexa-node-ico { width: 40px; height: 40px; flex: 0 0 40px; }
@@ -7863,6 +7873,8 @@ function normEquips(arr) {
    *          노드·툴팁 헤더·전체 코어 목록 행에 표시, 이미지 로드 실패(onerror) 시 기존 코어 타입별 SVG 육각 아이콘 폴백
    *          (구 Worker v2.8.2/v2.9 = icon 없음 → 그대로 SVG · gs_hexa_matrix 저장값에 icon/skillIcons 있으면 자동 표시)
    *   · v37.1: 공용 코어명 오타 수정 → '솔 헤카테'(넥슨 실제 코어명, 아이콘·Lv 매칭) · 슬래시(/) 코어 노드 라벨은 앞의 핵심 이름만
+   *   · v37.2: 완료(done) 마일스톤 노드는 기본 숨김 + 남은 미완료 노드 1번부터 재번호 · 헤더 토글('완료 N개 보기' ↔ '완료 숨기기')
+   *          · 모든 노드 완료 시 '모든 추천 단계를 완료했어요! 🎉'
    * ================================================================== */
   var HEXA_KEY = "gs_hexa_matrix";
   var HEXA_COST = {
@@ -7891,6 +7903,7 @@ function normEquips(arr) {
   var hexaFilter = "all";
   var hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "", skillIcons: {} };
   var hexaMoreOpen = false;   // v36 — 전체 코어 상세 보기 기본 접힘
+  var hexaShowDone = false;   // v37.2 — 완료된 로드맵 노드 기본 숨김 (헤더 토글로 다시 보기)
   var hexaNodes = [];         // v36 — 현재 렌더된 로드맵 노드 데이터 (툴팁용)
   var hexaCols = 0;           // v36 — 현재 로드맵 한 줄 노드 수
   var hexaResizeTimer = null;
@@ -8527,7 +8540,17 @@ function normEquips(arr) {
     var isBossJob = hexaJobKey(job) === "bowmaster";
     var steps = hexaRoadmapFor(job);
     var evals = steps.map(function (st) { return hexaEvalStep(cores, st); });
-    var nodes = hexaBuildNodes(steps, evals);
+    var allNodes = hexaBuildNodes(steps, evals);
+    var doneCount = 0;
+    allNodes.forEach(function (nd) { if (nd.entry.done) doneCount++; });
+    var allDone = allNodes.length > 0 && doneCount === allNodes.length;
+    var showDone = hexaShowDone && !allDone;
+    var nodes = allNodes;
+    if (!showDone) {
+      /* v37.2 — 완료된 마일스톤 노드는 숨기고 남은 미완료 노드만 1번부터 새로 번호 매김 */
+      nodes = allNodes.filter(function (nd) { return !nd.entry.done; });
+      nodes.forEach(function (nd, i) { nd.no = i + 1; });
+    }
     hexaNodes = nodes;
     cols = cols || 5;
 
@@ -8544,15 +8567,24 @@ function normEquips(arr) {
       '<div class="hexa-tile-sub">전체 ' + sum.count + '개 코어' + (hexaRoad.from === "stored" && hexaRoad.date ? ' · 저장 ' + esc(hexaRoad.date) : '') + '</div></div>' +
       '</div>';
 
+    var doneToggle = allDone ? '' :
+      '<button type="button" class="hexa-done-toggle" data-hexa-toggle-done aria-label="' +
+        (showDone ? '완료된 노드 숨기기' : '완료된 노드 ' + doneCount + '개 보기') + '">' +
+        (showDone ? '완료 숨기기' : '완료 ' + doneCount + '개 보기') + '</button>';
     h += '<section class="card hexa-card hexa-road-card"><div class="hexa-sec-head">' +
       '<h3 class="hexa-sec-title">강화 우선순위 로드맵</h3>' +
-      '<span class="hexa-sec-note">' + (isBossJob ? '보우마스터 추천 순서' : '범용 추천 순서') + '</span></div>' +
-      '<div class="hexa-legend" aria-hidden="true">' +
-        '<span><i class="lg-done"></i>완료</span>' +
-        '<span><i class="lg-next"></i>NEXT 다음 목표</span>' +
-        '<span><i class="lg-wait"></i>대기</span>' +
-      '</div>' +
-      hexaRoadHtml(nodes, cols) +
+      '<div class="hexa-sec-right">' +
+        '<span class="hexa-sec-note">' + (isBossJob ? '보우마스터 추천 순서' : '범용 추천 순서') + '</span>' +
+        doneToggle +
+      '</div></div>' +
+      (allDone
+        ? '<div class="hexa-all-done" role="status">모든 추천 단계를 완료했어요! 🎉</div>'
+        : '<div class="hexa-legend" aria-hidden="true">' +
+            '<span><i class="lg-done"></i>완료</span>' +
+            '<span><i class="lg-next"></i>NEXT 다음 목표</span>' +
+            '<span><i class="lg-wait"></i>대기</span>' +
+          '</div>' +
+          hexaRoadHtml(nodes, cols)) +
       '<div class="hexa-note">범용/직업 추천 순서 기준 (딜 비중 API 미제공)</div></section>';
 
     var sorted = cores.slice().sort(function (a, b) {
@@ -8622,6 +8654,12 @@ function normEquips(arr) {
     host.addEventListener("click", function (ev) {
       var t = ev.target instanceof Element ? ev.target : null;
       if (!t) return;
+      var tg = t.closest("[data-hexa-toggle-done]");
+      if (tg) {
+        hexaShowDone = !hexaShowDone;
+        renderHexaView();
+        return;
+      }
       var more = t.closest("[data-hexa-more]");
       if (more) {
         hexaMoreOpen = !hexaMoreOpen;
@@ -10268,7 +10306,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v37-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v37-2"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
