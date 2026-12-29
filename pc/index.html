@@ -74,7 +74,7 @@
   --violet: #a78bfa;
   --danger: #ff6b81;
   --radius: 18px;
-  --sidebar-w: 260px;
+  --sidebar-w: 220px;
   --sans: "Pretendard Variable", "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --pixel: "Galmuri11", "Pretendard Variable", "Pretendard", system-ui, sans-serif;
 }
@@ -339,10 +339,10 @@ button { font-family: inherit; }
   width: var(--sidebar-w);
   background: linear-gradient(180deg, #1b1c2f 0%, #151726 100%);
   border-right: 1px solid var(--line-soft);
-  padding: 18px 14px 16px;
+  padding: 22px 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   overflow-y: auto;
   z-index: 30;
   transition: transform 0.26s ease, visibility 0s linear 0s;
@@ -515,16 +515,16 @@ button { font-family: inherit; }
   appearance: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
   text-align: left;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  padding: 11px 12px;
+  padding: 11px 10px;
   border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
@@ -541,7 +541,7 @@ button { font-family: inherit; }
 .nav-item.active::before {
   content: "";
   position: absolute;
-  left: -14px; top: 8px; bottom: 8px;
+  left: -12px; top: 8px; bottom: 8px;
   width: 4px;
   border-radius: 0 4px 4px 0;
   background: linear-gradient(180deg, var(--gold), var(--maple));
@@ -591,9 +591,10 @@ button { font-family: inherit; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1px 7px;
-  font-size: 10.5px;
+  gap: 1px 4px;
+  font-size: 9.5px;
   color: #3f4568;
+  white-space: nowrap;
 }
 .side-meta-links a,
 .side-meta-links button {
@@ -603,7 +604,7 @@ button { font-family: inherit; }
   padding: 1px 0;
   color: #6f7699;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -1725,7 +1726,7 @@ textarea {
   .stat-card.primary { grid-column: 1 / -1; }
 }
 @media (max-width: 1100px) {
-  :root { --sidebar-w: 224px; }
+  :root { --sidebar-w: 200px; }
   .main-inner { padding: 20px 20px 46px; }
   .top-search { width: 240px; flex-basis: 240px; }
   .boss-preview-grid { grid-template-columns: 1fr; }
@@ -2268,37 +2269,8 @@ textarea {
      Dashboard shell
      ============================================================ -->
 <div class="app" id="appShell" hidden>
+  <!-- v38.1 — 슬림 순수 내비 사이드바: 상단 로고/검색바/미니 캐릭터 카드(중복 3종) 제거, 탭 메뉴부터 시작 -->
   <aside class="sidebar" id="sidebar" aria-label="사이드바">
-    <div class="side-brand">
-      <img class="brand-mascot" src="../bosses/orange_mushroom.png" alt="" width="40" height="40" loading="lazy" decoding="async" />
-      <div>
-        <div class="brand-name pixel">메생이 <span>PC</span></div>
-        <div class="brand-sub">메이플 성장 대시보드</div>
-      </div>
-    </div>
-
-    <form class="side-search" id="sideSearchForm" novalidate>
-      <label class="sr-only" for="sideSearchInput">다른 캐릭터 닉네임 검색</label>
-      <div class="side-search-box">
-        <input id="sideSearchInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="다른 캐릭터 검색… (Enter)" />
-        <button type="submit" id="sideSearchBtn" aria-label="캐릭터 검색">🔍</button>
-      </div>
-      <p class="side-search-status" id="sideSearchStatus" aria-live="polite"></p>
-    </form>
-
-    <div class="side-card" id="sideCard">
-      <div class="side-avatar" id="sideAvatar" aria-hidden="true"></div>
-      <div class="side-char-info">
-        <div class="side-char-name pixel" id="sideName">내 캐릭터</div>
-        <div class="side-char-meta" id="sideMeta">서버 · 직업</div>
-        <div class="side-char-row">
-          <span class="lv-badge pixel" id="sideLv">Lv.-</span>
-          <span class="sample-chip" id="sideSampleChip" hidden>샘플</span>
-        </div>
-      </div>
-      <div class="char-badges" id="sideBadges"></div>
-    </div>
-
     <nav class="side-nav" aria-label="주요 메뉴">
       <button class="nav-item active" data-view="overview" type="button"><span class="nav-ico" aria-hidden="true">📊</span><span>한눈에 보기</span></button>
       <button class="nav-item" data-view="timeline" type="button"><span class="nav-ico" aria-hidden="true">🌱</span><span>성장 타임라인</span></button>
@@ -2317,7 +2289,6 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v1.0.0 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -5923,14 +5894,23 @@ function normEquips(arr) {
   /* ------------------------------------------------------------------ *
    *  Rendering — sidebar + hero + stats
    * ------------------------------------------------------------------ */
+  /* v38.1 — 사이드바 미니 캐릭터 카드 제거(본문 히어로 카드와 중복).
+     요소가 없으면 조용히 건너뛰도록 null-guard. */
   function renderSidebar() {
+    if (!el("sideCard")) return;
     var c = DATA.character;
-    el("sideName").textContent = c.name;
-    el("sideMeta").textContent = c.server + " · " + c.job;
-    el("sideLv").textContent = c.level > 0 ? "Lv." + c.level : "Lv.-";
-    el("sideSampleChip").hidden = source !== "sample";
-    renderPortrait(el("sideAvatar"), c.characterImage);
-    el("sideBadges").innerHTML = createdBadgeHtml() + libPillHtml(c.liberationClear);
+    var nameEl = el("sideName");
+    if (nameEl) nameEl.textContent = c.name;
+    var metaEl = el("sideMeta");
+    if (metaEl) metaEl.textContent = c.server + " · " + c.job;
+    var lvEl = el("sideLv");
+    if (lvEl) lvEl.textContent = c.level > 0 ? "Lv." + c.level : "Lv.-";
+    var chipEl = el("sideSampleChip");
+    if (chipEl) chipEl.hidden = source !== "sample";
+    var avatarEl = el("sideAvatar");
+    if (avatarEl) renderPortrait(avatarEl, c.characterImage);
+    var badgesEl = el("sideBadges");
+    if (badgesEl) badgesEl.innerHTML = createdBadgeHtml() + libPillHtml(c.liberationClear);
   }
 
   function renderHero() {
@@ -9979,18 +9959,16 @@ function normEquips(arr) {
     box.classList.toggle("ok", kind === "ok");
   }
 
-  function setSideSearchStatus(msg, kind) { setSearchStatusBox("sideSearchStatus", msg, kind); }
+  /* v38.1 — 사이드바 검색바 제거, 상단 검색바 상태만 남김 (요소가 없으면 setSearchStatusBox 가 무시) */
   function setTopSearchStatus(msg, kind) { setSearchStatusBox("topSearchStatus", msg, kind); }
 
   function setSearchBusy(busy) {
     searchBusy = busy;
     var startBtn = el("startSubmitBtn");
     var startLabel = el("startSubmitLabel");
-    var sideBtn = el("sideSearchBtn");
     var topBtn = el("topSearchBtn");
     if (startBtn) { startBtn.disabled = busy; startBtn.classList.toggle("is-loading", busy); }
     if (startLabel) startLabel.textContent = busy ? "불러오는 중…" : "불러오기";
-    if (sideBtn) sideBtn.disabled = busy;
     if (topBtn) topBtn.disabled = busy;
     var sampleBtn = el("startSampleBtn");
     if (sampleBtn) sampleBtn.disabled = busy;
@@ -10075,7 +10053,7 @@ function normEquips(arr) {
     });
   }
 
-  /* v38 — 사이드바 검색과 상단 검색바가 같은 흐름을 씀 (빈 검색 14번 카운터도 공유) */
+  /* v38.1 — 상단 검색바 전용 캐릭터 검색 (빈 검색 14번 이스터에그 카운터 포함) */
   function quickCharacterSearch(inputId, setStatus) {
     if (searchBusy) return;
     var input = el(inputId);
@@ -10109,7 +10087,6 @@ function normEquips(arr) {
     });
   }
 
-  function sideCharacterSearch() { quickCharacterSearch("sideSearchInput", setSideSearchStatus); }
   function topCharacterSearch() { quickCharacterSearch("topSearchInput", setTopSearchStatus); }
 
   function refreshCurrent() {
@@ -10374,8 +10351,7 @@ function normEquips(arr) {
     on("startSampleBtn", "click", loadSample);
     on("startBackBtn", "click", showAppShell);
 
-    // Sidebar quick search + v38 상단 검색바 + 사이드바 접기/펼치기
-    on("sideSearchForm", "submit", function (ev) { ev.preventDefault(); sideCharacterSearch(); });
+    // v38.1 — 상단 검색바(사이드바 검색바 제거) + 사이드바 접기/펼치기
     on("topSearchForm", "submit", function (ev) { ev.preventDefault(); topCharacterSearch(); });
     on("sidebarToggle", "click", toggleSidebar);
 
@@ -10387,7 +10363,7 @@ function normEquips(arr) {
         if (ev.target === eggModal) closeMaesaengiEgg();
       });
     }
-    ["startName", "sideSearchInput", "topSearchInput"].forEach(function (id) {
+    ["startName", "topSearchInput"].forEach(function (id) {
       var inp = el(id);
       if (inp) inp.addEventListener("input", function () {
         if (inp.value.trim()) emptySearchStreak = 0;
@@ -10646,7 +10622,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v38"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v38-1"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
