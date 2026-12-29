@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.10
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.11
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
@@ -11,6 +11,19 @@
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.11 변경 — 전 캐릭터 스타포스 Δ전투력 시뮬레이션용 기준 스탯(statContext)
+ *   · /api/character 최상위 필드 statContext 추가 — 이미 조회 중인 /character/stat.final_stat 만으로
+ *     만든다 (추가 Nexon API 호출 0 · subrequest 증가 0 · 엣지 캐시/응답 구조 변경 없음)
+ *       { STR, DEX, INT, LUK, attackPower, magicPower,
+ *         bossDmg, dmg, critDmg, ignoreDef, combatPower, mainStatKey }
+ *     - STR/DEX/INT/LUK · attackPower(공격력) · magicPower(마력) · combatPower(전투력): 정수 (없으면 null)
+ *     - bossDmg(보스 몬스터 데미지) · dmg(데미지) · critDmg(크리티컬 데미지) · ignoreDef(방어율 무시):
+ *       소수 2자리 숫자 (없으면 null)
+ *     - mainStatKey: 직업(character_class)의 주스탯 "STR" | "DEX" | "INT" | "LUK"
+ *       (제논·데몬어벤져 등 특수 직업이나 판정 불가 직업은 null)
+ *   · stat 응답이 없으면 statContext: null (키는 항상 존재)
+ *   · /health version "2.11" · patch "2.11.0" · features 에 "statContext" 추가
  *
  * v2.10 변경 — HEXA 실제 스킬 아이콘(skillIcons)
  *   · /maplestory/v1/character/skill?ocid=...&character_skill_grade=6 · 5 를 현재 날짜에서만 각 1회 병렬 조회
@@ -173,8 +186,8 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.10";
-const WORKER_PATCH = "2.10.0";
+const WORKER_VERSION = "2.11";
+const WORKER_PATCH = "2.11.0";
 const MAX_NAME_LEN = 24;
 
 /* ================================================================== *
@@ -1398,6 +1411,64 @@ function buildHyperCpContext(stat, basic) {
   return { currentCP: currentCP, mainKey: js.main, subKey: js.sub, atkKey: js.atk, main: main, sub: sub, atk: atk, dmg: dmg, boss: boss, critDmg: critDmg };
 }
 
+/**
+ * v2.11 — statContext: 모든 캐릭터의 스타포스 Δ전투력 시뮬레이션에 쓰는 기준 스탯 묶음.
+ *   이미 받아 온 /character/stat.final_stat 만으로 만든다 (추가 Nexon API 호출 0회).
+ *   · STR·DEX·INT·LUK·공격력·마력·전투력: 정수 (없으면 null)
+ *   · 보스 데미지·데미지·크리티컬 데미지·방어율 무시: 소수 2자리 숫자 (없으면 null)
+ *   · mainStatKey: 직업 주스탯 키 — 판정 불가(제논·데몬어벤져·미지의 직업)면 null
+ */
+const STAT_CONTEXT_JOB_RULES = [
+  { re: /아크메이지|비숍|플레임위자드|에반|루미너스|일리움|라라|키네시스|배틀메이지/, key: "INT" },
+  { re: /보우마스터|신궁|패스파인더|메르세데스|윈드브레이커|와일드헌터|엔젤릭버스터|카인|캡틴|메카닉/, key: "DEX" },
+  { re: /나이트로드|섀도어|듀얼블레이더|호영|카데나|칼리|팬텀|나이트워커/, key: "LUK" },
+  { re: /히어로|팔라딘|다크나이트|소울마스터|미하일|블래스터|카이저|제로|아란|데몬슬레이어|아델|스트라이커|바이퍼|캐논마스터|캐논슈터|은월|아크|렌/, key: "STR" }
+];
+function jobMainStatKey(job) {
+  const name = String(job || "");
+  if (!name) return null;
+  // 특수 직업(제논 = STR/DEX/LUK 3스탯 · 데몬어벤져 = HP)은 단일 주스탯이 없어 null
+  if (/제논|데몬\s*어벤져/.test(name)) return null;
+  for (let i = 0; i < STAT_CONTEXT_JOB_RULES.length; i++) {
+    if (STAT_CONTEXT_JOB_RULES[i].re.test(name)) return STAT_CONTEXT_JOB_RULES[i].key;
+  }
+  return null;
+}
+function buildStatContext(stat, basic) {
+  if (!stat || !Array.isArray(stat.final_stat)) return null;
+  const m = mapFinalStat(stat);
+  const intNum = function (keys) {
+    const keysArr = Array.isArray(keys) ? keys : [keys];
+    for (let i = 0; i < keysArr.length; i++) {
+      const v = parseStatNum(m[keysArr[i]]);
+      if (v !== null) return Math.round(v);
+    }
+    return null;
+  };
+  const decNum = function (keys) {
+    const keysArr = Array.isArray(keys) ? keys : [keys];
+    for (let i = 0; i < keysArr.length; i++) {
+      const v = parseStatNum(m[keysArr[i]]);
+      if (v !== null) return roundTo(v, 2);
+    }
+    return null;
+  };
+  return {
+    STR: intNum("STR"),
+    DEX: intNum("DEX"),
+    INT: intNum("INT"),
+    LUK: intNum("LUK"),
+    attackPower: intNum("공격력"),
+    magicPower: intNum("마력"),
+    bossDmg: decNum(["보스 몬스터 데미지", "보스 몬스터 공격 시 데미지"]),
+    dmg: decNum("데미지"),
+    critDmg: decNum("크리티컬 데미지"),
+    ignoreDef: decNum("방어율 무시"),
+    combatPower: intNum("전투력"),
+    mainStatKey: jobMainStatKey(basic && basic.character_class)
+  };
+}
+
 /** 하이퍼스탯 한 프리셋의 전투력 관련 증가량 (주스탯·부스탯·공마·데미지·보공·크뎀) */
 function hyperCpContrib(presetStats, ctx) {
   const out = { main: 0, sub: 0, atk: 0, dmg: 0, boss: 0, critDmg: 0 };
@@ -2606,6 +2677,7 @@ async function handleCharacter(url, apiKey, cors, opts) {
     // v2.10 — 코어에 실제 스킬 아이콘(icon) + skillIcons 맵 부착 (스킬 조회 실패 시 기존 hexaMatrix 그대로)
     const hexaMatrix = attachHexaSkillIcons(results[2] || null, results[3], results[4]);
     const stat = curExtra.stat;
+    const statContext = buildStatContext(stat, basic); // v2.11 — 추가 API 호출 0회
     const equip = curExtra.equip;
     const ability = curExtra.ability;
 
@@ -2737,6 +2809,7 @@ async function handleCharacter(url, apiKey, cors, opts) {
       stats: stats,
       arcaneForce: arcaneForce,
       authenticForce: authenticForce,
+      statContext: statContext,
       equips: equips,
       equipPresets: buildEquipPresets(equip, equips),
       abilityPresets: buildAbilityPresets(ability),
@@ -3104,7 +3177,7 @@ export default {
         patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext"]
       }, 200, cors);
     }
 
