@@ -7875,6 +7875,7 @@ function normEquips(arr) {
    *   · v37.1: 공용 코어명 오타 수정 → '솔 헤카테'(넥슨 실제 코어명, 아이콘·Lv 매칭) · 슬래시(/) 코어 노드 라벨은 앞의 핵심 이름만
    *   · v37.2: 완료(done) 마일스톤 노드는 기본 숨김 + 남은 미완료 노드 1번부터 재번호 · 헤더 토글('완료 N개 보기' ↔ '완료 숨기기')
    *          · 모든 노드 완료 시 '모든 추천 단계를 완료했어요! 🎉'
+   *   · v37.3: '3rd' 표기를 한글로 풀어 쓰기 — 라벨 '3번째 스킬' · 종류명 '3번째 6차 스킬 코어' · 로드맵 hint '3번째 스킬(코어)'(감지 정규식 /3rd/i 는 유지)
    * ================================================================== */
   var HEXA_KEY = "gs_hexa_matrix";
   var HEXA_COST = {
@@ -7887,7 +7888,7 @@ function normEquips(arr) {
   };
   var HEXA_CAT_META = {
     skill: { label: "스킬", name: "스킬 코어", tone: "tag-maple", order: 0 },
-    skill3: { label: "3rd 스킬", name: "3rd 스킬 코어", tone: "tag-gold", order: 1 },
+    skill3: { label: "3번째 스킬", name: "3번째 6차 스킬 코어", tone: "tag-gold", order: 1 },
     mastery: { label: "마스터리", name: "마스터리 코어", tone: "tag-mint", order: 2 },
     boost: { label: "강화", name: "강화 코어", tone: "tag-sky", order: 3 },
     common: { label: "공용", name: "공용 코어", tone: "tag-gold", order: 4 },
@@ -8054,7 +8055,7 @@ function normEquips(arr) {
 
   /* 미매핑 직업 — 범용 순서: 오리진/핵심 마스터리 → 주력 강화 → 공용 → 마무리 */
   var HEXA_ROADMAP_GENERIC = [
-    { title: "가성비 개방", hint: "마스터리 · 3rd 스킬 코어 개방",
+    { title: "가성비 개방", hint: "마스터리 · 3번째 스킬 코어 개방",
       targets: [hexaT({ cat: "mastery" }, 1), hexaT({ cat: "skill3" }, 1)] },
     { title: "주력 마스터리 10레벨", hint: "주력기 계수·타수 강화",
       targets: [hexaT({ cat: "mastery" }, 10)] },
@@ -8062,7 +8063,7 @@ function normEquips(arr) {
       targets: [hexaT({ cat: "boost" }, 10)] },
     { title: "공용 코어 10레벨", hint: "솔 헤카테 · 솔 야누스 · 직업군 공용",
       targets: [hexaT({ cat: "common" }, 10), hexaT({ cat: "jobcommon" }, 10)] },
-    { title: "스킬 코어 10레벨", hint: "오리진 · 어센트 · 3rd 스킬",
+    { title: "스킬 코어 10레벨", hint: "오리진 · 어센트 · 3번째 스킬",
       targets: [hexaT({ cat: "skill" }, 10), hexaT({ cat: "skill3" }, 10)] },
     { title: "30레벨 완성", hint: "모든 코어 30레벨",
       targets: [hexaT({ cat: "skill" }, 30), hexaT({ cat: "skill3" }, 30), hexaT({ cat: "mastery" }, 30), hexaT({ cat: "boost" }, 30), hexaT({ cat: "common" }, 30), hexaT({ cat: "jobcommon" }, 30)] }
@@ -10306,7 +10307,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v37-2"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v37-3"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
