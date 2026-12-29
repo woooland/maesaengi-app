@@ -1772,44 +1772,90 @@ noscript .wrap { padding-top: 40px; }
 }
 
 
-/* v35 — HEXA 코어 강화 로드맵 */
+/* v36 — HEXA 시각적 노드 로드맵 */
 .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tab-btn { font-size: 12px; padding: 0 2px; }
 .hexa-mobile-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 2px 10px; }
 .hexa-mobile-title strong { font-size: 16px; color: #fff; }
 .hexa-mobile-title span { font-size: 11px; color: var(--muted); }
 .hexa-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 12px; }
-.hexa-tile { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 11px 9px; min-width: 0; }
+.hexa-tile { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 9px 8px; min-width: 0; }
 .hexa-tile.primary { border-color: rgba(255,200,87,0.45); background: linear-gradient(150deg, rgba(255,200,87,0.14) 0%, var(--bg-elev) 60%); }
-.hexa-tile-label { font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 4px; white-space: nowrap; }
+.hexa-tile-label { font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 3px; white-space: nowrap; }
 .hexa-tile-num { font-size: 18px; font-weight: 800; color: #fff; line-height: 1.15; letter-spacing: -0.02em; }
 .hexa-tile.primary .hexa-tile-num { color: #ffe28a; }
 .hexa-tile-num span { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-left: 1px; }
-.hexa-tile-sub { margin-top: 4px; font-size: 10px; color: var(--muted-2); word-break: keep-all; }
+.hexa-tile-sub { margin-top: 3px; font-size: 10px; color: var(--muted-2); word-break: keep-all; }
 .hexa-card { margin-top: 12px; }
-.hexa-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.hexa-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .hexa-sec-title { margin: 0; font-size: 15px; font-weight: 800; color: #fff; }
 .hexa-sec-note { font-size: 11px; color: var(--muted); }
-.hexa-steps { display: grid; gap: 9px; }
-.hexa-step { border: 1px solid var(--line); background: rgba(14,16,26,0.42); border-radius: 13px; padding: 11px 11px; }
-.hexa-step.is-next { border-color: rgba(255,138,61,0.55); background: linear-gradient(150deg, rgba(255,138,61,0.12), rgba(14,16,26,0.42)); }
-.hexa-step.is-done { opacity: 0.8; }
-.hexa-step-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.hexa-step-no { font-size: 10.5px; font-weight: 800; color: #ffd8a8; background: rgba(255,138,61,0.16); border: 1px solid rgba(255,138,61,0.34); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
-.hexa-step.is-done .hexa-step-no { color: #9ff0c9; background: rgba(75,227,161,0.12); border-color: rgba(75,227,161,0.32); }
-.hexa-step-title { font-size: 13.5px; font-weight: 800; color: #fff; }
-.hexa-step-state { margin-left: auto; font-size: 11px; font-weight: 800; color: #ffb37a; white-space: nowrap; }
-.hexa-step.is-done .hexa-step-state { color: var(--mint); }
-.hexa-step-targets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
-.hexa-target { font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; background: rgba(255,255,255,0.055); border: 1px solid var(--line); color: #dfe3ff; }
-.hexa-target.is-done { color: #9ff0c9; border-color: rgba(75,227,161,0.28); background: rgba(75,227,161,0.08); }
-.hexa-step-bar, .hexa-core-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px; }
-.hexa-step-bar i, .hexa-core-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--maple), var(--gold)); }
-.hexa-step.is-done .hexa-step-bar i { background: var(--mint); }
-.hexa-step-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.hexa-step-hint { font-size: 10.5px; color: var(--muted-2); }
-.hexa-step-rem { font-size: 11.5px; font-weight: 800; color: #ffe6a8; }
-.hexa-step-rem.is-done { color: var(--mint); }
+
+/* 코어 종류별 HEXA 컬러: 오리진/스킬=보라/골드 · 마스터리=주황/레드 · 강화=시안/블루 · 공용=에메랄드/그린 */
+.hexa-cat-skill { --hc: #8f7bff; --hc-out: #f5c451; }
+.hexa-cat-skill3 { --hc: #a78bfa; --hc-out: #e6cf97; }
+.hexa-cat-mastery { --hc: #ff6b4a; --hc-out: #ffb37a; }
+.hexa-cat-boost { --hc: #38bdf8; --hc-out: #93c5fd; }
+.hexa-cat-common { --hc: #34d399; --hc-out: #6ee7b7; }
+.hexa-cat-jobcommon { --hc: #2dd4bf; --hc-out: #5eead4; }
+.hexa-ico { display: block; width: 100%; height: 100%; overflow: visible; }
+.hexa-ico-outer { fill: rgba(12,14,24,0.72); stroke: var(--hc-out, #a78bfa); stroke-width: 2.2; stroke-linejoin: round; }
+.hexa-ico-inner { fill: var(--hc, #8f7bff); }
+.hexa-ico-glyph { fill: #10121f; }
+
+/* 시각적 노드 로드맵 (S자 트랙) */
+.hexa-road { display: grid; grid-auto-rows: auto; }
+.hexa-row { display: grid; column-gap: 0; align-items: stretch; }
+.hexa-row > *, .hexa-turn > * { grid-row: 1; }
+.hexa-cell { position: relative; min-width: 0; display: flex; }
+.hexa-row.has-foot .hexa-cell { padding-bottom: 14px; }
+.hexa-node { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 10px 4px 7px; border-radius: 13px; border: 1px solid var(--line); background: rgba(14,16,26,0.55); color: inherit; font-family: inherit; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; transition: border-color .12s, box-shadow .12s; }
+.hexa-node:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.hexa-node-ico { width: 32px; height: 32px; flex: 0 0 32px; }
+.hexa-node-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 10px; font-weight: 700; line-height: 1.18; color: #dfe3ff; word-break: keep-all; min-height: 2.36em; }
+.hexa-node-lv { font-size: 10px; font-weight: 800; color: #ffe6a8; white-space: nowrap; letter-spacing: -0.01em; }
+.hexa-node-no { position: absolute; top: 4px; left: 4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 999px; font-size: 8px; font-weight: 800; line-height: 1; color: #8f96b9; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); display: inline-flex; align-items: center; justify-content: center; }
+.hexa-node-check { position: absolute; top: 4px; right: 4px; width: 15px; height: 15px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 900; color: #0e1a16; background: #6fe6b6; }
+.hexa-node-next { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 999px; font-size: 8px; font-weight: 900; letter-spacing: .05em; color: #1a1c2d; background: linear-gradient(135deg, #ff8a3d, #ffbf5a); box-shadow: 0 2px 8px rgba(255,138,61,0.45); white-space: nowrap; }
+.hexa-node.is-done { border-color: rgba(75,227,161,0.38); background: linear-gradient(180deg, rgba(75,227,161,0.09), rgba(14,16,26,0.55)); }
+.hexa-node.is-done .hexa-node-lv { color: #9ff0c9; }
+.hexa-node.is-done .hexa-node-name { color: #b9c4dc; }
+.hexa-node.is-done .hexa-node-ico { filter: saturate(0.8) brightness(0.95); }
+.hexa-node.is-done .hexa-node-no { color: #9ff0c9; border-color: rgba(75,227,161,0.3); background: rgba(75,227,161,0.1); }
+.hexa-node.is-next { border-color: #ff9a52; background: linear-gradient(180deg, rgba(255,138,61,0.22), rgba(14,16,26,0.62)); box-shadow: 0 0 0 1px rgba(255,138,61,0.55), 0 0 20px rgba(255,138,61,0.45); z-index: 2; }
+.hexa-node.is-next .hexa-node-lv { color: #ffd9a8; }
+.hexa-node.is-next .hexa-node-name { color: #fff; }
+.hexa-node.is-next .hexa-node-no { color: #ffd8a8; border-color: rgba(255,138,61,0.4); background: rgba(255,138,61,0.16); }
+.hexa-node.is-wait .hexa-node-ico { filter: saturate(0.88) brightness(0.96); }
+.hexa-node.is-tip-open { border-color: rgba(180,190,255,0.65); }
+.hexa-node-foot { position: absolute; left: -4px; right: -4px; bottom: 0; text-align: center; font-size: 9.5px; font-weight: 800; color: #ffd9a8; white-space: nowrap; }
+
+.hexa-arr { display: flex; align-items: center; justify-content: center; align-self: center; color: rgba(150,160,220,0.36); }
+.hexa-row.has-foot .hexa-arr { margin-bottom: 14px; }
+.hexa-arr svg { display: block; width: 100%; height: auto; }
+.hexa-arr.is-past { color: rgba(75,227,161,0.72); }
+.hexa-arr.is-next { color: #ff9a52; }
+.hexa-arr.is-rtl svg { transform: scaleX(-1); }
+.hexa-turn { display: grid; height: 18px; }
+.hexa-turn-ico { justify-self: center; align-self: stretch; width: 12px; display: flex; align-items: center; justify-content: center; color: rgba(150,160,220,0.36); }
+.hexa-turn-ico svg { display: block; width: auto; height: 100%; }
+.hexa-turn-ico.is-past { color: rgba(75,227,161,0.72); }
+.hexa-turn-ico.is-next { color: #ff9a52; }
+
+.hexa-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px 12px; margin: 0 0 10px; font-size: 10px; color: var(--muted); font-weight: 600; }
+.hexa-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hexa-legend i { width: 9px; height: 9px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+.hexa-legend .lg-done { background: rgba(75,227,161,0.35); border-color: rgba(75,227,161,0.6); }
+.hexa-legend .lg-next { background: #ff8a3d; border-color: #ffbf5a; box-shadow: 0 0 6px rgba(255,138,61,0.6); }
+.hexa-legend .lg-wait { background: rgba(255,255,255,0.05); }
+.hexa-note { margin-top: 10px; font-size: 10.5px; color: var(--muted-2); text-align: right; }
+
+/* 전체 코어 상세 (기본 접힘) */
+.hexa-more-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 4px 2px; border: 0; background: transparent; color: #dfe3ff; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.hexa-more-btn:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 8px; }
+.hexa-more-side { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.hexa-more-arrow { font-style: normal; font-size: 11px; color: var(--muted); }
+.hexa-more-body { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .hexa-filters { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
 .hexa-filters .pill { min-height: 32px; padding: 5px 10px; font-size: 11.5px; }
 .hexa-cores { display: grid; grid-template-columns: 1fr; gap: 8px; }
@@ -1820,14 +1866,40 @@ noscript .wrap { padding-top: 40px; }
 .hexa-core-lv { margin-left: auto; font-size: 12.5px; font-weight: 800; color: #ffe6a8; white-space: nowrap; }
 .hexa-core-lv em { font-style: normal; font-weight: 600; color: var(--muted-2); font-size: 11px; }
 .hexa-max-badge { font-size: 10px; font-weight: 800; color: #1a1c2d; background: linear-gradient(135deg, var(--gold), #ffe6a8); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+.hexa-core-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 8px; }
+.hexa-core-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--maple), var(--gold)); }
 .hexa-core-foot { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; color: var(--muted); }
 .hexa-core-foot b { color: #ffe6a8; }
 .hexa-core-foot.is-done { color: var(--mint); font-weight: 700; }
-.hexa-note { margin-top: 10px; font-size: 10.5px; color: var(--muted-2); text-align: right; }
 .hexa-notice-card { text-align: center; padding: 30px 16px; }
 .hexa-notice-ico { font-size: 28px; margin-bottom: 6px; }
 .hexa-notice-title { display: block; font-size: 14.5px; font-weight: 800; color: #fff; word-break: keep-all; }
 .hexa-notice-sub { margin: 6px auto 0; max-width: 520px; font-size: 12px; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+
+/* 노드 상세 툴팁 — .boss-tip 과 같은 다크 글래스 톤 (모바일은 하단 시트) */
+.hexa-tip { position: fixed; z-index: 10060; width: min(300px, calc(100vw - 16px)); box-sizing: border-box; background: rgba(16,18,32,0.94); border: 1px solid rgba(150,160,220,0.34); border-radius: 14px; padding: 12px 13px; box-shadow: 0 18px 48px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.06); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); color: #eef0ff; font-size: 12px; line-height: 1.45; text-align: left; display: none; }
+.hexa-tip.is-open { display: block; animation: hexaTipIn .12s ease-out; }
+@keyframes hexaTipIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.hexa-tip-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(150,160,220,0.2); }
+.hexa-tip-ico { width: 26px; height: 26px; flex: 0 0 26px; display: inline-flex; }
+.hexa-tip-name { font-size: 13px; font-weight: 800; color: #fff; min-width: 0; word-break: keep-all; }
+.hexa-tip-badge { margin-left: auto; font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); color: #8f96b9; }
+.hexa-tip-badge.is-done { color: #9ff0c9; border-color: rgba(75,227,161,0.4); background: rgba(75,227,161,0.12); }
+.hexa-tip-badge.is-next { color: #1a1c2d; border-color: transparent; background: linear-gradient(135deg, #ff8a3d, #ffb347); }
+.hexa-tip-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.hexa-tip-label { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #8f96b9; }
+.hexa-tip-val { text-align: right; font-size: 12px; font-weight: 700; color: #eef0ff; word-break: keep-all; }
+.hexa-tip-val.is-ok { color: #a5f2cf; }
+.hexa-tip-val.is-mid { color: #ffe6a8; }
+.hexa-tip-step { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(150,160,220,0.2); font-size: 11.5px; color: #c9cde8; word-break: keep-all; }
+.hexa-tip-step b { color: #fff; }
+.hexa-tip-step-no { display: inline-block; margin-right: 4px; font-size: 10px; font-weight: 800; color: #ffd8a8; background: rgba(255,138,61,0.16); border: 1px solid rgba(255,138,61,0.34); border-radius: 999px; padding: 0 6px; }
+.hexa-tip-hint { margin-top: 3px; font-size: 10.5px; color: #8f96b9; line-height: 1.4; word-break: keep-all; }
+@media (max-width: 719px) {
+  .hexa-tip { left: 8px; right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); top: auto; width: auto; padding: 13px 14px; box-shadow: 0 -10px 44px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.06); }
+  .hexa-tip.is-open { animation: hexaTipUp .16s ease-out; }
+}
+@keyframes hexaTipUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 </head>
 <body>
@@ -2038,7 +2110,7 @@ noscript .wrap { padding-top: 40px; }
     </div>
   </section>
 
-  <!-- HEXA Roadmap Panel (v35 — 열 때만 렌더링) -->
+  <!-- HEXA Roadmap Panel (v36 — 열 때만 렌더링) -->
   <section class="panel" id="panel-hexa">
     <div id="hexaRoadmap"></div>
   </section>
@@ -7261,13 +7333,16 @@ function normEquips(arr) {
   }
 
   /* ================================================================== *
-   *  v35 — HEXA 코어 강화 로드맵
+   *  v36 — HEXA 코어 강화 로드맵 (시각적 노드·화살표 트랙)
    *   · Worker v2.9 /api/character 응답의 hexaMatrix { cores:[{name,type,level,linkedSkills}] } 사용
    *   · 비용표: KMS 2026.07(3rd 스킬 코어 할인 포함) 6종 × Lv.0→30 단계별 [솔 에르다, 조각]
    *     교차 확인: ggemguide · gamesdaq · mapletiptip · tlnd · jhnsoft (2026-12-29 확인)
    *     누적 체크포인트: 스킬 0→1 5/100 · 0→10 30/680 · 0→20 80/2,110 · 0→30 150/4,500 (6종 모두 일치)
    *   · 추천 순서: 보우마스터(메이플스캐너 2026-12-28 강화 순서 구간) / 그 외 직업은 범용 순서
-   *   · 딜 비중 API가 없어 개인별 최적이 아닌 '추천 순서 기준'임을 화면에 표시
+   *   · 딜 비중 API가 없어 개별 최적이 아닌 '추천 순서 기준'임을 화면에 표시
+   *   · v36: 텍스트 칩 목록 → 코어 타깃(마일스톤)을 1→2→3 순번의 HEXA 육각 노드 + 화살표 트랙으로 (PC 5열 · 모바일 3열 S자 연결)
+   *          완료(초록 ✓) / NEXT(주황 발광 + 노드 아래 조각 N) / 대기 · 호버(PC)·탭(모바일) 다크 글래스 툴팁
+   *          전체 코어 목록은 기본 접힘(전체 코어 상세 보기 ▾)
    * ================================================================== */
   var HEXA_KEY = "gs_hexa_matrix";
   var HEXA_COST = {
@@ -7295,6 +7370,11 @@ function normEquips(arr) {
   ];
   var hexaFilter = "all";
   var hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "" };
+  var hexaMoreOpen = false;   // v36 — 전체 코어 상세 보기 기본 접힘
+  var hexaNodes = [];         // v36 — 현재 렌더된 로드맵 노드 데이터 (툴팁용)
+  var hexaCols = 0;           // v36 — 현재 로드맵 한 줄 노드 수
+  var hexaResizeTimer = null;
+  var hexaTip = { el: null, anchor: null, idx: -1, source: "", touchAt: 0 };
 
   function normHexaCores(list) {
     if (!Array.isArray(list)) return null;
@@ -7577,15 +7657,258 @@ function normEquips(arr) {
       '<p class="hexa-notice-sub">' + esc(sub) + '</p></section>';
   }
 
-  function hexaTargetLabel(e) {
-    var nm = e.name;
-    if (e.done) return "✓ " + nm + " Lv." + e.from;
-    return nm + " Lv." + e.from + "→" + e.to;
+  /* ------------------------------------------------------------------ *
+   *  v36 — 시각적 노드 로드맵
+   * ------------------------------------------------------------------ */
+  /* 이름은 2줄 안에 쏙 들어가게 짧게 (자세한 전체 이름은 툴팁) */
+  function hexaShortName(name) {
+    return String(name || "").replace(/\s*강화$/, "").replace(/\s+VI$/, "");
   }
 
-  function buildHexaHtml() {
+  /* 코어 종류별 HEXA 육각 아이콘 (넥슨 API는 스킬 아이콘 URL을 주지 않아 자체 SVG) */
+  var HEXA_ICON = {
+    skill: { d: "M24 12 L26.5 20.5 L35 23 L26.5 25.5 L24 34 L21.5 25.5 L13 23 L21.5 20.5 Z" },
+    skill3: { d: "M14.5 16 h3.4 v13.5 h-3.4 z M22.3 16 h3.4 v13.5 h-3.4 z M30.1 16 h3.4 v13.5 h-3.4 z" },
+    mastery: { d: "M32.8 12.6 L35.4 15.2 L21.6 29 L19 26.4 Z M17 27.4 L20.6 31 L16.8 34.8 L13.2 31.2 Z" },
+    boost: { d: "M24 12.5 L33 22 L28.6 22 L28.6 33.5 L19.4 33.5 L19.4 22 L15 22 Z" },
+    common: { d: "M24 13 L34 24 L24 35 L14 24 Z M24 18 L19 24 L24 30 L29 24 Z", even: true },
+    jobcommon: { d: "M24 13.5 A10.5 10.5 0 1 1 23.99 13.5 Z M24 18.5 A5.5 5.5 0 1 1 23.99 18.5 Z", even: true }
+  };
+  function hexaIconSvg(cat) {
+    var g = HEXA_ICON[cat] || HEXA_ICON.skill;
+    return '<svg class="hexa-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+      '<polygon class="hexa-ico-outer" points="24,2.4 42.8,13.2 42.8,34.8 24,45.6 5.2,34.8 5.2,13.2"/>' +
+      '<polygon class="hexa-ico-inner" points="24,9.2 36.5,16.4 36.5,31.6 24,38.8 11.5,31.6 11.5,16.4"/>' +
+      '<path class="hexa-ico-glyph"' + (g.even ? ' fill-rule="evenodd"' : '') + ' d="' + g.d + '"/>' +
+    '</svg>';
+  }
+
+  var HEXA_ARROW_SVG = '<svg viewBox="0 0 24 14" aria-hidden="true" focusable="false"><path d="M2.5 7 H20.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15 2.5 L21 7 L15 11.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var HEXA_TURN_SVG = '<svg viewBox="0 0 14 20" aria-hidden="true" focusable="false"><path d="M7 1 V12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M2.5 10 L7 16.5 L11.5 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  /* 단계별 타깃(코어 마일스톤)을 1→2→3… 순번 노드로 펼침. 첫 미완료 노드가 NEXT */
+  function hexaBuildNodes(steps, evals) {
+    var out = [];
+    evals.forEach(function (ev, sidx) {
+      var st = steps[sidx];
+      ev.entries.forEach(function (e) {
+        out.push({ no: out.length + 1, stepIdx: sidx, stepTitle: st.title, stepHint: st.hint, entry: e, isNext: false });
+      });
+    });
+    var nextFound = false;
+    for (var i = 0; i < out.length; i++) {
+      if (!out[i].entry.done && !nextFound) { out[i].isNext = true; nextFound = true; }
+    }
+    return out;
+  }
+
+  /* 한 줄 노드 수 — 컨테이너 폭 기준 (PC 4~5 · 모바일 3 · 초소형 2) */
+  function hexaColsFor(box) {
+    var w = (box && box.clientWidth) || (typeof window !== "undefined" ? window.innerWidth : 1000);
+    if (w >= 900) return 5;
+    if (w >= 640) return 4;
+    if (w >= 280) return 3;
+    return 2;
+  }
+  function hexaGridTemplate(cols, arrowW) {
+    var parts = ["minmax(0,1fr)"];
+    for (var i = 1; i < cols; i++) parts.push(arrowW + "px", "minmax(0,1fr)");
+    return parts.join(" ");
+  }
+
+  function hexaCellHtml(nd, col) {
+    var e = nd.entry;
+    var cat = e.type;
+    var meta = HEXA_CAT_META[cat] || HEXA_CAT_META.skill;
+    var done = !!e.done, next = !!nd.isNext;
+    var cls = "hexa-node hexa-cat-" + cat + (done ? " is-done" : (next ? " is-next" : " is-wait"));
+    var short = hexaShortName(e.name);
+    var lvTxt = done ? ("✓ Lv." + e.from) : ("Lv." + e.from + "→" + e.to);
+    var aria = nd.no + "번 " + e.name + ", " + meta.name + ", " +
+      (done ? ("Lv." + e.from + " 완료") : ("Lv." + e.from + "에서 " + e.to)) +
+      (next ? (" · 다음 목표 · 필요 조각 " + grpNum(e.rem[1])) : "");
+    return '<div class="hexa-cell' + (next ? ' has-foot' : '') + '" style="grid-column:' + col + '">' +
+      '<button type="button" class="' + cls + '" data-hexa-node="' + (nd.no - 1) + '" aria-label="' + esc(aria) + '"' + (next ? ' aria-current="step"' : '') + '>' +
+        '<span class="hexa-node-no" aria-hidden="true">' + nd.no + '</span>' +
+        (done ? '<span class="hexa-node-check" aria-hidden="true">✓</span>' : '') +
+        (next ? '<span class="hexa-node-next" aria-hidden="true">NEXT</span>' : '') +
+        '<span class="hexa-node-ico" aria-hidden="true">' + hexaIconSvg(cat) + '</span>' +
+        '<span class="hexa-node-name">' + esc(short) + '</span>' +
+        '<span class="hexa-node-lv">' + esc(lvTxt) + '</span>' +
+      '</button>' +
+      (next ? '<span class="hexa-node-foot" aria-hidden="true">조각 ' + grpNum(e.rem[1]) + '</span>' : '') +
+    '</div>';
+  }
+
+  /* S자 트랙: 짝수 행은 왼→오른, 홀수 행은 오른→왼. 행 끝마다 아래로 터닝 화살표 */
+  function hexaRoadHtml(nodes, cols) {
+    var arrowW = cols >= 5 ? 26 : (cols === 4 ? 22 : (cols === 3 ? 14 : 18));
+    var tpl = hexaGridTemplate(cols, arrowW);
+    var h = '<div class="hexa-road" role="group" aria-label="강화 순서 로드맵" data-hexa-cols="' + cols + '">';
+    var rowCount = Math.ceil(nodes.length / cols);
+    for (var r = 0; r < rowCount; r++) {
+      var start = r * cols;
+      var len = Math.min(cols, nodes.length - start);
+      var rtl = (r % 2) === 1;
+      var hasFoot = false;
+      for (var k = 0; k < len; k++) { if (nodes[start + k].isNext) hasFoot = true; }
+      h += '<div class="hexa-row' + (rtl ? ' is-rtl' : '') + (hasFoot ? ' has-foot' : '') + '" style="grid-template-columns:' + tpl + '">';
+      for (var j = 0; j < len; j++) {
+        var nd = nodes[start + j];
+        var myCol = rtl ? (2 * (cols - 1 - j) + 1) : (2 * j + 1);
+        h += hexaCellHtml(nd, myCol);
+        if (j < len - 1) {
+          var nxtNd = nodes[start + j + 1];
+          var col = rtl ? (2 * (cols - 1 - j)) : (2 * j + 2);
+          var st = (nd.entry.done && nxtNd.entry.done) ? " is-past" : ((nd.entry.done && nxtNd.isNext) ? " is-next" : "");
+          h += '<span class="hexa-arr' + (rtl ? " is-rtl" : "") + st + '" aria-hidden="true" style="grid-column:' + col + '">' + HEXA_ARROW_SVG + '</span>';
+        }
+      }
+      h += '</div>';
+      if (r < rowCount - 1) {
+        var lastNd = nodes[start + len - 1];
+        var turnCol = (r % 2 === 0) ? (2 * cols - 1) : 1;
+        var tst = lastNd.entry.done ? " is-past" : (lastNd.isNext ? " is-next" : "");
+        h += '<div class="hexa-turn" aria-hidden="true" style="grid-template-columns:' + tpl + '">' +
+          '<span class="hexa-turn-ico' + tst + '" style="grid-column:' + turnCol + '">' + HEXA_TURN_SVG + '</span></div>';
+      }
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function hexaTipHtml(nd) {
+    var e = nd.entry;
+    var meta = HEXA_CAT_META[e.type] || HEXA_CAT_META.skill;
+    var done = !!e.done;
+    var badge = done ? '<span class="hexa-tip-badge is-done">✓ 완료</span>'
+      : (nd.isNext ? '<span class="hexa-tip-badge is-next">NEXT</span>' : '<span class="hexa-tip-badge">대기</span>');
+    var rows = '<div class="hexa-tip-row"><span class="hexa-tip-label">종류</span><span class="hexa-tip-val">' + esc(meta.name) + '</span></div>';
+    if (done) {
+      rows += '<div class="hexa-tip-row"><span class="hexa-tip-label">현재 Lv</span><span class="hexa-tip-val is-ok">Lv.' + e.from + ' ✓ 완료</span></div>' +
+        '<div class="hexa-tip-row"><span class="hexa-tip-label">필요</span><span class="hexa-tip-val is-ok">이미 완료 ✓</span></div>';
+    } else {
+      rows += '<div class="hexa-tip-row"><span class="hexa-tip-label">현재 → 목표</span><span class="hexa-tip-val is-mid">Lv.' + e.from + ' → Lv.' + e.to + '</span></div>' +
+        '<div class="hexa-tip-row"><span class="hexa-tip-label">필요 솔 에르다</span><span class="hexa-tip-val">' + grpNum(e.rem[0]) + '</span></div>' +
+        '<div class="hexa-tip-row"><span class="hexa-tip-label">필요 조각</span><span class="hexa-tip-val">' + grpNum(e.rem[1]) + '</span></div>';
+    }
+    return '<div class="hexa-tip-head">' +
+        '<span class="hexa-tip-ico hexa-cat-' + e.type + '">' + hexaIconSvg(e.type) + '</span>' +
+        '<span class="hexa-tip-name">' + esc(e.name) + '</span>' + badge +
+      '</div>' + rows +
+      '<div class="hexa-tip-step"><span class="hexa-tip-step-no">' + (nd.stepIdx + 1) + '단계</span><b>' + esc(nd.stepTitle) + '</b>' +
+        '<div class="hexa-tip-hint">' + esc(nd.stepHint) + '</div></div>';
+  }
+
+  function hexaTipHide() {
+    if (hexaTip.el) hexaTip.el.classList.remove("is-open");
+    if (hexaTip.anchor) hexaTip.anchor.classList.remove("is-tip-open");
+    hexaTip.anchor = null;
+    hexaTip.idx = -1;
+    hexaTip.source = "";
+  }
+
+  function hexaTipPosition() {
+    var a = hexaTip.anchor, t = hexaTip.el;
+    if (!a || !t) return;
+    if (!document.body.contains(a)) { hexaTipHide(); return; }
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (vw < 720) {
+      // 모바일·미니앱: CSS 하단 시트 (left/right/bottom 고정)
+      t.style.left = "";
+      t.style.top = "";
+      return;
+    }
+    var r = a.getBoundingClientRect();
+    var tw = t.offsetWidth, th = t.offsetHeight;
+    var pad = 8, gap = 10, left, top;
+    function clampPx(v, lo, hi) { return Math.max(lo, Math.min(v, Math.max(lo, hi))); }
+    if (r.right + gap + tw <= vw - pad) left = r.right + gap;
+    else if (r.left - gap - tw >= pad) left = r.left - gap - tw;
+    else left = clampPx(r.left + (r.width - tw) / 2, pad, vw - tw - pad);
+    top = clampPx(r.top + (r.height - th) / 2, pad, vh - th - pad);
+    t.style.left = Math.round(left) + "px";
+    t.style.top = Math.round(top) + "px";
+  }
+
+  function hexaTipShow(nodeEl, source) {
+    if (!nodeEl) return;
+    var idx = parseInt(nodeEl.getAttribute("data-hexa-node"), 10);
+    if (!(idx >= 0) || !hexaNodes[idx]) return;
+    if (!hexaTip.el) {
+      hexaTip.el = document.createElement("div");
+      hexaTip.el.id = "hexaTip";
+      hexaTip.el.className = "hexa-tip";
+      hexaTip.el.setAttribute("role", "tooltip");
+      document.body.appendChild(hexaTip.el);
+    }
+    if (hexaTip.anchor && hexaTip.anchor !== nodeEl) hexaTip.anchor.classList.remove("is-tip-open");
+    hexaTip.anchor = nodeEl;
+    hexaTip.idx = idx;
+    hexaTip.source = source;
+    hexaTip.el.innerHTML = hexaTipHtml(hexaNodes[idx]);
+    hexaTip.el.classList.add("is-open");
+    nodeEl.classList.add("is-tip-open");
+    hexaTipPosition();
+  }
+
+  function initHexaTip() {
+    if (window.__hexaTipInit) return;
+    window.__hexaTipInit = true;
+    function nodeOf(t) { return (t && t.closest) ? t.closest("[data-hexa-node]") : null; }
+    document.addEventListener("mouseover", function (ev) {
+      if (Date.now() - (hexaTip.touchAt || 0) < 700) return;
+      var n = nodeOf(ev.target);
+      if (n) {
+        if (hexaTip.source === "tap") return;
+        if (hexaTip.anchor === n && hexaTip.source === "hover") return;
+        hexaTipShow(n, "hover");
+        return;
+      }
+      if (hexaTip.el && ev.target && hexaTip.el.contains(ev.target)) return;
+      if (hexaTip.source === "hover") hexaTipHide();
+    });
+    document.addEventListener("focusin", function (ev) {
+      var n = nodeOf(ev.target);
+      if (!n) return;
+      var vis = false;
+      try { vis = n.matches(":focus-visible"); } catch (e) { vis = false; }
+      if (vis && hexaTip.source !== "tap") hexaTipShow(n, "focus");
+    });
+    document.addEventListener("focusout", function (ev) {
+      if (hexaTip.source !== "focus") return;
+      var to = ev.relatedTarget;
+      if (to && ((hexaTip.anchor && hexaTip.anchor.contains(to)) || (hexaTip.el && hexaTip.el.contains(to)))) return;
+      hexaTipHide();
+    });
+    document.addEventListener("pointerup", function (ev) {
+      if (ev.pointerType === "mouse") return;
+      hexaTip.touchAt = Date.now();
+      var n = nodeOf(ev.target);
+      if (n) {
+        if (hexaTip.anchor === n && hexaTip.source === "tap") hexaTipHide();
+        else hexaTipShow(n, "tap");
+        return;
+      }
+      if (hexaTip.el && ev.target && hexaTip.el.contains(ev.target)) return;
+      if (hexaTip.source === "tap") hexaTipHide();
+    });
+    document.addEventListener("click", function (ev) {
+      if (nodeOf(ev.target)) return;
+      if (hexaTip.el && ev.target && hexaTip.el.contains(ev.target)) return;
+      if (hexaTip.source === "tap" || hexaTip.source === "focus") hexaTipHide();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") hexaTipHide();
+    });
+    window.addEventListener("scroll", function () { if (hexaTip.anchor) hexaTipPosition(); }, true);
+    window.addEventListener("resize", function () { if (hexaTip.anchor) hexaTipPosition(); });
+  }
+
+  function buildHexaHtml(cols) {
     var char = (typeof DATA !== "undefined" && DATA && DATA.character) ? DATA.character : {};
     var titleBar = '<div class="hexa-mobile-title pixel"><strong>💎 HEXA 로드맵</strong><span>6차 코어 강화 순서</span></div>';
+    hexaNodes = [];
     if (typeof source !== "undefined" && source === "sample") {
       return titleBar + hexaNoticeHtml("💎", "실시간 조회로 불러오면 HEXA 로드맵이 표시돼요", "캐릭터를 불러오거나 새로고침하면 6차 코어 레벨과 남은 솔 에르다·조각을 계산해요.");
     }
@@ -7610,8 +7933,9 @@ function normEquips(arr) {
     var isBossJob = hexaJobKey(job) === "bowmaster";
     var steps = hexaRoadmapFor(job);
     var evals = steps.map(function (st) { return hexaEvalStep(cores, st); });
-    var nextIdx = -1;
-    for (var i = 0; i < evals.length; i++) { if (!evals[i].done) { nextIdx = i; break; } }
+    var nodes = hexaBuildNodes(steps, evals);
+    hexaNodes = nodes;
+    cols = cols || 5;
 
     var h = titleBar;
     h += '<div class="hexa-tiles">' +
@@ -7626,29 +7950,16 @@ function normEquips(arr) {
       '<div class="hexa-tile-sub">전체 ' + sum.count + '개 코어' + (hexaRoad.from === "stored" && hexaRoad.date ? ' · 저장 ' + esc(hexaRoad.date) : '') + '</div></div>' +
       '</div>';
 
-    h += '<section class="card hexa-card"><div class="hexa-sec-head">' +
+    h += '<section class="card hexa-card hexa-road-card"><div class="hexa-sec-head">' +
       '<h3 class="hexa-sec-title">강화 우선순위 로드맵</h3>' +
       '<span class="hexa-sec-note">' + (isBossJob ? '보우마스터 추천 순서' : '범용 추천 순서') + '</span></div>' +
-      '<div class="hexa-steps">';
-    evals.forEach(function (ev, idx) {
-      var st = steps[idx];
-      var cls = ev.done ? ' is-done' : (idx === nextIdx ? ' is-next' : '');
-      var stateTxt = ev.done ? '✓ 완료' : (idx === nextIdx ? '다음 목표' : '대기');
-      var pct = Math.round(clamp(ev.progress, 0, 1) * 100);
-      h += '<div class="hexa-step' + cls + '">' +
-        '<div class="hexa-step-head"><span class="hexa-step-no">' + (idx + 1) + '단계</span>' +
-        '<strong class="hexa-step-title">' + esc(st.title) + '</strong>' +
-        '<span class="hexa-step-state">' + stateTxt + '</span></div>' +
-        '<div class="hexa-step-targets">' + ev.entries.map(function (e) {
-          return '<span class="hexa-target' + (e.done ? ' is-done' : '') + '">' + esc(hexaTargetLabel(e)) + '</span>';
-        }).join('') + '</div>' +
-        '<div class="hexa-step-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="hexa-step-foot"><span class="hexa-step-hint">' + esc(st.hint) + '</span>' +
-        '<span class="hexa-step-rem' + (ev.done ? ' is-done' : '') + '">' +
-        (ev.done ? '완료 ✓' : '남은 솔 에르다 <b>' + grpNum(ev.rem[0]) + '</b> · 조각 <b>' + grpNum(ev.rem[1]) + '</b>') + '</span></div>' +
-        '</div>';
-    });
-    h += '</div><div class="hexa-note">범용/직업 추천 순서 기준 (딜 비중 API 미제공)</div></section>';
+      '<div class="hexa-legend" aria-hidden="true">' +
+        '<span><i class="lg-done"></i>완료</span>' +
+        '<span><i class="lg-next"></i>NEXT 다음 목표</span>' +
+        '<span><i class="lg-wait"></i>대기</span>' +
+      '</div>' +
+      hexaRoadHtml(nodes, cols) +
+      '<div class="hexa-note">범용/직업 추천 순서 기준 (딜 비중 API 미제공)</div></section>';
 
     var sorted = cores.slice().sort(function (a, b) {
       var ca = hexaCatOf(a), cb = hexaCatOf(b);
@@ -7662,39 +7973,52 @@ function normEquips(arr) {
     var shown = sorted.filter(function (c) {
       return hexaFilter === "all" || hexaFilterGroup(hexaCatOf(c)) === hexaFilter;
     });
-    h += '<section class="card hexa-card"><div class="hexa-sec-head">' +
-      '<h3 class="hexa-sec-title">전체 코어</h3><span class="hexa-sec-note">' + shown.length + ' / ' + sorted.length + '개 · Lv.X / 30</span></div>' +
-      '<div class="hexa-filters chart-pills" role="group" aria-label="HEXA 코어 종류 필터">' +
-      HEXA_FILTERS.map(function (f) {
-        return '<button class="pill' + (hexaFilter === f.key ? ' active' : '') + '" type="button" data-hexa-filter="' + f.key + '">' + f.label + ' ' + counts[f.key] + '</button>';
-      }).join('') + '</div><div class="hexa-cores">';
-    shown.forEach(function (c) {
-      var cat = hexaCatOf(c);
-      var meta = HEXA_CAT_META[cat] || HEXA_CAT_META.skill;
-      var maxed = c.level >= 30;
-      var nxt = hexaNextGoal(c.level);
-      var rem = hexaRange(cat, c.level, nxt);
-      var pct = Math.round((c.level / 30) * 100);
-      h += '<div class="hexa-core' + (maxed ? ' is-max' : '') + '">' +
-        '<div class="hexa-core-top"><strong class="hexa-core-name">' + esc(c.name) + '</strong>' +
-        '<span class="tag ' + meta.tone + '">' + meta.label + '</span>' +
-        (maxed ? '<span class="hexa-max-badge">30 완</span>' : '') +
-        '<span class="hexa-core-lv">Lv.' + c.level + ' <em>/ 30</em></span></div>' +
-        '<div class="hexa-core-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
-        (maxed
-          ? '<div class="hexa-core-foot is-done"><span>30레벨 완성 ✓</span></div>'
-          : '<div class="hexa-core-foot"><span>다음 목표 <b>Lv.' + nxt + '</b></span><span>남은 솔 에르다 <b>' + grpNum(rem[0]) + '</b> · 조각 <b>' + grpNum(rem[1]) + '</b></span></div>') +
-        '</div>';
-    });
-    if (!shown.length) h += '<div class="hexa-notice-sub">이 종류의 코어가 없어요.</div>';
-    h += '</div></section>';
+
+    h += '<section class="card hexa-card hexa-cores-card">' +
+      '<button type="button" class="hexa-more-btn" data-hexa-more aria-expanded="' + (hexaMoreOpen ? 'true' : 'false') + '" aria-controls="hexaCoresBody">' +
+        '<span class="hexa-more-label">' + (hexaMoreOpen ? '전체 코어 접기' : '전체 코어 상세 보기') + '</span>' +
+        '<span class="hexa-more-side">' + sorted.length + '개 <b class="hexa-more-arrow" aria-hidden="true">' + (hexaMoreOpen ? '▴' : '▾') + '</b></span>' +
+      '</button>';
+    if (hexaMoreOpen) {
+      h += '<div class="hexa-more-body" id="hexaCoresBody">' +
+        '<div class="hexa-sec-head">' +
+        '<h3 class="hexa-sec-title">전체 코어</h3><span class="hexa-sec-note">' + shown.length + ' / ' + sorted.length + '개 · Lv.X / 30</span></div>' +
+        '<div class="hexa-filters chart-pills" role="group" aria-label="HEXA 코어 종류 필터">' +
+        HEXA_FILTERS.map(function (f) {
+          return '<button class="pill' + (hexaFilter === f.key ? ' active' : '') + '" type="button" data-hexa-filter="' + f.key + '">' + f.label + ' ' + counts[f.key] + '</button>';
+        }).join('') + '</div><div class="hexa-cores">';
+      shown.forEach(function (c) {
+        var cat = hexaCatOf(c);
+        var meta = HEXA_CAT_META[cat] || HEXA_CAT_META.skill;
+        var maxed = c.level >= 30;
+        var nxt = hexaNextGoal(c.level);
+        var rem = hexaRange(cat, c.level, nxt);
+        var pct = Math.round((c.level / 30) * 100);
+        h += '<div class="hexa-core' + (maxed ? ' is-max' : '') + '">' +
+          '<div class="hexa-core-top"><strong class="hexa-core-name">' + esc(c.name) + '</strong>' +
+          '<span class="tag ' + meta.tone + '">' + meta.label + '</span>' +
+          (maxed ? '<span class="hexa-max-badge">30 완</span>' : '') +
+          '<span class="hexa-core-lv">Lv.' + c.level + ' <em>/ 30</em></span></div>' +
+          '<div class="hexa-core-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
+          (maxed
+            ? '<div class="hexa-core-foot is-done"><span>30레벨 완성 ✓</span></div>'
+            : '<div class="hexa-core-foot"><span>다음 목표 <b>Lv.' + nxt + '</b></span><span>남은 솔 에르다 <b>' + grpNum(rem[0]) + '</b> · 조각 <b>' + grpNum(rem[1]) + '</b></span></div>') +
+          '</div>';
+      });
+      if (!shown.length) h += '<div class="hexa-notice-sub">이 종류의 코어가 없어요.</div>';
+      h += '</div></div>';
+    }
+    h += '</section>';
     return h;
   }
 
   function renderHexaView() {
     var box = el("hexaRoadmap");
     if (!box) return;
-    box.innerHTML = buildHexaHtml();
+    hexaTipHide();
+    var cols = hexaColsFor(box);
+    hexaCols = cols;
+    box.innerHTML = buildHexaHtml(cols);
   }
 
   function bindHexaEvents(root) {
@@ -7702,11 +8026,31 @@ function normEquips(arr) {
     if (!host || host.__hexaBound) return;
     host.__hexaBound = true;
     host.addEventListener("click", function (ev) {
-      var t = ev.target instanceof Element ? ev.target.closest("[data-hexa-filter]") : null;
+      var t = ev.target instanceof Element ? ev.target : null;
       if (!t) return;
-      hexaFilter = t.getAttribute("data-hexa-filter") || "all";
+      var more = t.closest("[data-hexa-more]");
+      if (more) {
+        hexaMoreOpen = !hexaMoreOpen;
+        renderHexaView();
+        return;
+      }
+      var f = t.closest("[data-hexa-filter]");
+      if (!f) return;
+      hexaFilter = f.getAttribute("data-hexa-filter") || "all";
       renderHexaView();
     });
+    initHexaTip();
+    if (!window.__hexaResizeBound) {
+      window.__hexaResizeBound = true;
+      window.addEventListener("resize", function () {
+        if (hexaResizeTimer) window.clearTimeout(hexaResizeTimer);
+        hexaResizeTimer = window.setTimeout(function () {
+          var box = el("hexaRoadmap");
+          if (!box || !box.offsetParent) return;
+          if (hexaColsFor(box) !== hexaCols) renderHexaView();
+        }, 140);
+      });
+    }
   }
 
   function renderAll() {
@@ -7720,7 +8064,7 @@ function normEquips(arr) {
     renderChart();
     renderGrowthTimeline();
     renderPresetViews();
-    // v35 — HEXA 탭은 실제로 열려 있을 때만 갱신 (초기 로딩 영향 없음)
+    // v36 — HEXA 탭은 실제로 열려 있을 때만 갱신 (초기 로딩 영향 없음)
     var activeTabBtn = document.querySelector(".tab-btn.active");
     if (activeTabBtn && activeTabBtn.getAttribute("data-tab") === "hexa") renderHexaView();
   }
@@ -7941,7 +8285,7 @@ function normEquips(arr) {
     if (Object.prototype.hasOwnProperty.call(src, "abilityPresets")) presetData.ability = normAbilityPresets(src.abilityPresets);
     else if (c.name !== prevCharName) presetData.ability = null;
     savePresetStorage();
-    // v35 — HEXA 코어(hexaMatrix, Worker v2.9) · 구 Worker(v2.8.2)면 안내 상태
+    // v36 — HEXA 코어(hexaMatrix, Worker v2.9) · 구 Worker(v2.8.2)면 안내 상태
     applyHexaFromPayload(src, c.name, c.updatedDate, prevCharName);
     // 실시간 캐릭터의 전투력으로 보스 배율을 즉시 계산해 반영 (v26 — 하이퍼스탯 최고 기준 전투력)
     var liveCp = parseCombatPowerNumber(next.stats);
@@ -8667,7 +9011,7 @@ function normEquips(arr) {
       var inside = ev.target instanceof Element ? ev.target.closest(".cp-reason") : null;
       if (!inside) { cpReasonOpen = false; renderStats(); }
     });
-    // v35 — HEXA 코어 종류 필터 (위임)
+    // v36 — HEXA 노드·필터·상세 토글 (위임)
     bindHexaEvents();
 
     // Tabs
@@ -8925,7 +9269,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v35"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v36"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
