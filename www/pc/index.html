@@ -345,7 +345,16 @@ button { font-family: inherit; }
   gap: 14px;
   overflow-y: auto;
   z-index: 30;
+  transition: transform 0.26s ease, visibility 0s linear 0s;
 }
+/* v38 — 사이드바 접기/펼치기 (접으면 완전히 숨기고 본문이 좌우로 꽉 차게 확장) */
+.app.side-collapsed .sidebar {
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.26s ease, visibility 0s linear 0.26s;
+}
+.app.side-collapsed .main { margin-left: 0; }
 .side-brand {
   display: flex;
   align-items: center;
@@ -606,7 +615,7 @@ button { font-family: inherit; }
   color: #525a7c;
 }
 
-.main { margin-left: var(--sidebar-w); min-width: 0; }
+.main { margin-left: var(--sidebar-w); min-width: 0; transition: margin-left 0.26s ease; }
 .main-inner {
   max-width: 1440px;
   margin: 0 auto;
@@ -625,6 +634,57 @@ button { font-family: inherit; }
 .view-title { margin: 0; font-size: 27px; font-weight: 700; color: #fff; }
 .view-sub { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
 .view-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ================================================================
+   v38 — 상단 바: 사이드바 토글 · 메생이 · 기준 시각 · 캐릭터 검색바
+   ================================================================ */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  min-height: 42px;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.topbar-brand {
+  font-size: 27px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.sidebar-toggle {
+  appearance: none;
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-elev-2);
+  color: #cfd4f2;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.sidebar-toggle:hover { border-color: #4d5380; background: #2c3050; color: #fff; }
+.sidebar-toggle:focus-visible { outline: 2px solid var(--maple); outline-offset: 2px; }
+.topbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex: 1 1 auto; min-width: 0; }
+.topbar-right .updated-pill { flex: 0 0 auto; }
+.top-search { position: relative; margin: 0; width: 288px; max-width: 100%; flex: 0 1 288px; }
+.top-search-status {
+  position: absolute;
+  right: 2px;
+  top: calc(100% + 5px);
+  margin: 0;
+  max-width: 340px;
+  text-align: right;
+  z-index: 40;
+  pointer-events: none;
+  text-shadow: 0 1px 6px rgba(10, 11, 20, 0.95);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .sidebar, .app .main { transition: none !important; }
+}
 
 .card {
   background: linear-gradient(180deg, #1e2034 0%, #1a1c2d 100%);
@@ -1667,6 +1727,7 @@ textarea {
 @media (max-width: 1100px) {
   :root { --sidebar-w: 224px; }
   .main-inner { padding: 20px 20px 46px; }
+  .top-search { width: 240px; flex-basis: 240px; }
   .boss-preview-grid { grid-template-columns: 1fr; }
   .start-card { padding: 36px 30px 22px; }
 }
@@ -2207,7 +2268,7 @@ textarea {
      Dashboard shell
      ============================================================ -->
 <div class="app" id="appShell" hidden>
-  <aside class="sidebar" aria-label="사이드바">
+  <aside class="sidebar" id="sidebar" aria-label="사이드바">
     <div class="side-brand">
       <img class="brand-mascot" src="../bosses/orange_mushroom.png" alt="" width="40" height="40" loading="lazy" decoding="async" />
       <div>
@@ -2265,20 +2326,33 @@ textarea {
     <div class="main-inner">
 
       <!-- ======================================================
+           v38 — 상단 바: 사이드바 토글 · 메생이 · 기준 시각 · 캐릭터 검색바
+           (옛 개요 제목 '한눈에 보기'와 슬로건은 제거, 그 자리에 '메생이' 세 글자)
+           ====================================================== -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="사이드바 접기" aria-expanded="true" aria-controls="sidebar" title="사이드바 접기/펼치기">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+          </button>
+          <div class="topbar-brand pixel">메생이</div>
+        </div>
+        <div class="topbar-right">
+          <span class="updated-pill" id="updatedAt">업데이트 대기</span>
+          <form class="top-search" id="topSearchForm" novalidate>
+            <label class="sr-only" for="topSearchInput">다른 캐릭터 닉네임 검색</label>
+            <div class="side-search-box">
+              <input id="topSearchInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 검색… (Enter)" />
+              <button type="submit" id="topSearchBtn" aria-label="캐릭터 검색">🔍</button>
+            </div>
+            <p class="side-search-status top-search-status" id="topSearchStatus" aria-live="polite"></p>
+          </form>
+        </div>
+      </header>
+
+      <!-- ======================================================
            View 1: 한눈에 보기 (Overview)
            ====================================================== -->
       <section class="view" id="view-overview" data-view-panel="overview">
-        <header class="view-head">
-          <div>
-            <h2 class="view-title pixel">한눈에 보기</h2>
-            <p class="view-sub">캐릭터의 핵심만 깔끔하게 — 전투력 · 레벨 · 경험치 · 생성일 · 해방 여부</p>
-          </div>
-          <div class="view-actions">
-            <span class="updated-pill" id="updatedAt">업데이트 대기</span>
-            <button class="btn btn-ghost" id="saveCardBtn" type="button">📸 카드 저장</button>
-            <button class="btn btn-ghost" id="refreshBtn" type="button">↻ 새로고침</button>
-          </div>
-        </header>
 
         <!-- Hero strip -->
         <section class="card hero-strip">
@@ -2658,6 +2732,15 @@ textarea {
           <button type="button" class="btn" id="importTextBtn">붙여넣은 JSON 불러오기</button>
         </div>
         <p class="modal-hint" id="importStatus" aria-live="polite"></p>
+      </section>
+
+      <section class="modal-section" id="toolsSection">
+        <h3>도구</h3>
+        <p class="modal-desc">요약 카드를 이미지로 저장하거나, 실시간 서버에서 최신 정보를 다시 불러올 수 있어요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="saveCardBtn">📸 카드 저장</button>
+          <button type="button" class="btn" id="refreshBtn">↻ 새로고침</button>
+        </div>
       </section>
 
       <section class="modal-section">
@@ -9356,8 +9439,36 @@ function normEquips(arr) {
   var MAESAENGI_EGG_NEED = 14;
   var emptySearchStreak = 0;
   var MAESAENGI_EGG_SRC = "../assets/real-maesaengi.jpg";
+  /* v38 — 사이드바 접기/펼치기 상태 (localStorage 유지 · 기본값: 펼침) */
+  var SIDEBAR_KEY = "ms_pc_sidebar_collapsed";
+  var sidebarCollapsed = false;
   var refreshBusy = false;
   var hasStoredCharacter = false;
+
+  function applySidebarState(collapsed, persist) {
+    sidebarCollapsed = !!collapsed;
+    var app = el("appShell");
+    if (app) app.classList.toggle("side-collapsed", sidebarCollapsed);
+    var btn = el("sidebarToggle");
+    if (btn) {
+      btn.setAttribute("aria-expanded", sidebarCollapsed ? "false" : "true");
+      btn.setAttribute("aria-label", sidebarCollapsed ? "사이드바 펼치기" : "사이드바 접기");
+      btn.setAttribute("title", sidebarCollapsed ? "사이드바 펼치기" : "사이드바 접기");
+    }
+    if (persist) {
+      try { localStorage.setItem(SIDEBAR_KEY, sidebarCollapsed ? "1" : "0"); } catch (e) { /* storage unavailable */ }
+    }
+  }
+
+  function loadSidebarState() {
+    var collapsed = false;
+    try { collapsed = localStorage.getItem(SIDEBAR_KEY) === "1"; } catch (e) { collapsed = false; }
+    applySidebarState(collapsed, false);
+  }
+
+  function toggleSidebar() {
+    applySidebarState(!sidebarCollapsed, true);
+  }
 
   function getSavedApiServer() {
     var v = "";
@@ -9860,22 +9971,27 @@ function normEquips(arr) {
     box.classList.toggle("ok", kind === "ok");
   }
 
-  function setSideSearchStatus(msg, kind) {
-    var box = el("sideSearchStatus");
+  function setSearchStatusBox(id, msg, kind) {
+    var box = el(id);
     if (!box) return;
     box.textContent = msg || "";
     box.classList.toggle("error", kind === "error");
     box.classList.toggle("ok", kind === "ok");
   }
 
+  function setSideSearchStatus(msg, kind) { setSearchStatusBox("sideSearchStatus", msg, kind); }
+  function setTopSearchStatus(msg, kind) { setSearchStatusBox("topSearchStatus", msg, kind); }
+
   function setSearchBusy(busy) {
     searchBusy = busy;
     var startBtn = el("startSubmitBtn");
     var startLabel = el("startSubmitLabel");
     var sideBtn = el("sideSearchBtn");
+    var topBtn = el("topSearchBtn");
     if (startBtn) { startBtn.disabled = busy; startBtn.classList.toggle("is-loading", busy); }
     if (startLabel) startLabel.textContent = busy ? "불러오는 중…" : "불러오기";
     if (sideBtn) sideBtn.disabled = busy;
+    if (topBtn) topBtn.disabled = busy;
     var sampleBtn = el("startSampleBtn");
     if (sampleBtn) sampleBtn.disabled = busy;
   }
@@ -9959,20 +10075,21 @@ function normEquips(arr) {
     });
   }
 
-  function sideCharacterSearch() {
+  /* v38 — 사이드바 검색과 상단 검색바가 같은 흐름을 씀 (빈 검색 14번 카운터도 공유) */
+  function quickCharacterSearch(inputId, setStatus) {
     if (searchBusy) return;
-    var input = el("sideSearchInput");
+    var input = el(inputId);
     var name = input ? input.value.trim().replace(/\s+/g, " ") : "";
     if (!name) {
       if (bumpEmptySearchStreak()) return;
-      setSideSearchStatus("캐릭터 닉네임을 입력해 주세요.", "error");
+      setStatus("캐릭터 닉네임을 입력해 주세요.", "error");
       if (input) input.focus();
       return;
     }
     emptySearchStreak = 0;
     if (name.length > 24) name = name.slice(0, 24);
     setSearchBusy(true);
-    setSideSearchStatus("'" + name + "' 불러오는 중…", "");
+    setStatus("'" + name + "' 불러오는 중…", "");
     // v28 — 성장 타임라인도 캐릭터 조회와 동시에 병렬로 시작
     var preServer = getApiServer();
     var growthPrefetch = requestGrowthHistory(preServer, name).catch(function () { return null; });
@@ -9980,7 +10097,7 @@ function normEquips(arr) {
       applyLivePayload(data);
       var c = DATA.character;
       setSearchBusy(false);
-      setSideSearchStatus("불러오기 완료! " + c.name + " · Lv." + c.level, "ok");
+      setStatus("불러오기 완료! " + c.name + " · Lv." + c.level, "ok");
       if (input) input.value = "";
       state.view = "overview";
       showAppShell();
@@ -9988,9 +10105,12 @@ function normEquips(arr) {
       startGrowthFetch(preServer, c.name, { prefetch: growthPrefetch });
     }).catch(function (err) {
       setSearchBusy(false);
-      setSideSearchStatus(searchErrorMessage(err), "error");
+      setStatus(searchErrorMessage(err), "error");
     });
   }
+
+  function sideCharacterSearch() { quickCharacterSearch("sideSearchInput", setSideSearchStatus); }
+  function topCharacterSearch() { quickCharacterSearch("topSearchInput", setTopSearchStatus); }
 
   function refreshCurrent() {
     if (refreshBusy) return;
@@ -10254,8 +10374,10 @@ function normEquips(arr) {
     on("startSampleBtn", "click", loadSample);
     on("startBackBtn", "click", showAppShell);
 
-    // Sidebar quick search
+    // Sidebar quick search + v38 상단 검색바 + 사이드바 접기/펼치기
     on("sideSearchForm", "submit", function (ev) { ev.preventDefault(); sideCharacterSearch(); });
+    on("topSearchForm", "submit", function (ev) { ev.preventDefault(); topCharacterSearch(); });
+    on("sidebarToggle", "click", toggleSidebar);
 
     // v31 — 이스터에그 모달 닫기(✕ · 바깥 클릭 · Esc는 공통 모달 처리) + 닉네임 입력 시 연속 카운터 초기화
     on("maesaengiEggClose", "click", closeMaesaengiEgg);
@@ -10265,7 +10387,7 @@ function normEquips(arr) {
         if (ev.target === eggModal) closeMaesaengiEgg();
       });
     }
-    ["startName", "sideSearchInput"].forEach(function (id) {
+    ["startName", "sideSearchInput", "topSearchInput"].forEach(function (id) {
       var inp = el(id);
       if (inp) inp.addEventListener("input", function () {
         if (inp.value.trim()) emptySearchStreak = 0;
@@ -10524,7 +10646,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v37-5"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v38"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
@@ -10601,6 +10723,7 @@ function normEquips(arr) {
     fillSettingsForm();
     refreshApiUi();
     bindEvents();
+    loadSidebarState();
 
     var storedGrowth = loadStoredGrowth();
     if (storedGrowth && hasStoredCharacter && storedGrowth.name && storedGrowth.name === DATA.character.name) {
