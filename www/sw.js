@@ -1,4 +1,4 @@
-/* 메생이 PWA 오프라인 셸 서비스 워커 (v38.2)
+/* 메생이 PWA 오프라인 셸 서비스 워커 (v39.1)
  * - 앱 셸(HTML/CSS/JS/아이콘/보스 이미지/픽셀 폰트)을 캐시해 오프라인에서도 화면이 열리게 합니다.
  * - HTML 페이지 요청(내비게이션 · / · /index.html · /pc/ · /pc/index.html)은 network-first(no-store):
  *   배포 직후에는 항상 최신 HTML을 먼저 받고, 오프라인/실패 시에만 캐시로 폴백합니다.
@@ -11,7 +11,7 @@
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  *   (HTML 안의 SW_SHELL_CACHE 도 함께 맞춰 주세요)
  */
-const CACHE_NAME = "maesaengi-shell-v39";
+const CACHE_NAME = "maesaengi-shell-v39-1";
 
 const APP_SHELL = [
   "./",
@@ -27,16 +27,24 @@ const APP_SHELL = [
   "./fonts/Galmuri11-Bold.woff2",
   "./bosses/adversary.png",
   "./bosses/black_mage.png",
-  "./bosses/darknell.png",
+  "./bosses/damien.png",
+  "./bosses/djunkel.png",
+  "./bosses/dusk.png",
   "./bosses/gloom.png",
   "./bosses/hilde.png",
+  "./bosses/kaling.png",
   "./bosses/kalos.png",
+  "./bosses/limbo.png",
+  "./bosses/lotus.png",
   "./bosses/lucid.png",
+  "./bosses/magnus.png",
   "./bosses/orange_mushroom.png",
+  "./bosses/pinkbean.png",
   "./bosses/seren.png",
   "./bosses/slime.png",
   "./bosses/verus_hilla.png",
-  "./bosses/will.png"
+  "./bosses/will.png",
+  "./bosses/zakum.png"
 ];
 
 self.addEventListener("install", (event) => {
