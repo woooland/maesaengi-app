@@ -4088,6 +4088,7 @@ function normEquips(arr) {
   var CP_SNAPSHOT_KEY = "gs_cp_snapshot";
   var cpChangeReason = null;
   var cpReasonOpen = false;
+  var statContext = null;   // v39.2 — Worker v2.11 statContext (현재 final_stat 총합 · 모든 캐릭터 Δ전투력 시뮬용)
   var LOCAL_CP_STAT_PICKS = [
     { key: "bossDmg", label: "보공", name: "보스 몬스터 공격 시 데미지", pct: true },
     { key: "ied", label: "방무", name: "방어율 무시", pct: true },
@@ -5267,6 +5268,8 @@ function normEquips(arr) {
     if (fromWorker) cpChangeReason = fromWorker;
     else if (isV24 || hasField) cpChangeReason = null; // v2.4 가 변동 없음/직전 없음이라고 답한 경우
     else cpChangeReason = prev ? buildLocalCpReason(prev, cur, today) : null;
+    /* v39.2 — Worker v2.11 statContext (없는 구 Worker 응답이면 null) */
+    statContext = (src && typeof src === "object" && src.statContext && typeof src.statContext === "object") ? src.statContext : null;
     saveStoredCpReason();
     applyHyperBasisFromPayload(src, character);
   }
@@ -7739,8 +7742,11 @@ function normEquips(arr) {
    *         CP' = CP × ((4M+S+4ΔM')/(4M+S)) × ((A+ΔA')/A) 로 Δ전투력 추정 ('추정' 배지)
    *       · ΔM' = Δ주스탯 × (1+주스탯%/100)  (스타포스 주스탯은 잠재 스탯% 적용)
    *       · ΔA' = Δ공마 × (1+공마%/100)      (잠재 %는 장착 장비 잠재 텍스트에서 합산)
-   *   · 기준 스탯(주스탯·부스탯·공격력): Worker cpChangeReason 의 현재 스탯 값(정확) →
-   *       없으면 이 기기에 저장해 둔 마지막 기준값(gs_sf_basis) 사용. 둘 다 없으면 Δ주스탯/Δ공마만 표시.
+   *   · 기준 스탯(주스탯·부스탯·공격력):
+   *       1) v39.2 — Worker v2.11 statContext (최우선 · 모든 캐릭터 · 현재 final_stat 총합)
+   *          직업 주스탯(mainStatKey)으로 STR/DEX/INT/LUK 와 공격력/마력(INT→마력) 자동 선택
+   *       2) 폴백: Worker cpChangeReason 의 현재 스탯 값(정확) — v2.10 이하 환경
+   *       3) 폴백: 이 기기에 저장해 둔 마지막 기준값(gs_sf_basis). 다 없으면 Δ주스탯/Δ공마만 표시.
    *   · 강화 비용: KMS 공식 비용식 + 성공확률 (비용: 1000 + L³(S+1)^k / 분모, k=1(<10성)/2.7,
    *       분모 0~9성 36 · 10~14성 571/314/214/157/107 · 15·16성 200 · 17성 150 · 18성 70 · 19성 45
    *       · 20성 200 · 21성 125 · 22성 200 · 십의 자리 반올림) — 할인·파괴·복구 제외
@@ -7871,6 +7877,35 @@ function normEquips(arr) {
     return { main: "STR", sub: "DEX", atk: "공격력" };
   }
 
+  /* v39.2 — Worker v2.11 statContext(현재 final_stat 총합)에서 기준 스탯 읽기 (모든 캐릭터) */
+  function sfSubByMain(k) {
+    if (k === "STR") return "DEX";
+    if (k === "DEX") return "STR";
+    if (k === "INT") return "LUK";
+    if (k === "LUK") return "DEX";
+    return "DEX";
+  }
+  function sfParseBasisFromStatContext() {
+    var sc = statContext;
+    if (!sc || typeof sc !== "object") return null;
+    var job = DATA && DATA.character ? DATA.character.job : "";
+    var jk = sfJobKeys(job);
+    var mainKey = (typeof sc.mainStatKey === "string" && /^(STR|DEX|INT|LUK)$/.test(sc.mainStatKey)) ? sc.mainStatKey : jk.main;
+    var subKey = (jk.main === mainKey) ? jk.sub : sfSubByMain(mainKey);
+    var atkKey = mainKey === "INT" ? "마력" : "공격력";
+    var main = Number(sc[mainKey]);
+    var sub = Number(sc[subKey]);
+    var atk = Number(atkKey === "마력" ? sc.magicPower : sc.attackPower);
+    if (!(main > 0) || !(atk > 0)) return null;
+    if (!(sub >= 0)) sub = 0;
+    return {
+      name: String(DATA && DATA.character ? DATA.character.name : ""),
+      date: String(DATA && DATA.character && DATA.character.updatedDate ? DATA.character.updatedDate : ""),
+      mainKey: mainKey, subKey: subKey, atkKey: atkKey,
+      main: main, sub: sub, atk: atk,
+      source: "statContext"
+    };
+  }
   /* cpChangeReason 의 '스탯' 변동 항목(detail: "DEX 46,350 → 45,093")에서 현재 값 추출 */
   function sfParseBasisFromReason() {
     var r = cpChangeReason;
@@ -7916,8 +7951,13 @@ function normEquips(arr) {
   }
   function sfBasis() {
     var name = String(DATA && DATA.character ? DATA.character.name : "");
-    var fresh = sfParseBasisFromReason();
+    /* v39.2 — 1순위: Worker v2.11 statContext (모든 캐릭터 · 추가 API 호출 없음) */
+    var fresh = sfParseBasisFromStatContext();
     if (fresh) { sfSaveBasisCache(fresh); return fresh; }
+    /* 2순위: Worker v2.10 이하 — cpChangeReason 현재 스탯 값 */
+    fresh = sfParseBasisFromReason();
+    if (fresh) { sfSaveBasisCache(fresh); return fresh; }
+    /* 3순위: 이 기기에 저장해 둔 마지막 기준값 */
     var cached = sfLoadBasisCache(name);
     if (cached) { cached.source = "cache"; return cached; }
     return null;
@@ -7984,6 +8024,7 @@ function normEquips(arr) {
     var eq = DATA && DATA.equips ? DATA.equips : [];
     var basis = sfBasis();
     var jk = sfJobKeys(DATA && DATA.character ? DATA.character.job : "");
+    if (basis && basis.mainKey && basis.atkKey) jk = { main: basis.mainKey, sub: basis.subKey, atk: basis.atkKey };
     var pct = sfPotPct(jk.main, jk.atk);
     var out = [];
     eq.forEach(function (e, i) {
@@ -8134,7 +8175,7 @@ function normEquips(arr) {
     var footBits = ["KMS 공식 스타포스 증가표"];
     if (hasBasis) {
       var bs = rank.basis;
-      footBits.push("기준 " + bs.mainKey + " " + grpNum(bs.main) + " · " + bs.subKey + " " + grpNum(bs.sub || 0) + " · " + bs.atkKey + " " + grpNum(bs.atk) + (bs.source === "cpChangeReason" ? "(현재)" : "(저장값 " + (bs.date || "") + ")") + " → 공식 비율식 추정");
+      footBits.push("기준 " + bs.mainKey + " " + grpNum(bs.main) + " · " + bs.subKey + " " + grpNum(bs.sub || 0) + " · " + bs.atkKey + " " + grpNum(bs.atk) + ((bs.source === "statContext" || bs.source === "cpChangeReason") ? "(현재)" : "(저장값 " + (bs.date || "") + ")") + " → 공식 비율식 추정");
     }
     footBits.push("비용 = 1회 공식 비용 ÷ 성공확률(할인·파괴 제외)");
 
@@ -10832,6 +10873,7 @@ function normEquips(arr) {
     source = "sample";
     cpChangeReason = null;
     cpReasonOpen = false;
+    statContext = null;
     growthHistory = sample.growthHistory ? normGrowthHistory(sample.growthHistory) : null;
     if (growthHistory) {
       growthHistory.source = "sample";
@@ -10867,6 +10909,7 @@ function normEquips(arr) {
     [CP_REASON_KEY, CP_SNAPSHOT_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } });
     cpChangeReason = null;
     cpReasonOpen = false;
+    statContext = null;
     presetData.equip = null; presetData.ability = null; presetData.roles = {};
     resetHexa();
     growthHistory = null;
@@ -11192,7 +11235,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v39-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v39-2"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
