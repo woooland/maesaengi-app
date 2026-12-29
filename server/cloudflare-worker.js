@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.8
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.9
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
@@ -11,6 +11,17 @@
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.9 변경 — HEXA 코어 강화 로드맵(hexaMatrix)
+ *   · /maplestory/v1/character/hexamatrix 1개 추가 (기존 hexamatrix-stat 은 그대로 유지)
+ *     - 과거 날짜 스냅샷(CP_EXTRA_ENDPOINTS · fetchExtraForDate)에는 넣지 않아 과거·성장 조회 비용 증가 없음
+ *     - /api/character 현재 날짜 조회에서만 1회 병렬 조회 (subrequest 최대 33 + 일시 오류 재시도 1 = 34 ≤ 50)
+ *     - 엣지 캐시: 현재 날짜 1,800초(30분) · 과거 날짜 7일 (fresh=1 이면 우회) — 코어 레벨은 자주 안 바뀜
+ *     - 일시 오류(429·5xx·네트워크) 1회 재시도, 400/404(6차 전직 전 등 데이터 없음)는 null
+ *   · /api/character 응답에 hexaMatrix 추가:
+ *       { cores: [{ name, type, level(0~30), linkedSkills: [hexa_skill_id...] }] }
+ *     (응답이 없거나 실패하면 hexaMatrix: null — 기존 필드는 그대로 유지)
+ *   · /health version "2.9" · patch "2.9.0" · features 에 "hexaMatrix" 추가
  *
  * v2.8.2 핫픽스 (version 2.8 유지 · /health patch "2.8.2") — 불완전 응답이 엣지 캐시에 굳는 버그 수정
  *   · 원인: NEXON Open API 개발 단계 한도(초당 5회 · 429 OPENAPI00007)에 걸려 확장 스냅샷/성장 표본 중
@@ -150,8 +161,8 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.8";
-const WORKER_PATCH = "2.8.2";
+const WORKER_VERSION = "2.9";
+const WORKER_PATCH = "2.9.0";
 const MAX_NAME_LEN = 24;
 
 /* ================================================================== *
@@ -165,6 +176,7 @@ const EDGE_TTL = {
   PAST_NEXON: 604800,     // 7일 — 과거 날짜 Nexon 응답 (불변)
   PAST_MISSING: 21600,    // 6시간 — 과거 날짜 데이터 없음(400/404/빈 응답)
   CURRENT_NEXON: 90,      // 90초 — 현재 날짜 Nexon 응답
+  HEXA_CORES: 1800,       // 30분 — HEXA 코어 레벨(현재 날짜, 자주 안 바뀜) · v2.9
   GUILD: 21600,           // 6시간 — 길드 id/basic
   CHARACTER_RESPONSE: 90, // 90초 — /api/character 응답
   GROWTH_RESPONSE: 300    // 5분 — /api/growth-history 응답
@@ -275,6 +287,17 @@ function nexonCachePolicy(path, params, todayKST) {
   }
   if (path === "/maplestory/v1/guild/id" || path === "/maplestory/v1/guild/basic") {
     return { key: key, ttl: EDGE_TTL.GUILD, negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0, past: past, bypassOnFresh: false, kind: "guild" };
+  }
+  // v2.9 — HEXA 코어 레벨은 자주 바뀌지 않아 현재 날짜 30분 캐시 (과거 날짜는 7일)
+  if (path === "/maplestory/v1/character/hexamatrix") {
+    return {
+      key: key,
+      ttl: past ? EDGE_TTL.PAST_NEXON : EDGE_TTL.HEXA_CORES,
+      negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0,
+      past: past,
+      bypassOnFresh: !past,
+      kind: past ? "past" : "current"
+    };
   }
   return {
     key: key,
@@ -617,6 +640,33 @@ function mapEquip(it) {
     advice: "",
     valueNote: ""
   };
+}
+
+/* ================================================================== *
+ * v2.9 — HEXA 코어 장착 목록(/maplestory/v1/character/hexamatrix)
+ *   Nexon 응답 character_hexa_core_equipment → { cores: [{ name, type, level, linkedSkills }] }
+ *   · level 은 0~30 으로 보정 · type 은 원문 그대로 (스킬 코어 · 마스터리 코어 · 강화 코어 · 공용 코어 등)
+ *   · linkedSkills 는 hexa_skill_id 문자열 배열 (원문 그대로)
+ *   · 응답 모양이 아니면 null — 6차 전직 전(400/404) · 일시 오류 모두 null 로 비차단
+ * ================================================================== */
+function mapHexaMatrix(hx) {
+  if (!hx || typeof hx !== "object" || !Array.isArray(hx.character_hexa_core_equipment)) return null;
+  const cores = hx.character_hexa_core_equipment.map(function (c) {
+    c = c || {};
+    let level = parseInt(c.hexa_core_level, 10);
+    if (!isFinite(level)) level = 0;
+    level = Math.max(0, Math.min(30, level));
+    const linked = Array.isArray(c.linked_skill) ? c.linked_skill.map(function (l) {
+      return (l && typeof l.hexa_skill_id === "string") ? l.hexa_skill_id : "";
+    }).filter(Boolean) : [];
+    return {
+      name: (typeof c.hexa_core_name === "string" && c.hexa_core_name) ? c.hexa_core_name : "6차 코어",
+      type: (typeof c.hexa_core_type === "string") ? c.hexa_core_type : "",
+      level: level,
+      linkedSkills: linked
+    };
+  });
+  return { cores: cores };
 }
 
 /* ================================================================== *
@@ -2350,6 +2400,26 @@ async function fetchExtraForDate(ocid, apiKey, date, opts) {
 }
 
 /**
+ * v2.9 — HEXA 코어 목록 조회 (현재 날짜 전용 · 과거 스냅샷·성장 표본에는 넣지 않음)
+ *   · 엣지 캐시: 현재 30분(HEXA_CORES) · fresh=1 이면 우회
+ *   · 일시 오류(429·5xx·네트워크)는 1회 재시도(추가 subrequest 최대 1) · 400/404 데이터 없음은 null
+ *   · subrequest 예산: id 1 + 현재 14(basic + 12 + hexamatrix) + 직전 최대 15 + 길드 3 = 33 (+재시도 1 = 34 ≤ 50)
+ */
+async function fetchHexaMatrix(ocid, apiKey, opts) {
+  try {
+    const hx = await nexonGet("/maplestory/v1/character/hexamatrix", { ocid: ocid }, apiKey, opts);
+    return mapHexaMatrix(hx);
+  } catch (e) {
+    if (!isTransientNexonError(e)) return null;
+    try {
+      await nexonSleep(NEXON_RETRY_DELAY_MS);
+      const again = await nexonGet("/maplestory/v1/character/hexamatrix", { ocid: ocid }, apiKey, opts);
+      return mapHexaMatrix(again);
+    } catch (e2) { return null; }
+  }
+}
+
+/**
  * v2.5 — 직전 유효 날짜 스냅샷 조회
  *   1) 어제 KST부터 최대 CP_REASON_LOOKBACK_DAYS(3)일 전까지 basic 1개씩만 순차 탐색해
  *      데이터가 있는 가장 최근 날짜 1개를 확정 (최대 3 subrequest)
@@ -2408,12 +2478,15 @@ async function handleCharacter(url, apiKey, cors, opts) {
 
     // 2) 기본 정보 · 스탯 · 장착 장비(+프리셋) · 어빌리티(+프리셋) · v2.5 확장 스냅샷 9종
     //    (date 생략 → KST 전일 기준) — basic 1 + 나머지 12 = 13 subrequest
+    //    v2.9 — 현재 날짜에서만 HEXA 코어 목록(/character/hexamatrix) 1회 추가 (subrequest 14)
     const results = await Promise.all([
       nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey, opts),
-      fetchExtraForDate(ocid, apiKey, null, opts)
+      fetchExtraForDate(ocid, apiKey, null, opts),
+      fetchHexaMatrix(ocid, apiKey, opts)
     ]);
     const basic = results[0] || {};
     const curExtra = results[1] || {};
+    const hexaMatrix = results[2] || null;
     const stat = curExtra.stat;
     const equip = curExtra.equip;
     const ability = curExtra.ability;
@@ -2550,6 +2623,7 @@ async function handleCharacter(url, apiKey, cors, opts) {
       equipPresets: buildEquipPresets(equip, equips),
       abilityPresets: buildAbilityPresets(ability),
       hyperStatPresets: buildHyperStatPresets(curExtra.hyper, stat, basic),
+      hexaMatrix: hexaMatrix,
       cpChangeReason: cpChangeReason,
       cpReasonComplete: cpReasonComplete
     }, 200, cors);
@@ -2912,7 +2986,7 @@ export default {
         patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix"]
       }, 200, cors);
     }
 
