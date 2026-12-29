@@ -3401,6 +3401,17 @@ function normEquips(arr) {
    * ------------------------------------------------------------------ */
   function fmtExpPct2(v) { return Number(v).toFixed(2).replace(/\.?0+$/, "") + "%"; }
 
+  /* v30 — 성장 기록이 현재 캐릭터 기준일보다 오래됐는지.
+   * 저장된 어제 타임라인을 오늘 값처럼 섞어 보여 주지 않기 위한 기준입니다. */
+  function growthIsStale() {
+    var c = DATA && DATA.character;
+    if (!c || !c.updatedDate) return false;
+    var gh = growthHistory;
+    if (!gh || !Array.isArray(gh.points) || !gh.points.length) return false;
+    var last = gh.points[gh.points.length - 1];
+    return !!(last && last.date && last.date < c.updatedDate);
+  }
+
   function growthDayOverDay() {
     var gh = growthHistory;
     if (!gh || !Array.isArray(gh.points) || gh.points.length < 2) return null;
@@ -3408,7 +3419,7 @@ function normEquips(arr) {
     var curDate = (DATA && DATA.character && DATA.character.updatedDate) || pts[pts.length - 1].date;
     var cur = null, i;
     for (i = pts.length - 1; i >= 0; i--) { if (pts[i].date === curDate) { cur = pts[i]; break; } }
-    if (!cur) cur = pts[pts.length - 1];
+    if (!cur) return null; // v30 — 기준일 시점이 없으면 어제 기록을 오늘로 오인해 증감을 계산하지 않음
     var prev = null;
     for (i = 0; i < pts.length; i++) {
       if (pts[i].date < cur.date && (!prev || pts[i].date > prev.date)) prev = pts[i];
@@ -4372,6 +4383,10 @@ function normEquips(arr) {
     if (!gh || !gh.points || !gh.points.length) {
       return { gh: null, isRange: false, points: [], from: null, to: null, partial: false, serverRange: null };
     }
+    // v30 — 성장 기록이 캐릭터 기준일보다 오래됐으면(갱신 중/실패) 어제 기록을 최신처럼 그리지 않는다
+    if (growthIsStale()) {
+      return { gh: gh, isRange: false, points: [], from: null, to: null, partial: false, serverRange: null };
+    }
     if (rangeState.preset === "all" || !rangeState.from || !rangeState.to) {
       return { gh: gh, isRange: false, points: gh.points, from: gh.points[0].date, to: gh.points[gh.points.length - 1].date, partial: false, serverRange: null };
     }
@@ -4398,6 +4413,9 @@ function normEquips(arr) {
   }
 
   function rangeResultHtml(active) {
+    if (growthIsStale()) {
+      return { empty: true, html: growthStatus === "error" ? "성장 기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요." : "성장 기록 불러오는 중…" };
+    }
     if (!growthHistory || !growthHistory.points || !growthHistory.points.length) {
       if (growthStatus === "loading") return { empty: true, html: "성장 기록 불러오는 중…" };
       if (growthStatus === "unsupported") return { empty: true, html: "성장 기록을 불러오면 날짜별 기간 성장을 계산해 줄게요." };
@@ -5015,7 +5033,9 @@ function normEquips(arr) {
     if (quick) {
       var gh = growthHistory;
       var hasPts = !!(gh && gh.points && gh.points.length);
-      if (hasPts) {
+      if (growthIsStale()) {
+        quick.innerHTML = '<span class="hero-fact"><b>성장 기록</b>' + (growthStatus === "error" ? "불러오지 못했어요" : "불러오는 중…") + "</span>";
+      } else if (hasPts) {
         var s = computeGrowthSummary(gh);
         var bits = [];
         if (s.startLevel !== null && s.currentLevel !== null) bits.push('<span class="hero-fact"><b>레벨</b>Lv.' + s.startLevel + " → Lv." + s.currentLevel + "</span>");
@@ -5116,6 +5136,7 @@ function normEquips(arr) {
           ? '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>선택한 기간의 기록을 불러오는 중…</div>'
           : '<div class="empty-note">선택한 기간에 표시할 성장 기록이 없어요. 다른 기간을 골라 보세요.</div>';
       }
+      else if (growthIsStale() && growthStatus !== "error") msg = '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>';
       else if (growthStatus === "loading") msg = '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>';
       else if (growthStatus === "unsupported") msg = '<div class="empty-note">전체 성장 타임라인은 서버 코드 업데이트 후 바로 볼 수 있어요.</div>';
       else if (growthStatus === "error") msg = '<div class="empty-note">성장 기록을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 캐릭터를 다시 불러와 주세요.</div>';
@@ -5313,7 +5334,7 @@ function normEquips(arr) {
     var sub = el("ovTimelineSub");
     if (sub) {
       if (active.isRange && hasPts) sub.textContent = "선택 기간 " + fmtDot(active.from) + " ~ " + fmtDot(active.to) + " · " + active.points.length + "개 시점";
-      else if (!hasPts) sub.textContent = growthStatus === "loading" ? "성장 기록 불러오는 중…" : (growthStatus === "unsupported" ? "조회 서버가 타임라인을 아직 제공하지 않아요" : "생성일부터 오늘까지의 성장 타임라인");
+      else if (!hasPts) sub.textContent = ((growthIsStale() && growthStatus !== "error") || growthStatus === "loading") ? "성장 기록 불러오는 중…" : (growthStatus === "error" && growthIsStale() ? "성장 기록을 불러오지 못했어요" : (growthStatus === "unsupported" ? "조회 서버가 타임라인을 아직 제공하지 않아요" : "생성일부터 오늘까지의 성장 타임라인"));
       else if (gh.isFullHistory) sub.textContent = "생성 " + fmtDot(gh.createdAt || "-") + " ~ 오늘 · " + gh.points.length + "개 시점";
       else sub.textContent = (gh.historyStartDate || GROWTH_FLOOR_DATE) + " ~ 오늘 · " + gh.points.length + "개 시점 (API 제공 범위)";
     }
@@ -5342,18 +5363,19 @@ function normEquips(arr) {
     renderRangeUi(active);
   }
 
-  /* 주간 그래프 행: 로컬 기록(DATA.history) 우선, 없는 날은 성장 타임라인(growthHistory)에서 채움 */
+  /* 주간 그래프 행: 서버 성장 타임라인(growthHistory) 우선 — v30.
+   * 로컬 DATA.history는 갱신 전 스냅샷(예: 어제 아침 값)일 수 있어 같은 날짜면 서버 값을 쓰고, 없는 날만 로컬로 채움 */
   function chartDayRow(key) {
     var hr = historyMap.get(key) || null;
     var gr = growthRowMap.get(key) || null;
     if (!hr && !gr) return null;
-    if (!hr) return gr;
     if (!gr) return hr;
+    if (!hr) return gr;
     return {
       date: key,
-      lv: (hr.lv && hr.lv !== "Lv.-") ? hr.lv : gr.lv,
-      exp: hr.exp > 0 ? hr.exp : gr.exp,
-      bossCp: metricRowValue(hr, "bossCp") > 0 ? metricRowValue(hr, "bossCp") : gr.bossCp,
+      lv: (gr.lv && gr.lv !== "Lv.-") ? gr.lv : hr.lv,
+      exp: gr.exp > 0 ? gr.exp : hr.exp,
+      bossCp: metricRowValue(gr, "bossCp") > 0 ? metricRowValue(gr, "bossCp") : metricRowValue(hr, "bossCp"),
       scouter: hr.scouter > 0 ? hr.scouter : gr.scouter,
       dps: hr.dps > 0 ? hr.dps : gr.dps
     };
@@ -5400,6 +5422,14 @@ function normEquips(arr) {
     var hasChartRows = (DATA.history && DATA.history.length) || (growthHistory && growthHistory.points && growthHistory.points.length);
     if (!hasChartRows) {
       wrap.innerHTML = '<div class="empty-note">주간 성장 기록이 아직 없어요.</div>';
+      el("weekSummary").innerHTML = "";
+      return;
+    }
+    // v30 — 성장 기록이 캐릭터 기준일보다 오래됐으면 어제 수치를 섞어 그리지 않고 갱신 상태를 보여 준다
+    if (growthIsStale()) {
+      wrap.innerHTML = growthStatus === "error"
+        ? '<div class="empty-note">성장 기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</div>'
+        : '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>';
       el("weekSummary").innerHTML = "";
       return;
     }
@@ -6227,7 +6257,8 @@ function normEquips(arr) {
     var rows = [];
     function row(ico, text) { return '<div class="tl-note-row"><span class="tl-note-ico" aria-hidden="true">' + ico + "</span><span>" + text + "</span></div>"; }
     if (!hasPts) {
-      if (growthStatus === "loading") rows.push(row("⏳", "성장 기록 불러오는 중…"));
+      if (growthIsStale()) rows.push(row(growthStatus === "error" ? "⚠️" : "⏳", growthStatus === "error" ? "성장 기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요." : "성장 기록 불러오는 중…"));
+      else if (growthStatus === "loading") rows.push(row("⏳", "성장 기록 불러오는 중…"));
       else if (growthStatus === "unsupported") rows.push(row("ℹ️", "지금 연결된 조회 서버는 전체 성장 타임라인 API를 아직 제공하지 않아요(v1). 서버가 업데이트되면 자동으로 표시돼요."));
       else if (growthStatus === "error") rows.push(row("⚠️", "성장 기록을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요."));
       else rows.push(row("🌱", "전체 성장 타임라인은 캐릭터를 불러오면 여기에 표시돼요."));
@@ -6324,7 +6355,7 @@ function normEquips(arr) {
           recentPill("최근 7일", fullS.recent7d);
       }
     }
-    if (notesEl) notesEl.innerHTML = rangeNotesHtml(gh, hasFull) + (active.isRange && hasPts
+    if (notesEl) notesEl.innerHTML = rangeNotesHtml(gh, hasPts) + (active.isRange && hasPts
       ? '<div class="tl-note-row"><span class="tl-note-ico">📆</span><span>선택 기간: <strong>' + esc(fmtDot(active.from)) + " ~ " + esc(fmtDot(active.to)) + "</strong> · " + active.points.length + "개 시점" + (active.partial ? " (저장된 기록 기준)" : " (서버 기간 조회)") + "</span></div>"
       : "");
 
@@ -6332,8 +6363,10 @@ function normEquips(arr) {
     var tableWrap = el("growthTableWrap");
     var tableCount = el("growthTableCount");
     if (tableWrap) {
-      if (!hasFull) {
-        tableWrap.innerHTML = '<div class="empty-note">표시할 성장 기록이 없어요.</div>';
+      if (!hasFull || growthIsStale()) {
+        tableWrap.innerHTML = growthIsStale()
+          ? (growthStatus === "error" ? '<div class="empty-note">성장 기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</div>' : '<div class="growth-loading"><span class="dot-spin" aria-hidden="true"></span>성장 기록 불러오는 중…</div>')
+          : '<div class="empty-note">표시할 성장 기록이 없어요.</div>';
         if (tableCount) tableCount.textContent = "0개 시점";
       } else {
         var ptsDesc = gh.points.slice().reverse();
@@ -7568,12 +7601,15 @@ function normEquips(arr) {
   var GROWTH_FILL_SPAN_DAYS = 20;
   var GROWTH_FILL_MAX_REQUESTS = 12;
 
-  function missingGrowthDates(points, endYMD) {
+  function missingGrowthDates(points, endYMD, startYMD) {
     var out = [];
     if (!points || !points.length) return out;
     var have = {};
     points.forEach(function (p) { if (p && p.date) have[p.date] = true; });
-    var cur = parseYMD(points[0].date);
+    // v30 — 첫 시점 이전의 빈 날짜(예: 서버가 12/22부터만 준 경우 12/17~12/21)도 함께 찾는다
+    var startStr = (startYMD && /^\d{4}-\d{2}-\d{2}$/.test(String(startYMD))) ? String(startYMD) : points[0].date;
+    if (startStr > points[0].date) startStr = points[0].date;
+    var cur = parseYMD(startStr);
     var endDt = parseYMD(endYMD);
     if (!cur || !endDt) return out;
     var guard = 0;
@@ -7589,36 +7625,40 @@ function normEquips(arr) {
   function fillMissingGrowthDates(server, name, gh) {
     if (!server || !name || !gh || gh.source !== "live" || !gh.points || gh.points.length < 2) return Promise.resolve(0);
     var today = todayYMD();
-    var span = diffDaysYMD(today, gh.points[0].date);
+    // v30 — 타임라인 시작 범위(historyStartDate)부터 오늘까지 빠진 날짜를 찾는다
+    var start = gh.historyStartDate || gh.createdAt || gh.points[0].date;
+    if (!start || start > gh.points[0].date) start = gh.points[0].date;
+    var span = diffDaysYMD(today, start);
     if (span < 0 || span > GROWTH_FILL_SPAN_DAYS) return Promise.resolve(0);
-    var missing = missingGrowthDates(gh.points, today);
+    var missing = missingGrowthDates(gh.points, today, start);
     if (!missing.length || missing.length > GROWTH_FILL_MAX_REQUESTS) return Promise.resolve(0);
     return ensureWorkerVersion(server).then(function (ver) {
       if (!versionAtLeast(ver, WORKER_RANGE_VERSION)) return 0;
       var have = {};
       gh.points.forEach(function (p) { if (p && p.date) have[p.date] = true; });
-      return Promise.all(missing.map(function (d) {
-        if (have[d]) return Promise.resolve(0);
-        have[d] = true;
-        return fetchRangeHistory(server, name, d, d).then(function (data) {
-          var extra = normGrowthHistory(data);
-          var added = 0;
-          if (extra && extra.points) {
-            extra.points.forEach(function (p) {
-              if (!p || !p.date || p.isCurrent) return;
-              if (gh.points.some(function (x) { return x.date === p.date; })) return;
-              gh.points.push({ date: p.date, level: p.level, expPct: p.expPct, combatPower: p.combatPower, isCurrent: false });
-              added++;
-            });
-          }
-          return added;
-        }).catch(function () { return 0; });
-      })).then(function (counts) {
-        var total = counts.reduce(function (a, b) { return a + b; }, 0);
-        if (!total) return 0;
+      var addedTotal = 0;
+      // v30 — 결측일 조회는 한 날짜씩 순차로 (한꺼번에 보내 서버의 NEXON 호출 한도를 다시 넘기지 않도록)
+      return missing.reduce(function (chain, d) {
+        return chain.then(function () {
+          if (have[d]) return;
+          have[d] = true;
+          return fetchRangeHistory(server, name, d, d).then(function (data) {
+            var extra = normGrowthHistory(data);
+            if (extra && extra.points) {
+              extra.points.forEach(function (p) {
+                if (!p || !p.date || p.isCurrent) return;
+                if (gh.points.some(function (x) { return x.date === p.date; })) return;
+                gh.points.push({ date: p.date, level: p.level, expPct: p.expPct, combatPower: p.combatPower, isCurrent: false });
+                addedTotal++;
+              });
+            }
+          }).catch(function () { /* 이 날짜는 다음 기회에 */ });
+        });
+      }, Promise.resolve()).then(function () {
+        if (!addedTotal) return 0;
         gh.points.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
         gh.summary = computeGrowthSummary(gh);
-        return total;
+        return addedTotal;
       });
     }).catch(function () { return 0; });
   }
@@ -7675,7 +7715,7 @@ function normEquips(arr) {
     saveStoredGrowth();
     renderAll();
     if (rangeState.preset !== "all") maybeFetchRange();
-    // v22 — 짧은 기록에서 빠진 날짜(예: 12/26)를 단일 날짜 조회로 채운 뒤 다시 렌더
+    // v30 — 최신 성장 기록이 도착하면 빠진 날짜를 같은 기준일로 채운 뒤 다시 그린다
     fillMissingGrowthDates(server, name, gh).then(function (added) {
       if (!added || !DATA.character || DATA.character.name !== name) return;
       saveStoredGrowth();
@@ -7705,15 +7745,13 @@ function normEquips(arr) {
     }).catch(function (err) {
       if (!DATA.character || DATA.character.name !== name) return;
       if (growthHistory && growthHistory.points && growthHistory.points.length) {
-        growthStatus = "ready"; // 이미 보고 있던 타임라인이 있으면 그대로 유지
+        // v30 — 저장된 기록이 현재 기준일보다 오래됐으면 '불러오는 중'에 머물지 않고 실패 상태로 표시
+        growthStatus = growthIsStale() ? "error" : "ready";
         renderAll();
         return;
       }
       growthStatus = (err && err.kind === "unsupported") ? "unsupported" : "error";
-      renderOverviewTimeline();
-      renderGrowthView();
-      renderHero();
-      renderStats();
+      renderAll();
     });
   }
 
@@ -8488,12 +8526,26 @@ function normEquips(arr) {
 
   /* ------------------------------------------------------------------ *
    *  PWA service worker (optional; skipped on capacitor:// etc.)
-   *  v22 — PC 페이지도 같은 SW를 등록하고 로드 시 업데이트를 확인해
-   *  구버전 SW/캐시에 갇힌 브라우저도 즉시 최신 버전으로 교체되게 합니다.
-   *    - updateViaCache: "none" (sw.js HTTP 캐시 무시)
-   *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — sessionStorage 가드로 무한 루프 방지
+   *  v30 — 구버전 SW(v21 이하)가 남긴 캐시(v13·v15·v21 등)를 첫 방문에서도 확실히 정리:
+   *    - 페이지에서 직접 이전 maesaengi-shell-* 캐시를 지우고(스스로 정리)
+   *    - updateViaCache: "none" + reg.update() + 대기 중 워커에 SKIP_WAITING 메시지
+   *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
-  var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded";
+  var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
+  var SW_SHELL_CACHE = "maesaengi-shell-v30"; // www/sw.js 의 CACHE_NAME 과 동기화
+
+  function cleanupOldShellCaches() {
+    if (typeof caches === "undefined" || !caches.keys) return;
+    try {
+      caches.keys().then(function (keys) {
+        keys.forEach(function (k) {
+          if (/^maesaengi-shell-/.test(k) && k !== SW_SHELL_CACHE) {
+            try { caches.delete(k); } catch (e) { /* ignore */ }
+          }
+        });
+      }).catch(function () { /* ignore */ });
+    } catch (e) { /* ignore */ }
+  }
 
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
@@ -8501,18 +8553,36 @@ function normEquips(arr) {
     var allowed = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
     if (!allowed) return;
     var hadController = !!navigator.serviceWorker.controller;
-    try { sessionStorage.removeItem(SW_RELOAD_GUARD_KEY); } catch (e) { /* ignore */ }
+    cleanupOldShellCaches();
     navigator.serviceWorker.addEventListener("controllerchange", function () {
-      if (!hadController) return;
-      var already = false;
-      try { already = sessionStorage.getItem(SW_RELOAD_GUARD_KEY) === "1"; } catch (e) { already = false; }
-      if (already) return;
-      try { sessionStorage.setItem(SW_RELOAD_GUARD_KEY, "1"); } catch (e) { /* ignore */ }
+      if (!hadController) return; // 첫 설치 — 이미 최신 페이지이므로 새로고침 불필요
+      var last = 0;
+      try { last = Number(sessionStorage.getItem(SW_RELOAD_GUARD_KEY) || "0") || 0; } catch (e) { last = 0; }
+      if (last && (Date.now() - last) < 15000) return; // 15초 안 반복 리로드 방지
+      try { sessionStorage.setItem(SW_RELOAD_GUARD_KEY, String(Date.now())); } catch (e) { /* ignore */ }
       window.location.reload();
     });
+    function activateWaiting(reg) {
+      try { if (reg && reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) { /* ignore */ }
+    }
     function start() {
       navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).then(function (reg) {
-        try { reg.update(); } catch (e) { /* ignore */ }
+        cleanupOldShellCaches();
+        activateWaiting(reg);
+        try {
+          var upd = reg.update();
+          if (upd && upd.then) upd.then(function () { activateWaiting(reg); cleanupOldShellCaches(); }).catch(function () { /* ignore */ });
+        } catch (e) { /* ignore */ }
+        try {
+          if (reg.installing) reg.installing.addEventListener("statechange", function () { activateWaiting(reg); cleanupOldShellCaches(); });
+        } catch (e2) { /* ignore */ }
+        try {
+          if (navigator.serviceWorker.ready && navigator.serviceWorker.ready.then) {
+            navigator.serviceWorker.ready.then(function () { cleanupOldShellCaches(); });
+          }
+        } catch (e3) { /* ignore */ }
+        window.setTimeout(cleanupOldShellCaches, 1500);
+        window.setTimeout(cleanupOldShellCaches, 4000);
       }).catch(function () { /* offline shell is optional */ });
     }
     if (document.readyState === "complete") start();

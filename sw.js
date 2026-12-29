@@ -1,13 +1,17 @@
-/* 메생이 PWA 오프라인 셸 서비스 워커 (v29)
+/* 메생이 PWA 오프라인 셸 서비스 워커 (v30)
  * - 앱 셸(HTML/CSS/JS/아이콘/보스 이미지/픽셀 폰트)을 캐시해 오프라인에서도 화면이 열리게 합니다.
  * - HTML 페이지 요청(내비게이션 · / · /index.html · /pc/ · /pc/index.html)은 network-first(no-store):
  *   배포 직후에는 항상 최신 HTML을 먼저 받고, 오프라인/실패 시에만 캐시로 폴백합니다.
- * - activate 시 현재 CACHE_NAME을 뺀 모든 이전 캐시(maesaengi-shell-* 포함)를 삭제하고
+ * - install: 자산을 하나씩 개별로 캐시합니다. 한 파일이 실패해도 설치가 막히지 않고(구버전 SW에 갇히지 않음)
+ *   skipWaiting으로 대기 없이 새 버전으로 넘어갑니다.
+ * - activate: 현재 CACHE_NAME을 뺀 모든 이전 캐시(maesaengi-shell-* 포함)를 삭제하고
  *   skipWaiting + clients.claim으로 구버전 SW에 갇힌 탭도 즉시 새 버전으로 교체합니다.
+ * - message SKIP_WAITING: 페이지가 대기 중인 워커를 바로 활성화할 수 있게 합니다.
  * - CDN 폰트(jsDelivr) 등 외부 요청은 캐시하지 않고 네트워크로 보냅니다.
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
+ *   (HTML 안의 SW_SHELL_CACHE 도 함께 맞춰 주세요)
  */
-const CACHE_NAME = "maesaengi-shell-v29";
+const CACHE_NAME = "maesaengi-shell-v30";
 
 const APP_SHELL = [
   "./",
@@ -37,7 +41,11 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.all(APP_SHELL.map((url) =>
+        fetch(url, { cache: "reload" })
+          .then((res) => (res && res.ok) ? cache.put(url, res) : null)
+          .catch(() => null) // 한 파일 실패가 전체 설치를 막지 않게 (구버전 SW에 갇힘 방지)
+      )))
       .then(() => self.skipWaiting())
   );
 });
@@ -51,6 +59,13 @@ self.addEventListener("activate", (event) => {
       ))
       .then(() => self.clients.claim())
   );
+});
+
+/* 페이지(v30 HTML)가 대기 중인 워커를 바로 활성화하도록 보내는 메시지 */
+self.addEventListener("message", (event) => {
+  if (event && event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 /* HTML 문서 요청인지 판별 (내비게이션 또는 / · /index.html · /pc/ · /pc/index.html) */
