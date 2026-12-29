@@ -1348,6 +1348,7 @@ button { font-family: inherit; }
 .eq-cat-upgrade { color: var(--mint); border-color: rgba(75,227,161,0.4); background: rgba(75,227,161,0.1); }
 .eq-cat-swap { color: var(--sky); border-color: rgba(108,184,255,0.4); background: rgba(108,184,255,0.1); }
 .eq-cat-event { color: var(--gold); border-color: rgba(255,200,87,0.4); background: rgba(255,200,87,0.1); }
+.eq-cat-junk { color: #ffb86b; border-color: rgba(255,138,61,0.45); background: rgba(255,138,61,0.12); }
 
 /* ONE signature (rarest) equip — golden highlight */
 .eq-row.is-signature td {
@@ -1786,7 +1787,7 @@ textarea {
 
 
 /* v21(#3661) — 💬 세팅 총평 (초간단 한눈에) */
-.eq-harmony { background: linear-gradient(180deg, #20233a 0%, #1a1c2e 100%); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; }
+.eq-harmony { background: linear-gradient(180deg, #20233a 0%, #1a1c2e 100%); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; margin-top: 12px; margin-bottom: 12px; }
 .eq-harmony:empty { display: none; }
 .harmony-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .harmony-title { font-size: 13.5px; font-weight: 700; color: #fff; }
@@ -2034,7 +2035,6 @@ textarea {
     <div class="side-util">
       <button class="util-link" id="openSettingsSide" type="button"><span aria-hidden="true">⚙️</span> 설정 / 서버 / 백업</button>
       <div class="side-meta">
-        <div class="side-meta-line" id="sideCpSummary">전투력 - · 갱신 -</div>
         <div class="side-meta-links">
           <a href="../?view=mobile">📱 모바일</a>
           <span aria-hidden="true">·</span>
@@ -2291,7 +2291,6 @@ textarea {
         </div>
 
         <section class="card" id="equipTabCurrent">
-          <div class="eq-harmony" id="equipHarmonyCard"></div>
           <div class="boss-filter-row" id="eqFilters" role="group" aria-label="장비 필터" style="margin-bottom:12px;">
             <button class="pill active" data-filter="all" type="button">전체</button>
             <button class="pill" data-filter="upgrade" type="button">강화 추천</button>
@@ -2323,6 +2322,7 @@ textarea {
             </div>
           </div>
           <div id="equipSpecialSection"></div>
+          <div class="eq-harmony" id="equipHarmonyCard"></div>
           <div class="eq-foot">※ 슬롯 테두리 색은 잠재 등급(레전드리 초록 · 유니크 노랑 · 에픽 보라 · 레어 파랑)을 나타내요. 👑 <strong>대표 희귀</strong> 금빛 슬롯·행은 교환 가능·희귀도가 가장 높은 1개를 자동으로 골라 강조한 것이에요. ✨ <strong>특수·유틸</strong> 장비(경험치 유틸·드메 사냥템·안드로이드)는 교체·강화 목록에서 제외해 아래에 따로 모아 두었어요.</div>
         </section>
 
@@ -2515,7 +2515,11 @@ textarea {
   var TIER_CLASS = { L: "eq-tier-l", U: "eq-tier-u", E: "eq-tier-e", R: "eq-tier-r", N: "" };
   var TIER_NAME = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
   var ALLOWED_TONES = ["tag-gold", "tag-mint", "tag-maple", "tag-sky"];
-  var EQUIP_TAG_LABEL = { upgrade: "강화 추천", swap: "교체 고려", event: "이벤트·교불" };
+  var EQUIP_TAG_LABEL = { upgrade: "강화 추천", swap: "교체 고려", event: "이벤트·교불", junk: "잡옵" };
+  function equipTagText(e, t) {
+    if (t === "junk") return (e && e.junkTag) || EQUIP_TAG_LABEL.junk;
+    return EQUIP_TAG_LABEL[t] || t;
+  }
   var MUSHROOM_IMG = bossImgUrl("bosses/orange_mushroom.png");
   var WORKER_RANGE_VERSION = "2.1";
   var POT_ORDER = { L: 5, U: 4, E: 3, R: 2, N: 1 };
@@ -2785,6 +2789,41 @@ textarea {
     return "other";
   }
 
+  /* v33 — 직업군(물리/마법) 판정 + 반대 계열 잠재 옵션(잡옵) 감지
+   *  · 물리 직업: 전사·궁수·도적·해적 계열 / 마법 직업: 마법사 계열
+   *  · 제논(복합 주스탯)·미상 직업은 보수적으로 무효 판정하지 않아요. */
+  var EQUIP_JOB_MAGIC_RE = /마법사|아크메이지|비숍|에반|루미너스|배틀메이지|일리움|라라|키네시스/;
+  var EQUIP_JOB_PHYS_RE = /전사|히어로|팔라딘|다크나이트|아란|블래스터|데몬어벤져|데몬슬레이어|카이저|제로|아델|궁수|보우마스터|신궁|메르세데스|패스파인더|카인|렌|도적|나이트로드|섀도어|듀얼블레이드|카데나|칼리|팬텀|호영|해적|바이퍼|캡틴|캐논슈터|스트라이커|메카닉|엔젤릭버스터|아크|은월/;
+  var EQUIP_JOB = "";
+  function setEquipJob(job) { EQUIP_JOB = String(job || ""); }
+  function jobDamageClass(job) {
+    var s = String(job === undefined || job === null ? EQUIP_JOB : job);
+    if (!s || /제논/.test(s)) return "";
+    if (EQUIP_JOB_MAGIC_RE.test(s)) return "magic";
+    if (EQUIP_JOB_PHYS_RE.test(s)) return "physical";
+    return "";
+  }
+  function equipJunkStats(e) {
+    var cls = jobDamageClass();
+    var out = { cls: cls, junk: 0, valid: 0, kind: "" };
+    if (!cls) return out;
+    var atkRe = /공격력\s*\+?\s*\d+(?:\.\d+)?\s*%?/;
+    var magRe = /마력\s*\+?\s*\d+(?:\.\d+)?\s*%?/;
+    var badRe = cls === "physical" ? magRe : atkRe;
+    var goodRe = cls === "physical" ? atkRe : magRe;
+    var supportRe = /보스\s*몬스터.*데미지|보공|방어율\s*무시|방무|크리티컬\s*데미지|크뎀|재사용\s*대기시간\s*감소|쿨타임\s*감소|쿨감|(?:STR|DEX|INT|LUK|올스탯)\s*\+?\s*\d+(?:\.\d+)?\s*%/;
+    [String((e && e.potText) || ""), String((e && e.adiText) || "")].forEach(function (txt) {
+      var segs = txt.split(/\s*(?:·|\n|,|\|)\s*/).map(function (s) { return String(s || "").trim(); }).filter(function (s) { return s && !/없음$/.test(s); });
+      var j = 0, v = 0;
+      segs.forEach(function (s) {
+        if (badRe.test(s)) { j++; return; }
+        if (goodRe.test(s) || supportRe.test(s)) v++;
+      });
+      if (j > 0) { out.junk += j; out.valid += v; out.kind = cls === "physical" ? "마력" : "공격력"; }
+    });
+    return out;
+  }
+
   function equipOptionSegments(e) {
     var txt = String((e && e.potText) || "") + " · " + String((e && e.adiText) || "");
     return txt.split(/\s*(?:·|\n|,|\|)\s*/).map(function (s) { return String(s || "").trim(); }).filter(function (s) {
@@ -2801,14 +2840,18 @@ textarea {
     });
     return { drop: drop, meso: meso, total: drop + meso, lines: lines };
   }
-  function equipDealStats(e) {
+  function equipDealStats(e, job) {
     var boss = 0, ied = 0, atkPct = 0, critDmg = 0, cd = 0, dealLines = 0;
     var statSum = { STR: 0, DEX: 0, INT: 0, LUK: 0, ALL: 0, HP: 0 };
+    /* v33 — 직업군에 맞는 공격력%/마력%만 유효 공%로 합산 (반대 계열은 잡옵) */
+    var dealCls = jobDamageClass(job);
+    var atkPctRe = dealCls === "physical" ? /공격력\s*\+?\s*\d+(?:\.\d+)?\s*%/
+      : (dealCls === "magic" ? /마력\s*\+?\s*\d+(?:\.\d+)?\s*%/ : /(?:공격력|마력)\s*\+?\s*\d+(?:\.\d+)?\s*%/);
     equipOptionSegments(e).forEach(function (s) {
       var hit = false;
       if (/보스\s*몬스터.*데미지|보공/.test(s)) { boss++; hit = true; }
       if (/방어율\s*무시|방무/.test(s)) { ied++; hit = true; }
-      if (/(?:공격력|마력)\s*\+?\s*\d+(?:\.\d+)?\s*%/.test(s)) { atkPct++; hit = true; }
+      if (atkPctRe.test(s)) { atkPct++; hit = true; }
       if (/크리티컬\s*데미지|크뎀/.test(s)) { critDmg++; hit = true; }
       if (/재사용\s*대기시간\s*감소|쿨타임\s*감소|쿨감/.test(s)) { cd++; hit = true; }
       var ms = s.match(/(STR|DEX|INT|LUK|올스탯|HP)\s*\+?\s*(\d+(?:\.\d+)?)\s*%/);
@@ -2916,6 +2959,7 @@ textarea {
     if (isEmblem) slotTip = " 엠블렘에는 <strong>보스 몬스터 공격 시 데미지</strong> 옵션이 나오지 않아요. <strong>공격력/마력 %</strong>와 <strong>방어율 무시(방무)</strong>가 유효 옵션이에요.";
     var upgrade = false, swap = false, badgeOverride = "", badgeOverrideTone = "tag-sky";
     var action = "유지", advice = "";
+    var junk = equipJunkStats(e);
 
     function starTip() {
       if (noStar) return "";
@@ -2937,10 +2981,22 @@ textarea {
     }
     function finish() {
       if (/도전자|챌린저스/.test(name) && advice.indexOf("기간제") < 0) advice += " 도전자·챌린저스 기간제(이벤트) 장비예요.";
+      var junkOn = junk.junk > 0 && !meta.special && !fixedSlot && !seedRing;
+      var junkTagTxt = "";
+      if (junkOn) {
+        var jobTxt = String(EQUIP_JOB || "").trim();
+        var clsTxt = junk.cls === "physical" ? "물리 직업" : "마법 직업";
+        junkTagTxt = "유효 " + junk.valid + "줄 · 잡옵 " + junk.junk + "줄";
+        if (/^유지/.test(action)) action = "조건부 유지 · " + junk.kind + " 잡옵";
+        if (advice.indexOf("잡옵") < 0) {
+          advice = "⚠️ <strong>" + junk.kind + " 옵션 " + junk.junk + "줄</strong>은 " + (jobTxt ? "<strong>" + esc(jobTxt) + "</strong>(" + clsTxt + ")" : clsTxt) + "에게 효과 없는 <strong>잡옵</strong>이에요 (" + junkTagTxt + "). " + advice;
+        }
+      }
       var outTags = [];
       if (upgrade) outTags.push("upgrade");
       if (swap) outTags.push("swap");
       if (isEvent && !meta.special) outTags.push("event");
+      if (junkOn) outTags.push("junk");
       var badge = "-", tone = "tag-sky";
       if (badgeOverride) {
         badge = badgeOverride; tone = badgeOverrideTone || "tag-sky";
@@ -2948,9 +3004,10 @@ textarea {
         if (outTags.indexOf("upgrade") >= 0) { badge = "강화 추천"; tone = "tag-gold"; }
         else if (outTags.indexOf("swap") >= 0) { badge = "교체 고려"; tone = "tag-sky"; }
         else if (outTags.indexOf("event") >= 0) { badge = "이벤트·교불"; tone = "tag-maple"; }
+        else if (junkOn) { badge = "잡옵 " + junk.junk + "줄"; tone = "tag-gold"; }
         else if (/^유지/.test(action)) { badge = "유지"; tone = "tag-mint"; }
       }
-      return { action: action, advice: advice, tags: outTags, badge: badge, tone: tone, special: !!meta.special, specialReason: meta.reason || "", specialBadge: meta.badge || "", flags: equipFlagLabels(e) };
+      return { action: action, advice: advice, tags: outTags, badge: badge, tone: tone, junkTag: junkTagTxt, special: !!meta.special, specialReason: meta.reason || "", specialBadge: meta.badge || "", flags: equipFlagLabels(e) };
     }
 
     /* 0) 시드링 — 실전 보스 딜 핵심 스펙업 장비! 전용 배지·팁으로 안내 */
@@ -3359,6 +3416,7 @@ function normEquips(arr) {
         special: false,
         specialReason: "",
         specialBadge: "",
+        junkTag: "",
         flags: [],
         specialRingLevel: Math.max(0, Math.round(toNum(e.specialRingLevel, 0)))
       };
@@ -3373,6 +3431,7 @@ function normEquips(arr) {
       out.tags = gen.tags;
       out.badge = gen.badge;
       out.tone = gen.tone;
+      out.junkTag = gen.junkTag || "";
       out.flags = gen.flags;
       return out;
     }).slice(0, 30);
@@ -4793,8 +4852,10 @@ function normEquips(arr) {
       throw new Error("메생이 백업 JSON에서 캐릭터 데이터를 찾지 못했어요.");
     }
     function pick(a, b) { return src[a] !== undefined ? src[a] : src[b]; }
+    var character = normCharacter(pick("character", KEYS.character));
+    setEquipJob(character.job);
     return {
-      character: normCharacter(pick("character", KEYS.character)),
+      character: character,
       stats: normStats(pick("stats", KEYS.stats)),
       highlights: normHighlights(pick("highlights", KEYS.highlights)),
       bosses: normBosses(pick("bosses", KEYS.bosses)),
@@ -5149,16 +5210,6 @@ function normEquips(arr) {
     el("sideSampleChip").hidden = source !== "sample";
     renderPortrait(el("sideAvatar"), c.characterImage);
     el("sideBadges").innerHTML = createdBadgeHtml() + libPillHtml(c.liberationClear);
-    var sumEl = el("sideCpSummary");
-    if (sumEl) {
-      var cpNow = (typeof effectiveCombatPower === "function") ? effectiveCombatPower() : 0;
-      if (!(cpNow > 0)) cpNow = 0;
-      else if (source !== "user" && cpNow < 1000000) cpNow = cpNow * 10000; /* 샘플 "5,820만" → 58,200,000 */
-      var parts = ["전투력 " + (cpNow > 0 ? fmtMan(cpNow) : "-")];
-      var upd = c.updatedDate ? (parseYMD(c.updatedDate) ? fmtMD(parseYMD(c.updatedDate)) : String(c.updatedDate)) : "";
-      if (upd) parts.push(upd + (c.updatedTime ? " " + c.updatedTime : "") + " 갱신");
-      sumEl.textContent = parts.join(" · ");
-    }
   }
 
   function renderHero() {
@@ -5323,23 +5374,34 @@ function normEquips(arr) {
     var minV = Math.min.apply(null, valid);
     var maxV = Math.max.apply(null, valid);
     var spanV = maxV - minV;
-    var padV = spanV > 0 ? spanV * 0.18 : (isCp ? Math.max(maxV * 0.05, 1) : 1);
-    var lo = Math.max(isCp ? 0 : 1, minV - padV);
-    var hi = maxV + padV;
-    if (!isCp) {
-      lo = Math.floor(lo);
-      hi = Math.ceil(hi);
-      if (hi <= lo) hi = lo + 1;
+
+    /* v33 — nice step: Y축 눈금을 1·2·2.5·5·10배수(레벨은 정수)의 깔끔한 단위로 */
+    var tickTarget = compact ? 3 : 4;
+    function niceStepFor(span, count, allowHalf) {
+      var raw = span / Math.max(1, count - 1);
+      if (!(raw > 0) || !isFinite(raw)) return 1;
+      var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+      var norm = raw / mag;
+      var mult = norm <= 1 ? 1 : (norm <= 2 ? 2 : (allowHalf && norm <= 2.5 ? 2.5 : (norm <= 5 ? 5 : 10)));
+      var st = mult * mag;
+      if (!allowHalf) st = Math.max(1, Math.round(st));
+      return st;
     }
+    var step = niceStepFor(spanV > 0 ? spanV : (isCp ? Math.max(maxV * 0.08, 10) : 2), tickTarget, isCp);
+    var lo = Math.floor(minV / step) * step;
+    var hi = Math.ceil(maxV / step) * step;
+    if (isCp) lo = Math.max(0, lo);
+    else lo = Math.max(1, lo);
+    if (hi <= lo) hi = lo + step;
     function yOf(v) { return pT + (1 - (v - lo) / (hi - lo)) * plotH; }
     function fmtTick(v) { return isCp ? fmtMan(v) : ("Lv." + Math.round(v)); }
 
-    var tickCount = compact ? 3 : 4;
     var ticks = [];
-    for (var ti = 0; ti < tickCount; ti++) ticks.push(hi - (hi - lo) * ti / (tickCount - 1));
+    var tickSteps = Math.round((hi - lo) / step);
+    for (var ti = 0; ti <= tickSteps; ti++) ticks.push(lo + step * ti);
     var grid = ticks.map(function (tv, i) {
       var y = yOf(tv);
-      return '<line x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y.toFixed(1) + '" stroke="#2c3050" stroke-dasharray="' + (i === tickCount - 1 ? "0" : "4 4") + '" stroke-width="1"/>' +
+      return '<line x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y.toFixed(1) + '" stroke="#2c3050" stroke-dasharray="' + (i === 0 ? "0" : "4 4") + '" stroke-width="1"/>' +
         '<text x="' + (pL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" fill="#858cb0" font-size="' + fs + '">' + esc(fmtTick(tv)) + "</text>";
     }).join("");
 
@@ -7038,7 +7100,7 @@ function normEquips(arr) {
       var sig = o.i === sigIdx;
       var starHtml = e.star > 0 ? '<span class="eq-star">★' + e.star + "</span>" : '<span class="eq-star none">—</span>';
       var cats = e.tags.map(function (t) {
-        return '<span class="eq-cat eq-cat-' + t + '">' + esc(EQUIP_TAG_LABEL[t]) + "</span>";
+        return '<span class="eq-cat eq-cat-' + t + '">' + esc(equipTagText(e, t)) + "</span>";
       }).join(" ");
       var badge = (e.badge && e.badge !== "-") ? '<span class="tag ' + esc(e.tone) + ' eq-pct">' + esc(e.badge) + "</span>" : "";
       return '<tr class="eq-row' + (sig ? " is-signature" : "") + (o.i === state.equipSel ? " is-selected" : "") + '" tabindex="0" data-eq-idx="' + o.i + '" aria-label="' + esc(e.name) + ' 상세 보기">' +
@@ -7069,7 +7131,7 @@ function normEquips(arr) {
     var sig = !!opts.isSignature;
     var potKey = (POT_ORDER[e.adi] || 0) > (POT_ORDER[e.pot] || 0) ? e.adi : e.pot;
     var tags = (e.tags || []).map(function (t) {
-      return '<span class="eq-cat eq-cat-' + t + '">' + esc(EQUIP_TAG_LABEL[t]) + "</span>";
+      return '<span class="eq-cat eq-cat-' + t + '">' + esc(equipTagText(e, t)) + "</span>";
     }).join(" ");
     var meta = equipMetaInfo(e);
     var flags = (e.flags && e.flags.length) ? e.flags : equipFlagLabels(e);
@@ -8301,6 +8363,8 @@ function normEquips(arr) {
     c.expTodayGain = el("fTodayGain").value.trim().slice(0, 60) || "-";
     c.levelUpEta = el("fLevelEta").value.trim().slice(0, 60) || "레벨업 예상 정보 없음";
     DATA.character = normCharacter(c);
+    setEquipJob(DATA.character.job);
+    DATA.equips = normEquips(DATA.equips);
     source = "user";
     persist();
     hasStoredCharacter = hasCharacterData(DATA);
@@ -8780,7 +8844,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v32"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v33"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
