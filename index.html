@@ -1866,6 +1866,16 @@ noscript .wrap { padding-top: 40px; }
 .hexa-all-done { text-align: center; padding: 22px 12px; border-radius: 14px; border: 1px dashed rgba(75,227,161,0.42); background: rgba(75,227,161,0.08); font-size: 13.5px; font-weight: 800; color: #9ff0c9; word-break: keep-all; }
 .hexa-note { margin-top: 10px; font-size: 10.5px; color: var(--muted-2); text-align: right; }
 
+/* v37.4 — 1레벨 스텝 노드 조각 수 · 다음 스텝 더 보기 버튼 */
+.hexa-node-cost { font-size: 9px; font-weight: 700; color: #a9b1d6; white-space: nowrap; line-height: 1.1; }
+.hexa-node.is-next .hexa-node-cost { color: #ffd9a8; font-weight: 900; }
+.hexa-more-steps { display: flex; align-items: center; justify-content: center; gap: 4px 10px; flex-wrap: wrap; width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(150,160,220,0.34); background: rgba(255,255,255,0.05); color: #dfe3ff; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .12s, background .12s, color .12s; }
+.hexa-more-steps:hover { border-color: rgba(180,190,255,0.62); background: rgba(255,255,255,0.1); color: #fff; }
+.hexa-more-steps:active { transform: translateY(1px); }
+.hexa-more-steps:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.hexa-more-steps-main { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.hexa-more-steps-sub { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+
 /* 전체 코어 상세 (기본 접힘) */
 .hexa-more-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 4px 2px; border: 0; background: transparent; color: #dfe3ff; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
 .hexa-more-btn:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 8px; }
@@ -7366,6 +7376,8 @@ function normEquips(arr) {
    *   · v37.2: 완료(done) 마일스톤 노드는 기본 숨김 + 남은 미완료 노드 1번부터 재번호 · 헤더 토글('완료 N개 보기' ↔ '완료 숨기기')
    *          · 모든 노드 완료 시 '모든 추천 단계를 완료했어요! 🎉'
    *   · v37.3: '3rd' 표기를 한글로 풀어 쓰기 — 라벨 '3번째 스킬' · 종류명 '3번째 6차 스킬 코어' · 로드맵 hint '3번째 스킬(코어)'(감지 정규식 /3rd/i 는 유지)
+   *   · v37.4: '3번째 스킬' 표기 제거 — skill3 라벨 '스킬' · 종류명 '스킬 코어'(할인 비용표 HEXA_COST.skill3 그대로) · 범용 로드맵 hint 에 캐릭터 실제 스킬 코어 이름 동적 삽입
+   *          · 로드맵을 1레벨 단위 스텝으로 펼침(단계 안 코어 라운드 순 · 앞 단계 레벨 이어받기) · 노드마다 1레벨 업 '조각 N' · 앞 25개 + '다음 스텝 더 보기 (+25개) ▾'
    * ================================================================== */
   var HEXA_KEY = "gs_hexa_matrix";
   var HEXA_COST = {
@@ -7378,7 +7390,7 @@ function normEquips(arr) {
   };
   var HEXA_CAT_META = {
     skill: { label: "스킬", name: "스킬 코어", tone: "tag-maple", order: 0 },
-    skill3: { label: "3번째 스킬", name: "3번째 6차 스킬 코어", tone: "tag-gold", order: 1 },
+    skill3: { label: "스킬", name: "스킬 코어", tone: "tag-gold", order: 1 },
     mastery: { label: "마스터리", name: "마스터리 코어", tone: "tag-mint", order: 2 },
     boost: { label: "강화", name: "강화 코어", tone: "tag-sky", order: 3 },
     common: { label: "공용", name: "공용 코어", tone: "tag-gold", order: 4 },
@@ -7395,6 +7407,8 @@ function normEquips(arr) {
   var hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "", skillIcons: {} };
   var hexaMoreOpen = false;   // v36 — 전체 코어 상세 보기 기본 접힘
   var hexaShowDone = false;   // v37.2 — 완료된 로드맵 노드 기본 숨김 (헤더 토글로 다시 보기)
+  var HEXA_STEP_PAGE = 25;    // v37.4 — 1레벨 스텝 한 번에 보여 주는 개수 (PC 5열×5행)
+  var hexaShowCount = HEXA_STEP_PAGE; // v37.4 — 지금 펼쳐 보여 주는 1레벨 스텝 수 ('다음 스텝 더 보기' 마다 +25)
   var hexaNodes = [];         // v36 — 현재 렌더된 로드맵 노드 데이터 (툴팁용)
   var hexaCols = 0;           // v36 — 현재 로드맵 한 줄 노드 수
   var hexaResizeTimer = null;
@@ -7545,7 +7559,7 @@ function normEquips(arr) {
 
   /* 미매핑 직업 — 범용 순서: 오리진/핵심 마스터리 → 주력 강화 → 공용 → 마무리 */
   var HEXA_ROADMAP_GENERIC = [
-    { title: "가성비 개방", hint: "마스터리 · 3번째 스킬 코어 개방",
+    { title: "가성비 개방", hint: "마스터리 · {S3} 개방",
       targets: [hexaT({ cat: "mastery" }, 1), hexaT({ cat: "skill3" }, 1)] },
     { title: "주력 마스터리 10레벨", hint: "주력기 계수·타수 강화",
       targets: [hexaT({ cat: "mastery" }, 10)] },
@@ -7553,7 +7567,7 @@ function normEquips(arr) {
       targets: [hexaT({ cat: "boost" }, 10)] },
     { title: "공용 코어 10레벨", hint: "솔 헤카테 · 솔 야누스 · 직업군 공용",
       targets: [hexaT({ cat: "common" }, 10), hexaT({ cat: "jobcommon" }, 10)] },
-    { title: "스킬 코어 10레벨", hint: "오리진 · 어센트 · 3번째 스킬",
+    { title: "스킬 코어 10레벨", hint: "{SKILLS}",
       targets: [hexaT({ cat: "skill" }, 10), hexaT({ cat: "skill3" }, 10)] },
     { title: "30레벨 완성", hint: "모든 코어 30레벨",
       targets: [hexaT({ cat: "skill" }, 30), hexaT({ cat: "skill3" }, 30), hexaT({ cat: "mastery" }, 30), hexaT({ cat: "boost" }, 30), hexaT({ cat: "common" }, 30), hexaT({ cat: "jobcommon" }, 30)] }
@@ -7562,7 +7576,43 @@ function normEquips(arr) {
   function hexaJobKey(job) { return /보우마스터|보마/.test(String(job || "")) ? "bowmaster" : "generic"; }
   function hexaRoadmapFor(job) { return hexaJobKey(job) === "bowmaster" ? HEXA_ROADMAP_BOWMASTER : HEXA_ROADMAP_GENERIC; }
 
-  function hexaEvalStep(cores, step) {
+  /* v37.4 — 범용 로드맵 hint 의 {S3} · {SKILLS} 를 캐릭터의 실제 스킬 코어 이름으로 채움
+   *   {S3}     = skill3 코어가 있으면 그 이름, 없으면 일반 스킬 코어 이름, 없으면 "스킬 코어"
+   *   {SKILLS} = skill · skill3 코어 이름을 " · " 로 이어 (없으면 "스킬 코어") */
+  function hexaSkill3Short(cores) {
+    var i, c, n;
+    for (i = 0; i < cores.length; i++) {
+      c = cores[i];
+      if (hexaCatOf(c) === "skill3") { n = hexaShortName(c.name); if (n) return n; }
+    }
+    for (i = 0; i < cores.length; i++) {
+      c = cores[i];
+      if (hexaCatOf(c) === "skill") { n = hexaShortName(c.name); if (n) return n; }
+    }
+    return "스킬 코어";
+  }
+  function hexaSkillNamesShort(cores) {
+    var names = [];
+    cores.forEach(function (c) {
+      var cat = hexaCatOf(c);
+      if (cat !== "skill" && cat !== "skill3") return;
+      var n = hexaShortName(c.name);
+      if (n && names.indexOf(n) < 0) names.push(n);
+    });
+    return names.length ? names.join(" · ") : "스킬 코어";
+  }
+  function hexaStepsWithHints(job, cores) {
+    var steps = hexaRoadmapFor(job);
+    if (hexaJobKey(job) === "bowmaster") return steps;
+    return steps.map(function (st) {
+      var h = String(st.hint || "");
+      if (h.indexOf("{S3}") >= 0) h = h.replace("{S3}", hexaSkill3Short(cores));
+      if (h.indexOf("{SKILLS}") >= 0) h = h.replace("{SKILLS}", hexaSkillNamesShort(cores));
+      return { title: st.title, hint: h, targets: st.targets };
+    });
+  }
+
+  function hexaEvalStep(cores, step, state) {
     var entries = [];
     step.targets.forEach(function (t) {
       var list = [];
@@ -7575,7 +7625,7 @@ function normEquips(arr) {
       if (!list.length) {
         entries.push({
           name: t.name || ((HEXA_CAT_META[t.cat] || {}).name || "코어"),
-          type: t.cat || t.type || "skill", from: 0, to: t.to, done: false,
+          type: t.cat || t.type || "skill", from: 0, to: t.to, done: false, placeholder: true,
           rem: hexaRange(t.cat || t.type || "skill", 0, t.to),
           base: hexaRange(t.cat || t.type || "skill", 0, t.to),
           icon: hexaLookupSkillIcon(t.name || "")
@@ -7584,13 +7634,16 @@ function normEquips(arr) {
       }
       list.forEach(function (c) {
         var cat = hexaCatOf(c);
-        var cur = c.level;
+        var key = cat + "|" + c.name;
+        /* v37.4 — 앞 단계에서 이미 올린 레벨을 이어받아 1레벨 스텝이 겹치지 않게 */
+        var cur = (state && typeof state[key] === "number") ? state[key] : c.level;
         var to = Math.max(cur, t.to);
         entries.push({
           name: c.name, type: cat, from: cur, to: t.to, done: cur >= t.to,
           rem: hexaRange(cat, cur, to), base: hexaRange(cat, 0, t.to),
           icon: hexaIconFor(c.name, c.icon)
         });
+        if (state && t.to > cur) state[key] = t.to;
       });
     });
     var baseE = 0, baseF = 0, remE = 0, remF = 0, allDone = true;
@@ -7657,11 +7710,13 @@ function normEquips(arr) {
 
   function resetHexa() {
     hexaRoad = { name: "", date: "", cores: null, status: "idle", from: "", skillIcons: {} };
+    hexaShowCount = HEXA_STEP_PAGE;
     clearHexaStored();
   }
 
   /* applyLivePayload 에서 호출 — v2.9(hexaMatrix 필드 있음) / 구 Worker(필드 없음) 구분 */
   function applyHexaFromPayload(src, charName, updatedDate, prevCharName) {
+    hexaShowCount = HEXA_STEP_PAGE;
     var has = Object.prototype.hasOwnProperty.call(src || {}, "hexaMatrix");
     if (has) {
       var hm = src.hexaMatrix;
@@ -7784,19 +7839,48 @@ function normEquips(arr) {
   var HEXA_ARROW_SVG = '<svg viewBox="0 0 24 14" aria-hidden="true" focusable="false"><path d="M2.5 7 H20.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15 2.5 L21 7 L15 11.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var HEXA_TURN_SVG = '<svg viewBox="0 0 14 20" aria-hidden="true" focusable="false"><path d="M7 1 V12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M2.5 10 L7 16.5 L11.5 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  /* 단계별 타깃(코어 마일스톤)을 1→2→3… 순번 노드로 펼침. 첫 미완료 노드가 NEXT */
+  /* v37.4 — 마일스톤 엔트리를 1레벨 단위 스텝으로 펼침
+   *   · 이미 완료된 마일스톤 엔트리(done)는 완료 노드 1개 (완료 N개 보기)
+   *   · 못 미친 엔트리는 '현재→+1' 1레벨 노드로 펼치고, 단계 안 코어를 엔트리 순서대로 한 레벨씩 번갈아 올림(라운드 순)
+   *   · 코어를 못 찾은 자리(placeholder)는 라운드 첫 순서에 노드 1개로 (코어 없음 안내)
+   *   · NEXT 표시는 buildHexaHtml 에서 지금 보이는 목록의 첫 미완료 노드에 붙임 */
   function hexaBuildNodes(steps, evals) {
     var out = [];
     evals.forEach(function (ev, sidx) {
       var st = steps[sidx];
+      var pending = [];
       ev.entries.forEach(function (e) {
-        out.push({ no: out.length + 1, stepIdx: sidx, stepTitle: st.title, stepHint: st.hint, entry: e, isNext: false });
+        if (e.done) {
+          out.push({ no: out.length + 1, stepIdx: sidx, stepTitle: st.title, stepHint: st.hint, entry: e, isNext: false });
+          return;
+        }
+        pending.push({ e: e, lv: e.from, single: !!e.placeholder, used: false });
       });
+      var progressed = true;
+      while (progressed) {
+        progressed = false;
+        pending.forEach(function (p) {
+          if (p.used) return;
+          if (p.single) {
+            p.used = true;
+            progressed = true;
+            out.push({ no: out.length + 1, stepIdx: sidx, stepTitle: st.title, stepHint: st.hint, entry: p.e, isNext: false });
+            return;
+          }
+          if (p.lv >= p.e.to) return;
+          progressed = true;
+          var lv = p.lv, cat = p.e.type;
+          out.push({
+            no: out.length + 1, stepIdx: sidx, stepTitle: st.title, stepHint: st.hint, isNext: false,
+            entry: {
+              name: p.e.name, type: cat, from: lv, to: lv + 1, done: false,
+              rem: hexaRange(cat, lv, lv + 1), base: hexaRange(cat, 0, lv + 1), icon: p.e.icon
+            }
+          });
+          p.lv = lv + 1;
+        });
+      }
     });
-    var nextFound = false;
-    for (var i = 0; i < out.length; i++) {
-      if (!out[i].entry.done && !nextFound) { out[i].isNext = true; nextFound = true; }
-    }
     return out;
   }
 
@@ -7822,10 +7906,12 @@ function normEquips(arr) {
     var cls = "hexa-node hexa-cat-" + cat + (done ? " is-done" : (next ? " is-next" : " is-wait"));
     var short = hexaShortName(e.name);
     var lvTxt = done ? ("✓ Lv." + e.from) : ("Lv." + e.from + "→" + e.to);
+    /* v37.4 — 1레벨 업에 드는 조각 수를 노드마다 표시 */
+    var costTxt = done ? "" : '<span class="hexa-node-cost">조각 ' + grpNum(e.rem[1]) + '</span>';
     var aria = nd.no + "번 " + e.name + ", " + meta.name + ", " +
-      (done ? ("Lv." + e.from + " 완료") : ("Lv." + e.from + "에서 " + e.to)) +
-      (next ? (" · 다음 목표 · 필요 조각 " + grpNum(e.rem[1])) : "");
-    return '<div class="hexa-cell' + (next ? ' has-foot' : '') + '" style="grid-column:' + col + '">' +
+      (done ? ("Lv." + e.from + " 완료") : ("Lv." + e.from + "에서 " + e.to + ", 필요 조각 " + grpNum(e.rem[1]))) +
+      (next ? " · 다음 목표" : "");
+    return '<div class="hexa-cell" style="grid-column:' + col + '">' +
       '<button type="button" class="' + cls + '" data-hexa-node="' + (nd.no - 1) + '" aria-label="' + esc(aria) + '"' + (next ? ' aria-current="step"' : '') + '>' +
         '<span class="hexa-node-no" aria-hidden="true">' + nd.no + '</span>' +
         (done ? '<span class="hexa-node-check" aria-hidden="true">✓</span>' : '') +
@@ -7833,8 +7919,8 @@ function normEquips(arr) {
         hexaNodeIconHtml(cat, e.icon) +
         '<span class="hexa-node-name">' + esc(short) + '</span>' +
         '<span class="hexa-node-lv">' + esc(lvTxt) + '</span>' +
+        costTxt +
       '</button>' +
-      (next ? '<span class="hexa-node-foot" aria-hidden="true">조각 ' + grpNum(e.rem[1]) + '</span>' : '') +
     '</div>';
   }
 
@@ -7848,9 +7934,7 @@ function normEquips(arr) {
       var start = r * cols;
       var len = Math.min(cols, nodes.length - start);
       var rtl = (r % 2) === 1;
-      var hasFoot = false;
-      for (var k = 0; k < len; k++) { if (nodes[start + k].isNext) hasFoot = true; }
-      h += '<div class="hexa-row' + (rtl ? ' is-rtl' : '') + (hasFoot ? ' has-foot' : '') + '" style="grid-template-columns:' + tpl + '">';
+      h += '<div class="hexa-row' + (rtl ? ' is-rtl' : '') + '" style="grid-template-columns:' + tpl + '">';
       for (var j = 0; j < len; j++) {
         var nd = nodes[start + j];
         var myCol = rtl ? (2 * (cols - 1 - j) + 1) : (2 * j + 1);
@@ -8029,19 +8113,26 @@ function normEquips(arr) {
     var sum = hexaSummary(cores);
     var job = String(char.job || "");
     var isBossJob = hexaJobKey(job) === "bowmaster";
-    var steps = hexaRoadmapFor(job);
-    var evals = steps.map(function (st) { return hexaEvalStep(cores, st); });
+    var steps = hexaStepsWithHints(job, cores);
+    var hexaState = {};
+    var evals = steps.map(function (st) { return hexaEvalStep(cores, st, hexaState); });
     var allNodes = hexaBuildNodes(steps, evals);
     var doneCount = 0;
     allNodes.forEach(function (nd) { if (nd.entry.done) doneCount++; });
-    var allDone = allNodes.length > 0 && doneCount === allNodes.length;
+    var todoAll = allNodes.filter(function (nd) { return !nd.entry.done; });
+    var doneAll = allNodes.filter(function (nd) { return nd.entry.done; });
+    var allDone = allNodes.length > 0 && todoAll.length === 0;
     var showDone = hexaShowDone && !allDone;
-    var nodes = allNodes;
-    if (!showDone) {
-      /* v37.2 — 완료된 마일스톤 노드는 숨기고 남은 미완료 노드만 1번부터 새로 번호 매김 */
-      nodes = allNodes.filter(function (nd) { return !nd.entry.done; });
-      nodes.forEach(function (nd, i) { nd.no = i + 1; });
-    }
+    /* v37.2 — 완료된 마일스톤 노드는 기본 숨김 · v37.4 — 미완료 1레벨 스텝은 앞 25개만 펼쳐 보여 줌 */
+    var shownTodo = todoAll.slice(0, hexaShowCount);
+    var restCount = todoAll.length - shownTodo.length;
+    var nodes = showDone ? doneAll.concat(shownTodo) : shownTodo;
+    nodes.forEach(function (nd, i) { nd.no = i + 1; });
+    var nextSet = false;
+    nodes.forEach(function (nd) {
+      nd.isNext = false;
+      if (!nextSet && !nd.entry.done) { nd.isNext = true; nextSet = true; }
+    });
     hexaNodes = nodes;
     cols = cols || 5;
 
@@ -8062,6 +8153,13 @@ function normEquips(arr) {
       '<button type="button" class="hexa-done-toggle" data-hexa-toggle-done aria-label="' +
         (showDone ? '완료된 노드 숨기기' : '완료된 노드 ' + doneCount + '개 보기') + '">' +
         (showDone ? '완료 숨기기' : '완료 ' + doneCount + '개 보기') + '</button>';
+    var moreStepN = Math.min(HEXA_STEP_PAGE, restCount);
+    var moreStepsBtn = restCount > 0
+      ? '<button type="button" class="hexa-more-steps" data-hexa-more-steps aria-label="다음 스텝 ' + moreStepN + '개 더 보기, 남은 스텝 ' + restCount + '개">' +
+          '<span class="hexa-more-steps-main">다음 스텝 더 보기 (+' + moreStepN + '개) <b aria-hidden="true">▾</b></span>' +
+          '<span class="hexa-more-steps-sub">남은 스텝 ' + grpNum(restCount) + '개</span>' +
+        '</button>'
+      : '';
     h += '<section class="card hexa-card hexa-road-card"><div class="hexa-sec-head">' +
       '<h3 class="hexa-sec-title">강화 우선순위 로드맵</h3>' +
       '<div class="hexa-sec-right">' +
@@ -8075,7 +8173,8 @@ function normEquips(arr) {
             '<span><i class="lg-next"></i>NEXT 다음 목표</span>' +
             '<span><i class="lg-wait"></i>대기</span>' +
           '</div>' +
-          hexaRoadHtml(nodes, cols)) +
+          hexaRoadHtml(nodes, cols) +
+          moreStepsBtn) +
       '<div class="hexa-note">범용/직업 추천 순서 기준 (딜 비중 API 미제공)</div></section>';
 
     var sorted = cores.slice().sort(function (a, b) {
@@ -8154,6 +8253,12 @@ function normEquips(arr) {
       var more = t.closest("[data-hexa-more]");
       if (more) {
         hexaMoreOpen = !hexaMoreOpen;
+        renderHexaView();
+        return;
+      }
+      var moreSteps = t.closest("[data-hexa-more-steps]");
+      if (moreSteps) {
+        hexaShowCount += HEXA_STEP_PAGE;
         renderHexaView();
         return;
       }
@@ -9392,7 +9497,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v37-3"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v37-4"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
