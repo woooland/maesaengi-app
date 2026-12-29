@@ -12,6 +12,18 @@
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
  *
+ * v2.8.2 핫픽스 (version 2.8 유지 · /health patch "2.8.2") — 불완전 응답이 엣지 캐시에 굳는 버그 수정
+ *   · 원인: NEXON Open API 개발 단계 한도(초당 5회 · 429 OPENAPI00007)에 걸려 확장 스냅샷/성장 표본 중
+ *     일부가 일시 오류로 비면, 그 결과(부분 cpChangeReason 또는 빠진 날짜)를 그대로 200 응답으로
+ *     엣지 캐시(90초/300초)에 저장해 같은 지역의 모든 요청이 그 불완전한 응답을 받았습니다.
+ *   · 확장 스냅샷(fetchExtraForDate): 12개를 한꺼번에 쏘지 않고 EXTRA_BATCH_SIZE(4)개씩 묶어 조회 +
+ *     일시 오류(429·5xx·네트워크) 항목만 최대 EXTRA_RETRY_BUDGET(4)개 재시도 (400/404 데이터 없음은 재시도 안 함)
+ *   · 직전 날짜 스냅샷(fetchPrevSnapshot): 어제 basic 조회가 일시 오류면 1회 재시도 후에만 더 이전 날짜로 넘어감
+ *   · 성장 표본(handleGrowthHistory): GROWTH_BATCH_SIZE(2) 날짜씩 조회 + 일시 오류 표본을 최대
+ *     GROWTH_RETRY_BUDGET(6)개 재시도. 그래도 일시 오류로 비면 응답에 partial: true 표시
+ *   · cpChangeReason.partial("장비"·"세트효과" 등 어느 한쪽 스냅샷이 비어 diff를 못 한 경우 true),
+ *     응답 최상위 cpReasonComplete, 성장 응답 partial — 불완전하면 응답 엣지 캐시에 저장하지 않음
+ *
  * v2.8.1 핫픽스 (version 2.8 유지 · /health patch "2.8.1") — NEXON Open API 실제 final_stat 키 반영
  *   · NEXON API는 보스 데미지 스탯을 "보스 몬스터 데미지"로 반환(기존 코드의 "보스 몬스터 공격 시 데미지"는 다른 이름).
  *   · buildHyperCpContext: "보스 몬스터 데미지" 우선 조회 + "보스 몬스터 공격 시 데미지" 폴백
@@ -139,7 +151,7 @@
 
 const NEXON_BASE = "https://open.api.nexon.com";
 const WORKER_VERSION = "2.8";
-const WORKER_PATCH = "2.8.1";
+const WORKER_PATCH = "2.8.2";
 const MAX_NAME_LEN = 24;
 
 /* ================================================================== *
@@ -281,7 +293,30 @@ const HISTORY_FLOOR_DATE = "2023-12-21";
 const GROWTH_MAX_SAMPLES = 16;
 
 /** 표본 조회를 한 번에 몇 날짜씩(쌍 단위) 처리할지 */
-const GROWTH_BATCH_SIZE = 3;
+const GROWTH_BATCH_SIZE = 2;
+
+/** v2.8.2 — NEXON 호출량 제한(개발 단계 5req/s · 429) 완화: 묶음 조회 · 일시 오류 재시도 */
+const EXTRA_BATCH_SIZE = 4;        // fetchExtraForDate 한 묶음 엔드포인트 수 (12개 동시 호출 방지)
+const EXTRA_RETRY_BUDGET = 4;      // 일시 오류 확장 엔드포인트 재시도 최대 개수 (subrequest 최대 43 ≤ 50)
+const GROWTH_RETRY_BUDGET = 6;     // 일시 오류 표본 날짜 재시도 최대 개수 (subrequest 최대 39 ≤ 50)
+const NEXON_RETRY_DELAY_MS = 250;  // 재시도 전 대기 (429 완화)
+const GROWTH_BATCH_DELAY_MS = 120; // 표본 묶음 사이 대기
+
+/** 재시도 전 대기 — 타이머가 없는 환경(단위 테스트)에서는 즉시 통과 */
+function nexonSleep(ms) {
+  return new Promise(function (resolve) {
+    if (typeof setTimeout === "function") setTimeout(resolve, ms);
+    else resolve();
+  });
+}
+
+/** 일시 오류(429 · 5xx · 네트워크)인지 — 400/404 데이터 없음은 재시도하지 않음 */
+function isTransientNexonError(e) {
+  if (!e) return false;
+  const st = e.nexonStatus;
+  if (!st) return true;
+  return st === 429 || st >= 500;
+}
 
 /** v2.4 — 전투력 변동 원인 비교를 위해 거슬러 볼 최대 일수 (어제부터 3일 전까지) */
 const CP_REASON_LOOKBACK_DAYS = 3;
@@ -1703,6 +1738,7 @@ function buildCpChangeReason(pack) {
       prevCombatPower: prevCp, currentCombatPower: curCp,
       delta: 0, direction: "flat",
       summary: "주요 변동 없음", items: [], estimated: false,
+      partial: unavailable.length > 0,
       source: "nexon-diff"
     };
   }
@@ -2129,6 +2165,7 @@ function buildCpChangeReason(pack) {
     prevCombatPower: prevCp, currentCombatPower: curCp,
     delta: delta, direction: direction,
     summary: summary, items: finalItems, estimated: estimated,
+    partial: unavailable.length > 0,
     source: "nexon-diff"
   };
 }
@@ -2277,15 +2314,38 @@ const CP_EXTRA_ENDPOINTS = [
   { key: "other", path: "/maplestory/v1/character/other-stat" }
 ];
 
-/** date(없으면 현재) 기준으로 12개 엔드포인트를 병렬 조회. 실패한 항목은 null (비차단) */
+/** date(없으면 현재) 기준으로 12개 엔드포인트를 EXTRA_BATCH_SIZE 개씩 묶어 조회.
+ *  실패한 항목은 null 로 두되(비차단), 일시 오류(429·5xx·네트워크) 항목은 최대
+ *  EXTRA_RETRY_BUDGET 개까지 간격을 두고 한 번 더 시도합니다. (v2.8.2) */
 async function fetchExtraForDate(ocid, apiKey, date, opts) {
   const params = { ocid: ocid };
   if (date) params.date = date;
-  const res = await Promise.all(CP_EXTRA_ENDPOINTS.map(function (ep) {
-    return nexonGet(ep.path, params, apiKey, opts).catch(function () { return null; });
-  }));
   const out = {};
-  CP_EXTRA_ENDPOINTS.forEach(function (ep, i) { out[ep.key] = res[i]; });
+  const failed = [];
+  CP_EXTRA_ENDPOINTS.forEach(function (ep) { out[ep.key] = null; });
+  for (let i = 0; i < CP_EXTRA_ENDPOINTS.length; i += EXTRA_BATCH_SIZE) {
+    if (i > 0) await nexonSleep(60);
+    const batch = CP_EXTRA_ENDPOINTS.slice(i, i + EXTRA_BATCH_SIZE);
+    const res = await Promise.all(batch.map(function (ep) {
+      return nexonGet(ep.path, params, apiKey, opts).then(
+        function (v) { return { value: v, err: null }; },
+        function (e) { return { value: null, err: e }; }
+      );
+    }));
+    batch.forEach(function (ep, idx) {
+      const r = res[idx];
+      if (r && r.value) { out[ep.key] = r.value; return; }
+      out[ep.key] = null;
+      if (r && r.err && isTransientNexonError(r.err)) failed.push(ep);
+    });
+  }
+  const retryCount = Math.min(failed.length, EXTRA_RETRY_BUDGET);
+  for (let i = 0; i < retryCount; i++) {
+    await nexonSleep(NEXON_RETRY_DELAY_MS);
+    const ep = failed[i];
+    const v = await nexonGet(ep.path, params, apiKey, opts).catch(function () { return null; });
+    if (v) out[ep.key] = v;
+  }
   return out;
 }
 
@@ -2301,7 +2361,14 @@ async function fetchPrevSnapshot(ocid, apiKey, todayKST, createdAt, opts) {
     const d = addDaysYMD(todayKST, -i);
     if (createdAt && d < createdAt) break; // 캐릭터 생성 전 날짜는 조회하지 않음
     const prevBasic = await nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey, opts)
-      .catch(function () { return null; });
+      .catch(function (e) {
+        // v2.8.2 — 일시 오류(429·5xx·네트워크)로 비었으면 하루 전으로 건너뛰지 말고 한 번 재시도
+        if (isTransientNexonError(e)) return nexonSleep(NEXON_RETRY_DELAY_MS).then(function () {
+          return nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey, opts)
+            .catch(function () { return null; });
+        });
+        return null;
+      });
     if (prevBasic && Number(prevBasic.character_level) > 0) {
       const extra = await fetchExtraForDate(ocid, apiKey, d, opts);
       return {
@@ -2388,6 +2455,7 @@ async function handleCharacter(url, apiKey, cors, opts) {
     // 4) v2.5 — 전투력 변동 원인: 직전 유효 날짜(어제부터 최대 3일 전) 스냅샷과 전면 비교
     //    subrequest: id 1 + 현재 13 + 직전 탐색 최대 3 + 직전 12 + 길드 3 = 최대 32 (무료 한도 50 이내)
     let cpChangeReason = null;
+    let cpReasonComplete = false;
     try {
       const prevSnap = await fetchPrevSnapshot(ocid, apiKey, now.date, creation.createdAt, opts);
       if (prevSnap) {
@@ -2430,6 +2498,8 @@ async function handleCharacter(url, apiKey, cors, opts) {
           curGuildBasic: curGuildBasic, prevGuildBasic: prevGuildBasic,
           prevDate: prevSnap.date, toDate: now.date
         });
+        // v2.8.2 — 일부 스냅샷이 비어 diff를 못 했으면 partial: true → 응답 엣지 캐시에 저장하지 않음
+        cpReasonComplete = !!(cpChangeReason && cpChangeReason.partial !== true);
       }
     } catch (e) { cpChangeReason = null; }
 
@@ -2480,7 +2550,8 @@ async function handleCharacter(url, apiKey, cors, opts) {
       equipPresets: buildEquipPresets(equip, equips),
       abilityPresets: buildAbilityPresets(ability),
       hyperStatPresets: buildHyperStatPresets(curExtra.hyper, stat, basic),
-      cpChangeReason: cpChangeReason
+      cpChangeReason: cpChangeReason,
+      cpReasonComplete: cpReasonComplete
     }, 200, cors);
   } catch (e) {
     return json({
@@ -2569,30 +2640,72 @@ async function handleGrowthHistory(url, apiKey, cors, opts) {
       ? pickSampleDates(sampleStart, sampleEnd < sampleStart ? sampleStart : sampleEnd, todayKST, maxPastSamples)
       : [];
     const points = [];
+    const sampleResults = [];
     for (let i = 0; i < sampleDates.length; i += GROWTH_BATCH_SIZE) {
+      if (i > 0) await nexonSleep(GROWTH_BATCH_DELAY_MS);
       const batch = sampleDates.slice(i, i + GROWTH_BATCH_SIZE);
       const results = await Promise.all(batch.map(function (d) {
         return Promise.all([
-          nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey, opts).catch(function () { return null; }),
-          nexonGet("/maplestory/v1/character/stat", { ocid: ocid, date: d }, apiKey, opts).catch(function () { return null; })
+          nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey, opts).then(
+            function (v) { return { value: v, err: null }; },
+            function (e) { return { value: null, err: e }; }
+          ),
+          nexonGet("/maplestory/v1/character/stat", { ocid: ocid, date: d }, apiKey, opts).then(
+            function (v) { return { value: v, err: null }; },
+            function (e) { return { value: null, err: e }; }
+          )
         ]).then(function (pair) {
-          return { date: d, basic: pair[0], stat: pair[1] };
+          return { date: d, basic: pair[0].value, basicErr: pair[0].err, stat: pair[1].value, statErr: pair[1].err };
         });
       }));
-      results.forEach(function (r) {
-        // 400/404/빈 응답 날짜는 조용히 건너뜀
-        if (!r || !r.basic) return;
-        const lv = Number(r.basic.character_level) || 0;
-        if (!lv) return;
-        points.push({
-          date: r.date,
-          level: lv,
-          expPct: extractExpPct(r.basic),
-          combatPower: extractCombatPower(r.stat),
-          isCurrent: false
-        });
-      });
+      results.forEach(function (r) { sampleResults.push(r); });
     }
+    // v2.8.2 — 일시 오류(429·5xx·네트워크)로 비어 버린 표본은 간격을 두고 최대 GROWTH_RETRY_BUDGET 날짜까지 재시도
+    const retryDates = [];
+    sampleResults.forEach(function (r) {
+      if (!r) return;
+      const lv0 = r.basic ? (Number(r.basic.character_level) || 0) : 0;
+      if (!lv0 && isTransientNexonError(r.basicErr)) retryDates.push(r.date);
+      else if (lv0 > 0 && !r.stat && isTransientNexonError(r.statErr)) retryDates.push(r.date);
+    });
+    const retryCount = Math.min(retryDates.length, GROWTH_RETRY_BUDGET);
+    for (let i = 0; i < retryCount; i++) {
+      await nexonSleep(NEXON_RETRY_DELAY_MS);
+      const d = retryDates[i];
+      const r2 = await Promise.all([
+        nexonGet("/maplestory/v1/character/basic", { ocid: ocid, date: d }, apiKey, opts).then(
+          function (v) { return { value: v, err: null }; },
+          function (e) { return { value: null, err: e }; }
+        ),
+        nexonGet("/maplestory/v1/character/stat", { ocid: ocid, date: d }, apiKey, opts).then(
+          function (v) { return { value: v, err: null }; },
+          function (e) { return { value: null, err: e }; }
+        )
+      ]).then(function (pair) {
+        return { date: d, basic: pair[0].value, basicErr: pair[0].err, stat: pair[1].value, statErr: pair[1].err };
+      });
+      for (let k = 0; k < sampleResults.length; k++) {
+        if (sampleResults[k] && sampleResults[k].date === d) { sampleResults[k] = r2; break; }
+      }
+    }
+    let incompleteSamples = 0;
+    sampleResults.forEach(function (r) {
+      if (!r) return;
+      const lv = r.basic ? (Number(r.basic.character_level) || 0) : 0;
+      if (!lv) {
+        // 400/404/빈 응답 날짜는 조용히 건너뜀 — 일시 오류로 여전히 비었으면 partial
+        if (isTransientNexonError(r.basicErr)) incompleteSamples++;
+        return;
+      }
+      if (!r.stat && isTransientNexonError(r.statErr)) incompleteSamples++;
+      points.push({
+        date: r.date,
+        level: lv,
+        expPct: extractExpPct(r.basic),
+        combatPower: extractCombatPower(r.stat),
+        isCurrent: false
+      });
+    });
 
     // 날짜 오름차순 정렬 · 중복 날짜 제거
     points.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
@@ -2671,6 +2784,7 @@ async function handleGrowthHistory(url, apiKey, cors, opts) {
       dataDate: basic.date || null,
       fetchedAt: new Date().toISOString()
     };
+    if (incompleteSamples > 0) body.partial = true; // v2.8.2 — 일시 오류로 빠진 표본이 있으면 엣지 캐시에 저장하지 않음
     if (range) body.range = range;
     return json(body, 200, cors);
   } catch (e) {
@@ -2734,7 +2848,8 @@ async function serveCharacterCached(url, apiKey, cors, opts) {
   body.meta = body.meta || {};
   body.meta.cache = "miss";
   const outText = JSON.stringify(body);
-  if (cacheOn) await edgePutText(cacheKey, outText, EDGE_TTL.CHARACTER_RESPONSE, "character");
+  // v2.8.2 — cpChangeReason 가 비었거나 일부 스냅샷 누락(partial)인 200 응답은 90초 엣지 캐시에 저장하지 않음
+  if (cacheOn && body.cpReasonComplete === true) await edgePutText(cacheKey, outText, EDGE_TTL.CHARACTER_RESPONSE, "character");
   return responseWithCacheHeader(outText, 200, cors, "MISS");
 }
 
@@ -2770,7 +2885,10 @@ async function serveGrowthHistoryCached(url, apiKey, cors, opts) {
   body.edgeCache = "miss";
   body.workerVersion = WORKER_VERSION;
   const outText = JSON.stringify(body);
-  if (cacheOn) await edgePutText(cacheKey, outText, EDGE_TTL.GROWTH_RESPONSE, "growth");
+  // v2.8.2 — 일시 오류로 표본이 빠진 응답(partial)이나 빈 타임라인은 300초 엣지 캐시에 저장하지 않음
+  if (cacheOn && body.partial !== true && Array.isArray(body.points) && body.points.length > 0) {
+    await edgePutText(cacheKey, outText, EDGE_TTL.GROWTH_RESPONSE, "growth");
+  }
   return responseWithCacheHeader(outText, 200, cors, "MISS");
 }
 
