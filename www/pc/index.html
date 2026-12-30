@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="viewport" content="width=1440" />
 <script>
 /* 버전 전환 파라미터 처리 — ?view=pc 는 선택을 저장하고, ?view=mobile 이면 모바일 버전으로 돌려보냅니다.
  * 좁은 창으로 /pc/ 에 들어왔다는 이유만으로는 모바일로 자동 되돌리지 않아요. */
@@ -78,6 +78,9 @@ html, body {
   overflow-x: hidden;
 }
 html { -webkit-text-size-adjust: 100%; }
+/* v43.1 — PC 화면은 viewport width=1440 고정(위 meta). 폰에서도 레이아웃 뷰포트가 정확히 1440px로 잡혀
+   데스크톱 1440px 레이아웃이 그대로 축소 표시됩니다. (min-width를 따로 주면 모바일에서 뷰포트가 38px 넓어져
+   스케일이 달라지므로 넣지 않음 — @media 축소 규칙은 1440px에서 하나도 켜지지 않음) */
 body {
   min-height: 100vh;
   background-image:
@@ -11781,7 +11784,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v43"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v43-1"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
