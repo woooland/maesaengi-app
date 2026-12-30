@@ -71,23 +71,10 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<!-- v39.4 — CDN Pretendard CSS 와 픽셀 폰트는 첫 로드(load) 이후에 불러와 첫 화면이 외부 리소스를 기다리지 않게 해요 -->
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /></noscript>
 <style>
-@font-face {
-  font-family: "Galmuri11";
-  src: url("fonts/Galmuri11.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Galmuri11";
-  src: url("fonts/Galmuri11-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
+/* v39.4 — Galmuri11 픽셀 폰트(@font-face)는 window load 이후에 등록해요 (느린 회선에서 첫 로드가 폰트를 기다리지 않게) */
 :root {
   color-scheme: dark;
   --bg: #141521;
@@ -1872,6 +1859,45 @@ noscript .wrap { padding-top: 40px; }
 }
 @keyframes hexaTipUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 </style>
+<script>
+/* v39.4 — 픽셀 폰트(Galmuri11)는 첫 화면 load 이후에 등록해 첫 로드가 폰트를 기다리지 않게 해요.
+   (load 전에는 대체 폰트로 바로 그리고, 폰트가 준비되면 자동으로 픽셀 폰트로 바뀌어요.) */
+(function () {
+  var done = false;
+  function loadDeferredStyles() {
+    try {
+      var l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
+      document.head.appendChild(l);
+    } catch (e) {}
+    loadPixelFonts();
+  }
+  function loadPixelFonts() {
+    try {
+      if (window.FontFace && document.fonts && document.fonts.add) {
+        [["400", "fonts/Galmuri11.woff2"], ["700", "fonts/Galmuri11-Bold.woff2"]].forEach(function (f) {
+          try {
+            var ff = new FontFace("Galmuri11", "url(\"" + f[1] + "\")", { weight: f[0], style: "normal", display: "swap" });
+            ff.load().then(function (ok) { try { document.fonts.add(ok); } catch (e) {} }, function () {});
+          } catch (e) {}
+        });
+        return;
+      }
+      var st = document.createElement("style");
+      st.textContent = "@font-face{font-family:\"Galmuri11\";src:url(\"fonts/Galmuri11.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}" +
+        "@font-face{font-family:\"Galmuri11\";src:url(\"fonts/Galmuri11-Bold.woff2\") format(\"woff2\");font-weight:700;font-style:normal;font-display:swap}";
+      document.head.appendChild(st);
+    } catch (e) {}
+  }
+  function run() { if (done) return; done = true; loadDeferredStyles(); }
+  if (document.readyState === "complete") run();
+  else {
+    window.addEventListener("load", run, { once: true });
+    window.setTimeout(run, 5000); // load 가 늦어져도 스타일·폰트가 영영 빠지지 않게 하는 안전 플러시
+  }
+})();
+</script>
 </head>
 <body>
 <!-- First-run nickname search screen -->
@@ -3279,6 +3305,52 @@ function normEquips(arr) {
     };
     gh.summary = computeGrowthSummary(gh);
     return gh;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  v39.4 — 성장 기록 날짜별 병합(merge)
+   *   · SWR 갱신 응답이 일부 날짜만 담고 와도(예: 표본 누락 12/23~12/29)
+   *     이미 갖고 있던 날짜 기록을 버리지 않고 날짜별로 합쳐요.
+   *   · 같은 날짜는 새 응답(더 최신) 값을 우선하고, 새 응답에 없는 날짜는 기존 값을 유지해요.
+   * ------------------------------------------------------------------ */
+  function mergeGrowthHistory(existing, incoming) {
+    if (!incoming || !Array.isArray(incoming.points) || !incoming.points.length) return existing || null;
+    if (!existing || !Array.isArray(existing.points) || !existing.points.length) return incoming;
+    if (existing.source === "sample") return incoming;
+    if (existing.name && incoming.name && existing.name !== incoming.name) return incoming;
+    var byDate = {};
+    function put(p, prefer) {
+      if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""))) return;
+      var k = String(p.date);
+      var cur = byDate[k];
+      if (!cur) {
+        byDate[k] = { date: k, level: p.level || 0, expPct: (p.expPct === null || p.expPct === undefined) ? 0 : p.expPct,
+          combatPower: (p.combatPower === null || p.combatPower === undefined) ? null : p.combatPower, isCurrent: !!p.isCurrent };
+        return;
+      }
+      if (!prefer) return;
+      var lvl = (p.level > 0) ? p.level : cur.level;
+      var exp = (p.expPct !== null && p.expPct !== undefined && (p.expPct > 0 || cur.expPct === 0)) ? p.expPct : cur.expPct;
+      var cp = (p.combatPower !== null && p.combatPower !== undefined && p.combatPower > 0) ? p.combatPower : cur.combatPower;
+      byDate[k] = { date: k, level: lvl, expPct: exp, combatPower: cp, isCurrent: !!p.isCurrent || !!cur.isCurrent };
+    }
+    existing.points.forEach(function (p) { put(p, false); });
+    incoming.points.forEach(function (p) { put(p, true); });
+    var dates = Object.keys(byDate).sort();
+    var latest = dates[dates.length - 1];
+    dates.forEach(function (d) { byDate[d].isCurrent = (d === latest); }); // '오늘' 표시는 가장 최신 시점 1개만
+    var merged = {
+      name: incoming.name || existing.name || "",
+      createdAt: incoming.createdAt || existing.createdAt || null,
+      daysSinceCreate: (incoming.daysSinceCreate !== null && incoming.daysSinceCreate !== undefined) ? incoming.daysSinceCreate : existing.daysSinceCreate,
+      historyStartDate: incoming.historyStartDate || existing.historyStartDate || null,
+      isFullHistory: !!(incoming.isFullHistory || existing.isFullHistory),
+      source: incoming.source === "sample" ? "sample" : "live",
+      points: dates.map(function (d) { return byDate[d]; }),
+      fetchedAt: incoming.fetchedAt || existing.fetchedAt || ""
+    };
+    merged.summary = computeGrowthSummary(merged);
+    return merged;
   }
 
   function computeGrowthSummary(gh) {
@@ -5284,11 +5356,40 @@ function normEquips(arr) {
     return m ? "https://avatar.maplestory.nexon.com/Character/180/" + m[1] + ".png" : "";
   }
 
+  /* v39.4 — 첫 화면 load 이벤트를 외부 이미지(느린 넥슨 CDN)·폰트가 막지 않도록, 무거운 외부 리소스는 load 이후에 시작해요. */
+  var __afterLoadQueue = [];
+  var __afterLoadFlushed = false;
+  function afterFirstLoad(fn) {
+    if (typeof fn !== "function") return;
+    if (__afterLoadFlushed || document.readyState === "complete") { try { fn(); } catch (e) {} return; }
+    __afterLoadQueue.push(fn);
+  }
+  (function () {
+    function flush() {
+      if (__afterLoadFlushed) return;
+      __afterLoadFlushed = true;
+      var q = __afterLoadQueue.splice(0);
+      for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} }
+    }
+    window.addEventListener("load", flush, { once: true });
+    window.setTimeout(flush, 4000); // load 가 늦어져도 화면이 비어 보이지 않도록 안전 플러시
+  })();
+
   function renderHeroAvatar() {
     var box = el("charEmblem");
     if (!box) return;
     var src = DATA.character.characterImage;
     if (src && /^https?:\/\//i.test(src)) {
+      if (!__afterLoadFlushed && document.readyState !== "complete") {
+        // v39.4 — 외부 캐릭터 이미지는 load 이후에 불러와 첫 로드를 막지 않아요 (그 전에는 잎사귀 대체 표시)
+        var token = (box.__avatarToken || 0) + 1;
+        box.__avatarToken = token;
+        box.classList.remove("has-avatar");
+        box.innerHTML = LEAF_SVG;
+        afterFirstLoad(function () { if (box.__avatarToken === token) renderHeroAvatar(); });
+        return;
+      }
+      box.__avatarToken = (box.__avatarToken || 0) + 1;
       box.classList.add("has-avatar");
       box.innerHTML = "";
       var legacySrc = nexonLegacyAvatarUrl(src);
@@ -8765,6 +8866,8 @@ function normEquips(arr) {
     if (!gh || !gh.points.length) { throw { kind: "error" }; }
     gh.name = gh.name || name;
     gh.source = "live";
+    // v39.4 — SWR 갱신 응답이 일부 날짜만 담고 와도 기존 기록을 버리지 않고 날짜별로 병합해요
+    gh = mergeGrowthHistory(growthHistory, gh);
     gh.summary = computeGrowthSummary(gh);
     growthHistory = gh;
     growthStatus = "ready";
@@ -9546,7 +9649,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v39-3"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v39-4"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
