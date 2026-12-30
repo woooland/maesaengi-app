@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.11
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.12
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
@@ -7,10 +7,31 @@
  *                                            + 장비 프리셋(1·2·3) · 어빌리티 프리셋(1·2·3) 자동 분류
  *                                            + 하이퍼스탯 프리셋 1·2·3 (투자량 · 공식 비율 기반 추정 전투력 · 최고 프리셋)
  *                                            + 전투력 변동 원인(cpChangeReason — 직전 유효 날짜 스냅샷과 전면 비교)
+ *                                            + 캐릭터 카드 뱃지 요약(badges — 생성일 · 해방 · 유니온 · 아티팩트 · 무릉도장)
  *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD][&fresh=1|&nocache=1]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.12 변경 — 캐릭터 카드 뱃지용 프로필 요약(badges)
+ *   · 현재 날짜 /api/character 조회에서 Nexon Open API 2개를 추가 조회 (현재 날짜 전용 · 과거 스냅샷·성장 표본에는 넣지 않음):
+ *       - GET /maplestory/v1/user/union        → union_level · union_grade · union_artifact_level · union_artifact_exp · union_artifact_point
+ *       - GET /maplestory/v1/character/dojang  → dojang_best_floor · dojang_best_time(초) · date_dojang_record
+ *     엣지 캐시: 현재 날짜 1,800초(30분, UNION_INFO · DOJANG_INFO) · fresh=1 이면 우회 · past 날짜 7일
+ *     실패·미지원(400/404)·일시 오류는 null (비차단 — 캐릭터 조회 전체가 깨지지 않음).
+ *     일시 오류(429·5xx·네트워크)는 두 엔드포인트 합쳐 최대 BADGE_RETRY_BUDGET(1)회만 1회 재시도.
+ *   · /api/character 최상위 필드 badges 추가 (기존 createdDate · liberationClear 등 기존 필드는 그대로 유지):
+ *       { createdDate, daysSinceCreate, liberationClear,
+ *         unionLevel, unionGrade, artifactLevel, artifactExp, artifactPoint,
+ *         dojangFloor, dojangTime, dojangRecordDate }
+ *     - union_artifact_point 는 Nexon Open API 가 2026-12-17 이후 null 로 내려줄 수 있음 (그대로 null 유지)
+ *     - 값이 없으면 null · 키는 항상 존재
+ *   · 도전과제(업적) API(/maplestory/v1/user/achievement)는 계정 단위 목록만 제공(ocid·캐릭터별 등급 없음)이라 넣지 않음
+ *   · subrequest 예산 (기존 EXTRA_RETRY_BUDGET 4 → 3 로 조정, 최악 경우에도 ≤ 50):
+ *       id 1 + 현재 basic 1 + 현재 확장 12(+재시도 3) + hexamatrix 1(+1) + skill grade 6·5 2(+2)
+ *       + 직전 basic 탐색 3일(+일시 오류 재시도 3) + 직전 확장 12(+재시도 3) + 길드 3
+ *       + union·dojang 2(+공유 재시도 1) = 최악 50 ≤ 50 (무료 한도 준수)
+ *   · /health version "2.12" · patch "2.12.0" · features 에 "badges" · "unionSummary" 추가 (기존 features 전부 유지)
  *
  * v2.11 변경 — 전 캐릭터 스타포스 Δ전투력 시뮬레이션용 기준 스탯(statContext)
  *   · /api/character 최상위 필드 statContext 추가 — 이미 조회 중인 /character/stat.final_stat 만으로
@@ -186,8 +207,8 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.11";
-const WORKER_PATCH = "2.11.0";
+const WORKER_VERSION = "2.12";
+const WORKER_PATCH = "2.12.0";
 const MAX_NAME_LEN = 24;
 
 /* ================================================================== *
@@ -203,6 +224,8 @@ const EDGE_TTL = {
   CURRENT_NEXON: 90,      // 90초 — 현재 날짜 Nexon 응답
   HEXA_CORES: 1800,       // 30분 — HEXA 코어 레벨(현재 날짜, 자주 안 바뀜) · v2.9
   HEXA_SKILLS: 1800,      // 30분 — HEXA 스킬 아이콘(/character/skill grade 6·5, 현재 날짜) · v2.10
+  UNION_INFO: 1800,       // 30분 — 유니온 레벨·등급·아티팩트 레벨(/user/union, 현재 날짜) · v2.12
+  DOJANG_INFO: 1800,      // 30분 — 무릉도장 최고 기록(/character/dojang, 현재 날짜) · v2.12
   GUILD: 21600,           // 6시간 — 길드 id/basic
   CHARACTER_RESPONSE: 90, // 90초 — /api/character 응답
   GROWTH_RESPONSE: 300    // 5분 — /api/growth-history 응답
@@ -336,6 +359,27 @@ function nexonCachePolicy(path, params, todayKST) {
       kind: past ? "past" : "current"
     };
   }
+  // v2.12 — 유니온 요약(/user/union) · 무릉도장 최고 기록(/character/dojang)도 현재 날짜 30분 캐시
+  if (path === "/maplestory/v1/user/union") {
+    return {
+      key: key,
+      ttl: past ? EDGE_TTL.PAST_NEXON : EDGE_TTL.UNION_INFO,
+      negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0,
+      past: past,
+      bypassOnFresh: !past,
+      kind: past ? "past" : "current"
+    };
+  }
+  if (path === "/maplestory/v1/character/dojang") {
+    return {
+      key: key,
+      ttl: past ? EDGE_TTL.PAST_NEXON : EDGE_TTL.DOJANG_INFO,
+      negativeTtl: past ? EDGE_TTL.PAST_MISSING : 0,
+      past: past,
+      bypassOnFresh: !past,
+      kind: past ? "past" : "current"
+    };
+  }
   return {
     key: key,
     ttl: past ? EDGE_TTL.PAST_NEXON : EDGE_TTL.CURRENT_NEXON,
@@ -357,7 +401,8 @@ const GROWTH_BATCH_SIZE = 2;
 
 /** v2.8.2 — NEXON 호출량 제한(개발 단계 5req/s · 429) 완화: 묶음 조회 · 일시 오류 재시도 */
 const EXTRA_BATCH_SIZE = 4;        // fetchExtraForDate 한 묶음 엔드포인트 수 (12개 동시 호출 방지)
-const EXTRA_RETRY_BUDGET = 4;      // 일시 오류 확장 엔드포인트 재시도 최대 개수 (subrequest 최대 43 ≤ 50)
+const EXTRA_RETRY_BUDGET = 3;      // 일시 오류 확장 엔드포인트 재시도 최대 개수 (v2.12: 4→3, union·dojang 자리 확보 — 최악 50 ≤ 50)
+const BADGE_RETRY_BUDGET = 1;      // v2.12 — union·dojang 일시 오류 합쳐 최대 1회만 재시도 (subrequest 최악 50 ≤ 50)
 const GROWTH_RETRY_BUDGET = 6;     // 일시 오류 표본 날짜 재시도 최대 개수 (subrequest 최대 39 ≤ 50)
 const NEXON_RETRY_DELAY_MS = 250;  // 재시도 전 대기 (429 완화)
 const GROWTH_BATCH_DELAY_MS = 120; // 표본 묶음 사이 대기
@@ -2604,6 +2649,79 @@ async function fetchHexaSkillList(ocid, grade, apiKey, opts) {
   }
 }
 
+/** v2.12 — 정수/실수 값이면 그대로, 아니면 null (0 이하는 없는 값으로 간주) */
+function badgeInt(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(String(v).replace(/,/g, ""));
+  if (!isFinite(n) || n <= 0) return null;
+  return Math.round(n);
+}
+
+/** v2.12 — /maplestory/v1/user/union 응답 → 뱃지용 유니온 요약 (실패·미지원 null) */
+function extractUnionInfo(u) {
+  if (!u || typeof u !== "object") {
+    return { unionLevel: null, unionGrade: null, artifactLevel: null, artifactExp: null, artifactPoint: null };
+  }
+  const grade = (typeof u.union_grade === "string" && u.union_grade.trim()) ? u.union_grade.trim() : null;
+  return {
+    unionLevel: badgeInt(u.union_level),
+    unionGrade: grade,
+    artifactLevel: badgeInt(u.union_artifact_level),
+    artifactExp: badgeInt(u.union_artifact_exp),
+    // Nexon Open API: 2026-12-17 이후 union_artifact_point 는 null 로 내려옴 (그대로 유지)
+    artifactPoint: badgeInt(u.union_artifact_point)
+  };
+}
+
+/** v2.12 — /maplestory/v1/character/dojang 응답 → 무릉도장 최고 기록 (실패·미지원 null) */
+function extractDojangInfo(d) {
+  if (!d || typeof d !== "object") return { dojangFloor: null, dojangTime: null, dojangRecordDate: null };
+  const rec = (typeof d.date_dojang_record === "string" && /^\d{4}-\d{2}-\d{2}/.test(d.date_dojang_record))
+    ? d.date_dojang_record.slice(0, 10) : null;
+  return {
+    dojangFloor: badgeInt(d.dojang_best_floor),
+    dojangTime: badgeInt(d.dojang_best_time),
+    dojangRecordDate: rec
+  };
+}
+
+/**
+ * v2.12 — 캐릭터 카드 뱃지용 유니온·무릉도장 조회 (현재 날짜 전용)
+ *   · union 1 + dojang 1 = 2 subrequest (+ 일시 오류 합쳐 최대 BADGE_RETRY_BUDGET(1)회 재시도)
+ *   · 400/404(데이터 없음)·일시 오류 모두 null 로 두어 캐릭터 조회 전체를 깨뜨리지 않음 (비차단)
+ *   · 엣지 캐시: 현재 날짜 30분(UNION_INFO · DOJANG_INFO) · fresh=1 이면 우회
+ */
+async function fetchProfileBadges(ocid, apiKey, opts) {
+  const defs = [
+    { key: "union", path: "/maplestory/v1/user/union", map: extractUnionInfo, empty: function () { return extractUnionInfo(null); } },
+    { key: "dojang", path: "/maplestory/v1/character/dojang", map: extractDojangInfo, empty: function () { return extractDojangInfo(null); } }
+  ];
+  const out = {};
+  defs.forEach(function (d) { out[d.key] = d.empty(); });
+  const res = await Promise.all(defs.map(function (d) {
+    return nexonGet(d.path, { ocid: ocid }, apiKey, opts).then(
+      function (v) { return { value: d.map(v), err: null }; },
+      function (e) { return { value: null, err: e }; }
+    );
+  }));
+  const failed = [];
+  res.forEach(function (r, idx) {
+    const d = defs[idx];
+    if (r && r.value) { out[d.key] = r.value; return; }
+    if (r && r.err && isTransientNexonError(r.err)) failed.push(d);
+  });
+  const retryCount = Math.min(failed.length, BADGE_RETRY_BUDGET);
+  for (let i = 0; i < retryCount; i++) {
+    await nexonSleep(NEXON_RETRY_DELAY_MS);
+    const d = failed[i];
+    try {
+      const v = await nexonGet(d.path, { ocid: ocid }, apiKey, opts);
+      if (v) out[d.key] = d.map(v);
+    } catch (e) { /* 비차단 — null 유지 */ }
+  }
+  return { union: out.union, dojang: out.dojang };
+}
+
 /**
  * v2.5 — 직전 유효 날짜 스냅샷 조회
  *   1) 어제 KST부터 최대 CP_REASON_LOOKBACK_DAYS(3)일 전까지 basic 1개씩만 순차 탐색해
@@ -2665,17 +2783,21 @@ async function handleCharacter(url, apiKey, cors, opts) {
     //    (date 생략 → KST 전일 기준) — basic 1 + 나머지 12 = 13 subrequest
     //    v2.9 — 현재 날짜에서만 HEXA 코어 목록(/character/hexamatrix) 1회 추가 (subrequest 14)
     //    v2.10 — 현재 날짜에서만 스킬 목록(/character/skill grade 6·5) 2회 추가 (subrequest 16)
+    //    v2.12 — 현재 날짜에서만 유니온(/user/union) · 무릉도장(/character/dojang) 2회 추가 (subrequest 18 + 공유 재시도 1)
     const results = await Promise.all([
       nexonGet("/maplestory/v1/character/basic", { ocid: ocid }, apiKey, opts),
       fetchExtraForDate(ocid, apiKey, null, opts),
       fetchHexaMatrix(ocid, apiKey, opts),
       fetchHexaSkillList(ocid, 6, apiKey, opts),
-      fetchHexaSkillList(ocid, 5, apiKey, opts)
+      fetchHexaSkillList(ocid, 5, apiKey, opts),
+      fetchProfileBadges(ocid, apiKey, opts)
     ]);
     const basic = results[0] || {};
     const curExtra = results[1] || {};
     // v2.10 — 코어에 실제 스킬 아이콘(icon) + skillIcons 맵 부착 (스킬 조회 실패 시 기존 hexaMatrix 그대로)
     const hexaMatrix = attachHexaSkillIcons(results[2] || null, results[3], results[4]);
+    // v2.12 — 유니온 · 아티팩트 · 무릉도장 뱃지 요약 (조회 실패·미지원이면 null — 비차단)
+    const badgeExtra = results[5] || { union: extractUnionInfo(null), dojang: extractDojangInfo(null) };
     const stat = curExtra.stat;
     const statContext = buildStatContext(stat, basic); // v2.11 — 추가 API 호출 0회
     const equip = curExtra.equip;
@@ -2714,6 +2836,20 @@ async function handleCharacter(url, apiKey, cors, opts) {
     const characterImage = (typeof basic.character_image === "string" && basic.character_image)
       ? basic.character_image
       : null;
+    // v2.12 — 캐릭터 카드 뱃지 요약 (생성일 · 해방 · 유니온 · 아티팩트 · 무릉도장)
+    const badges = {
+      createdDate: creation.createdAt,
+      daysSinceCreate: creation.daysSinceCreate,
+      liberationClear: liberationClear,
+      unionLevel: badgeExtra.union.unionLevel,
+      unionGrade: badgeExtra.union.unionGrade,
+      artifactLevel: badgeExtra.union.artifactLevel,
+      artifactExp: badgeExtra.union.artifactExp,
+      artifactPoint: badgeExtra.union.artifactPoint,
+      dojangFloor: badgeExtra.dojang.dojangFloor,
+      dojangTime: badgeExtra.dojang.dojangTime,
+      dojangRecordDate: badgeExtra.dojang.dojangRecordDate
+    };
 
     // 4) v2.5 — 전투력 변동 원인: 직전 유효 날짜(어제부터 최대 3일 전) 스냅샷과 전면 비교
     //    subrequest: id 1 + 현재 13 + 직전 탐색 최대 3 + 직전 12 + 길드 3 = 최대 32 (무료 한도 50 이내)
@@ -2810,6 +2946,7 @@ async function handleCharacter(url, apiKey, cors, opts) {
       arcaneForce: arcaneForce,
       authenticForce: authenticForce,
       statContext: statContext,
+      badges: badges,
       equips: equips,
       equipPresets: buildEquipPresets(equip, equips),
       abilityPresets: buildAbilityPresets(ability),
@@ -3177,7 +3314,7 @@ export default {
         patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext", "badges", "unionSummary"]
       }, 200, cors);
     }
 
