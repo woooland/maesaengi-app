@@ -9995,7 +9995,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v43"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v43-1"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
