@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
+<!-- © 2026 메생이 (woooland) — 무단 복제·재배포 금지 · 비공식 팬메이드 도구 (NEXON Open API 연동) -->
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://open.api.nexon.com https://avatar.maplestory.nexon.com https://*.nexon.com https://*.nexon.net https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=1440" />
 <script>
 /* 버전 전환 파라미터 처리 — ?view=pc 는 선택을 저장하고, ?view=mobile 이면 모바일 버전으로 돌려보냅니다.
@@ -2402,7 +2405,7 @@ textarea {
     <p class="start-sub">메이플 캐릭터 닉네임을 입력하면 <strong>전투력 · 레벨 · 경험치</strong>와 <strong>성장 타임라인 · 보스 배율 · 장착 장비</strong>를 와이드 화면 한 판에 펼쳐 보여줘요.</p>
     <div class="start-search-row">
       <label class="sr-only" for="startName">캐릭터 닉네임</label>
-      <input class="start-input" id="startName" name="nickname" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 닉네임 입력 (Enter)" />
+      <input class="start-input" id="startName" name="nickname" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 닉네임 입력 (Enter)" />
       <button type="submit" class="btn-glow" id="startSubmitBtn">
         <span class="btn-spinner" aria-hidden="true"></span>
         <span id="startSubmitLabel">불러오기</span>
@@ -2444,7 +2447,7 @@ textarea {
     <form class="side-search" id="sideSearchForm" novalidate>
       <label class="sr-only" for="sideSearchInput">다른 캐릭터 닉네임 검색</label>
       <div class="side-search-box">
-        <input id="sideSearchInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="다른 캐릭터 검색… (Enter)" />
+        <input id="sideSearchInput" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="다른 캐릭터 검색… (Enter)" />
         <button type="submit" id="sideSearchBtn" aria-label="캐릭터 검색">🔍</button>
       </div>
       <p class="side-search-status" id="sideSearchStatus" aria-live="polite"></p>
@@ -2504,7 +2507,7 @@ textarea {
           <form class="top-search" id="topSearchForm" novalidate>
             <label class="sr-only" for="topSearchInput">다른 캐릭터 닉네임 검색</label>
             <div class="side-search-box">
-              <input id="topSearchInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 검색… (Enter)" />
+              <input id="topSearchInput" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 검색… (Enter)" />
               <button type="submit" id="topSearchBtn" aria-label="캐릭터 검색">🔍</button>
             </div>
             <p class="side-search-status top-search-status" id="topSearchStatus" aria-live="polite"></p>
@@ -2852,7 +2855,7 @@ textarea {
         <p class="modal-desc">여기에 입력한 내용은 이 기기의 저장소에만 저장돼요. 비워 두고 저장을 누르면 기본값으로 표시돼요.</p>
         <form id="characterForm" novalidate>
           <div class="form-grid">
-            <label class="field field-wide"><span>캐릭터 닉네임</span><input id="fName" type="text" maxlength="24" autocomplete="off" placeholder="예: 주황버섯용사" /></label>
+            <label class="field field-wide"><span>캐릭터 닉네임</span><input id="fName" type="text" maxlength="12" autocomplete="off" placeholder="예: 주황버섯용사" /></label>
             <label class="field"><span>서버</span><input id="fServer" type="text" maxlength="20" autocomplete="off" placeholder="예: 스카니아" /></label>
             <label class="field"><span>직업</span><input id="fJob" type="text" maxlength="20" autocomplete="off" placeholder="예: 히어로" /></label>
             <label class="field"><span>길드</span><input id="fGuild" type="text" maxlength="20" autocomplete="off" placeholder="예: 단풍숲" /></label>
@@ -2964,6 +2967,7 @@ textarea {
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
+  /* © 2026 메생이 (woooland) — 무단 복제·재배포 금지 */
 (function () {
   "use strict";
 
@@ -7428,7 +7432,7 @@ function normEquips(arr) {
           '<span class="sig-kicker"><span class="sig-badge">👑 대표 희귀</span><span class="sig-kicker-sub">가장 희귀한 장비 1개</span></span>' +
           '<span class="sig-name pixel" style="display:block;">' + esc(e.name) + (e.star > 0 ? ' <span class="eq-star">★' + e.star + "</span>" : "") + "</span>" +
           '<span class="sig-meta" style="display:block;">' + esc(e.slot) + " · <strong>" + esc(e.action) + "</strong></span>" +
-          '<span class="sig-pot" style="display:block;"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</span>" +
+          '<span class="sig-pot" style="display:block;"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + (TIER_NAME[e.pot] || "없음") + "]</span> " + esc(e.potText) + "</span>" +
           '<span class="sig-foot">' + (e.badge && e.badge !== "-" ? '<span class="tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span>" : "") + "</span>" +
         "</span></button>";
     }
@@ -8548,7 +8552,7 @@ function normEquips(arr) {
       var crownHtml = sig ? '<span class="slot-crown" aria-hidden="true">👑</span>' : '';
       var spMeta = equipMetaInfo(e);
       var spHtml = (spMeta.special && spMeta.badge) ? '<span class="slot-special-tag">특수/유틸</span>' : '';
-      var title = e.name + ' · ' + (e.slot || cell.label) + (e.star > 0 ? ' ★' + e.star : '') + ' · [' + TIER_NAME[potKey] + '] ' + e.potText + (sig ? ' · 👑 대표 희귀' : '') + (spMeta.special && spMeta.badge ? ' · ✨ 특수/유틸(' + (spMeta.reason || '특수 옵션') + ') 교체 제외' : '');
+      var title = e.name + ' · ' + (e.slot || cell.label) + (e.star > 0 ? ' ★' + e.star : '') + ' · [' + (TIER_NAME[potKey] || "없음") + '] ' + e.potText + (sig ? ' · 👑 대표 희귀' : '') + (spMeta.special && spMeta.badge ? ' · ✨ 특수/유틸(' + (spMeta.reason || '특수 옵션') + ') 교체 제외' : '');
       var sel = idx === state.equipSel;
       return '<button type="button" class="slot-cell filled pot-' + potKey + (sig ? ' is-signature' : '') + (spMeta.special ? ' is-special' : '') + (dim ? ' dimmed' : '') + (sel ? ' is-selected' : '') + '" data-open-equip="' + idx + '" aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(title) + '" aria-label="' + esc(e.name + ' 상세 보기' + (sig ? ' (대표 희귀)' : '') + (spMeta.special && spMeta.badge ? ' (특수/유틸)' : '')) + '">' +
         starHtml + crownHtml + spHtml + iconHtml +
@@ -8672,8 +8676,8 @@ function normEquips(arr) {
         '<td class="col-slot">' + esc(e.slot || "-") + "</td>" +
         '<td class="col-name"><div class="eq-name-wrap"><span class="eq-name">' + esc(e.name) + "</span>" + (sig ? '<span class="sig-badge">👑 대표 희귀</span>' : "") + badge + "</div></td>" +
         '<td class="col-star">' + starHtml + "</td>" +
-        '<td class="col-pot"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</td>" +
-        '<td class="col-adi"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + "]</span> " + esc(e.adiText) + "</td>" +
+        '<td class="col-pot"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + (TIER_NAME[e.pot] || "없음") + "]</span> " + esc(e.potText) + "</td>" +
+        '<td class="col-adi"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + (TIER_NAME[e.adi] || "없음") + "]</span> " + esc(e.adiText) + "</td>" +
         '<td class="col-tags">' + (cats || '<span class="eq-cat">-</span>') + "</td>" +
         '<td class="col-act">' + esc(e.action) + "</td>" +
         "</tr>";
@@ -8717,8 +8721,8 @@ function normEquips(arr) {
       "</div>" +
       (sig ? '<div class="drawer-gold-note">이 캐릭터의 장착 장비 중 <strong>교환 가능하고 희귀도가 가장 높은 1개</strong>로 뽑힌 대표 장비예요.</div>' : "") +
       ((meta.special && meta.badge) ? '<div class="drawer-special-note">✨ 특수·유틸 장비예요 — <strong>' + esc(meta.reason || "특수 옵션") + "</strong> · 교체 목록 제외</div>" : "") +
-      '<div class="drawer-block"><div class="drawer-label">윗잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</div></div>" +
-      '<div class="drawer-block"><div class="drawer-label">에디셔널 잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + "]</span> " + esc(e.adiText) + "</div></div>" +
+      '<div class="drawer-block"><div class="drawer-label">윗잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + (TIER_NAME[e.pot] || "없음") + "]</span> " + esc(e.potText) + "</div></div>" +
+      '<div class="drawer-block"><div class="drawer-label">에디셔널 잠재</div><div class="drawer-pot"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + (TIER_NAME[e.adi] || "없음") + "]</span> " + esc(e.adiText) + "</div></div>" +
       '<div class="drawer-block"><div class="drawer-label">강화 · 교체 가이드</div><div class="drawer-advice">' + (safeRichText(e.advice) || "등록된 가이드가 아직 없어요.") + "</div></div>" +
       (flags.length ? '<div class="drawer-flags">' + flags.map(function (f) { return '<span class="eq-flag">' + esc(f) + "</span>"; }).join("") + "</div>" : "") +
       (tags ? '<div class="drawer-tags">' + tags + "</div>" : "") +
@@ -8732,7 +8736,7 @@ function normEquips(arr) {
       '<div class="slot-side-title" style="color:#ffe9a8;">👑 대표 희귀 장비</div>' +
       '<button type="button" class="slot-extra-row" data-open-equip="' + sigIdx + '" style="border-color:rgba(245,197,66,0.5);">' +
         '<span class="ser-slot">' + esc(se.slot || "장비") + '</span><span class="ser-name">' + esc(se.name) + (se.star > 0 ? ' ★' + se.star : '') + '</span></button>' +
-      '<div class="slot-hint" style="margin-top:8px;">[' + TIER_NAME[se.pot] + '] ' + esc(se.potText) + '</div>' +
+      '<div class="slot-hint" style="margin-top:8px;">[' + (TIER_NAME[se.pot] || "없음") + '] ' + esc(se.potText) + '</div>' +
       '<div class="slot-inline-guide">다른 슬롯을 누르면 이 자리에 상세가 바로 표시돼요.</div>' +
       '</div>';
   }
@@ -11157,14 +11161,14 @@ function normEquips(arr) {
     if (err.kind === "network") return "조회 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
     if (err.kind === "http") {
       if (err.status === 404) return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
-      if (err.status === 400) return err.detail || "닉네임을 1~24자로 입력해 주세요.";
+      if (err.status === 400) return err.detail || "닉네임을 1~12자로 입력해 주세요.";
       if (err.status === 429) return "조회 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.";
       if (err.code === "missing_api_key" || err.status === 500) return "조회 서버 설정에 문제가 있어요. 잠시 후 다시 시도해 주세요.";
       return "조회 중 문제가 생겼어요 (" + err.status + "). 잠시 후 다시 시도해 주세요.";
     }
     if (err.kind === "server") {
       if (err.code === "character_not_found") return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
-      if (err.code === "invalid_name") return err.message || "닉네임을 1~24자로 입력해 주세요.";
+      if (err.code === "invalid_name") return err.message || "닉네임을 1~12자로 입력해 주세요.";
       return "조회에 실패했어요: " + err.message;
     }
     if (err.kind === "parse") return "조회 서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -11784,7 +11788,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v43-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v44"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
