@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
+<!-- © 2026 메생이 (woooland) — 무단 복제·재배포 금지 · 비공식 팬메이드 도구 (NEXON Open API 연동) -->
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://open.api.nexon.com https://avatar.maplestory.nexon.com https://*.nexon.com https://*.nexon.net https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <script>
 /* PC·모바일 자동 감지 분기 — CSS/본문 렌더링 전에 실행해 화면 깜빡임을 막아요.
@@ -1962,7 +1965,7 @@ noscript .wrap { padding-top: 40px; }
     <p class="search-sub">메이플 캐릭터 닉네임을 입력하면 바로 불러와요</p>
     <div class="search-form">
       <label class="sr-only" for="searchName">캐릭터 닉네임</label>
-      <input class="search-input" id="searchName" name="nickname" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 닉네임 입력" />
+      <input class="search-input" id="searchName" name="nickname" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="캐릭터 닉네임 입력" />
       <button type="submit" class="search-submit" id="searchSubmitBtn">
         <span class="search-spinner" aria-hidden="true"></span>
         <span id="searchSubmitLabel">불러오기</span>
@@ -2213,7 +2216,7 @@ noscript .wrap { padding-top: 40px; }
         <p class="modal-desc">여기에 입력한 내용은 이 기기의 저장소에만 저장돼요. 비워 두고 저장을 누르면 기본값으로 표시돼요.</p>
         <form id="characterForm" novalidate>
           <div class="form-grid">
-            <label class="field field-wide"><span>캐릭터 닉네임</span><input id="fName" type="text" maxlength="24" autocomplete="off" placeholder="예: 주황버섯용사" /></label>
+            <label class="field field-wide"><span>캐릭터 닉네임</span><input id="fName" type="text" maxlength="12" autocomplete="off" placeholder="예: 주황버섯용사" /></label>
             <label class="field"><span>서버</span><input id="fServer" type="text" maxlength="20" autocomplete="off" placeholder="예: 스카니아" /></label>
             <label class="field"><span>직업</span><input id="fJob" type="text" maxlength="20" autocomplete="off" placeholder="예: 히어로" /></label>
             <label class="field"><span>길드</span><input id="fGuild" type="text" maxlength="20" autocomplete="off" placeholder="예: 단풍숲" /></label>
@@ -2316,6 +2319,7 @@ noscript .wrap { padding-top: 40px; }
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
+  /* © 2026 메생이 (woooland) — 무단 복제·재배포 금지 */
 (function () {
   "use strict";
 
@@ -6323,8 +6327,8 @@ function normEquips(arr) {
         (e.badge && e.badge !== "-" ? '<span class="tag ' + esc(e.tone) + '">' + esc(e.badge) + '</span>' : "") +
       '</div>' +
       '<div class="sd-name pixel">' + esc(e.name) + (e.star > 0 ? ' <span class="eq-star">★' + e.star + '</span>' : "") + '</div>' +
-      '<div class="sd-row"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + ']</span> ' + esc(e.potText) + '</div>' +
-      '<div class="sd-row"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + ']</span> ' + esc(e.adiText) + '</div>' +
+      '<div class="sd-row"><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + (TIER_NAME[e.pot] || "없음") + ']</span> ' + esc(e.potText) + '</div>' +
+      '<div class="sd-row"><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + (TIER_NAME[e.adi] || "없음") + ']</span> ' + esc(e.adiText) + '</div>' +
       '<div class="sd-row"><strong>추천:</strong> ' + esc(e.action) + '</div>' +
       ((function () { var m = equipMetaInfo(e); return (m.special && m.badge) ? '<div class="sd-special-reason">✨ 특수·유틸 · <strong>' + esc(m.reason || "특수 옵션") + '</strong> (교체 목록 제외)</div>' : ""; })()) +
       '<div class="sd-advice">' + (safeRichText(e.advice) || "등록된 가이드가 아직 없어요.") + '</div>' +
@@ -6468,8 +6472,8 @@ function normEquips(arr) {
         "</div>" +
         '<span class="eq-pct-badge tag ' + esc(e.tone) + '">' + esc(e.badge) + "</span></div>" +
         '<div class="eq-opts">' +
-        '<div><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + TIER_NAME[e.pot] + "]</span> " + esc(e.potText) + "</div>" +
-        '<div><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + TIER_NAME[e.adi] + "]</span> " + esc(e.adiText) + "</div>" +
+        '<div><span class="' + (TIER_CLASS[e.pot] || "") + '">[' + (TIER_NAME[e.pot] || "없음") + "]</span> " + esc(e.potText) + "</div>" +
+        '<div><span class="' + (TIER_CLASS[e.adi] || "") + '">[에디 ' + (TIER_NAME[e.adi] || "없음") + "]</span> " + esc(e.adiText) + "</div>" +
         "</div>" +
         '<div class="eq-detail"><div>' + safeRichText(e.advice) + "</div></div>";
       btn.addEventListener("click", function () { btn.classList.toggle("open"); });
@@ -9468,14 +9472,14 @@ function normEquips(arr) {
     if (err.kind === "network") return "조회 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
     if (err.kind === "http") {
       if (err.status === 404) return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
-      if (err.status === 400) return err.detail || "닉네임을 1~24자로 입력해 주세요.";
+      if (err.status === 400) return err.detail || "닉네임을 1~12자로 입력해 주세요.";
       if (err.status === 429) return "조회 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.";
       if (err.code === "missing_api_key" || err.status === 500) return "조회 서버 설정에 문제가 있어요. 잠시 후 다시 시도해 주세요.";
       return "조회 중 문제가 생겼어요 (" + err.status + "). 잠시 후 다시 시도해 주세요.";
     }
     if (err.kind === "server") {
       if (err.code === "character_not_found") return "그 닉네임의 캐릭터를 찾지 못했어요. 닉네임을 정확히 확인해 주세요.";
-      if (err.code === "invalid_name") return err.message || "닉네임을 1~24자로 입력해 주세요.";
+      if (err.code === "invalid_name") return err.message || "닉네임을 1~12자로 입력해 주세요.";
       return "조회에 실패했어요: " + err.message;
     }
     if (err.kind === "parse") return "조회 서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -9995,7 +9999,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v43-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v44"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;

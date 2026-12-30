@@ -6,6 +6,10 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-# 허용할 출처(Origin)를 쉼표로 구분해 지정하세요. 비워 두면 모든 출처(*)를 허용합니다.
-# 예: "https://내깃허브아이디.github.io,capacitor://localhost,https://localhost,http://localhost:5173"
-ALLOWED_ORIGIN = ""
+# v2.13 — 기본 허용 출처는 코드에 내장된 https://woooland.github.io 하나뿐입니다 (지우지 않아도 안전).
+#   - 허용 출처를 바꾸거나 추가할 때만 아래 주석을 풀어 지정하세요 (ALLOWED_ORIGINS 는 기본값을 덮어씁니다).
+# ALLOWED_ORIGINS = "https://woooland.github.io,https://내도메인.github.io"
+# ALLOW_LOCALHOST = "1"      # localhost / 127.0.0.1 (임의 포트) 테스트 허용
+# ALLOW_NULL_ORIGIN = "1"    # file:// 로컬 파일 테스트 허용 (기본 꺼짐 · 보안상 권장하지 않음)
+# RATE_LIMIT_PER_MIN = "120" # IP 당 1분 요청 상한 (기본 120)
+# RATE_LIMIT_DISABLED = "1"  # 엣지 Rate Limit 끔 (로컬 테스트용)

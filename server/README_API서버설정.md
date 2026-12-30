@@ -119,15 +119,21 @@ wrangler dev            # http://localhost:8787 에서 실행
 
 ---
 
-## 5. CORS · 공개 범위 설정
+## 5. CORS · 공개 범위 설정 (v2.13)
 
-- `cloudflare-worker.js`는 기본적으로 `Access-Control-Allow-Origin: *` 로 응답하고, `OPTIONS` 사전 요청에 `204`로 답합니다.
-- 공개 배포 시에는 `wrangler.toml`의 `[vars] ALLOWED_ORIGIN` 에 허용할 출처를 쉼표로 지정해 좁혀 두는 것을 권장합니다.
+- `cloudflare-worker.js`는 **기본 허용 출처가 `https://woooland.github.io` 하나**입니다. `Access-Control-Allow-Origin: *` 는 쓰지 않고, 허용된 출처에만 요청 Origin 을 그대로 돌려줍니다(`Vary: Origin`).
+- 허용 목록에 없는 다른 사이트의 `Origin` 헤더가 붙은 브라우저 요청은 `403 forbidden_origin` 으로 막습니다. `Origin` 헤더가 없는 curl·서버·아침리포트 직접 호출은 기존처럼 허용합니다.
+- 허용 출처를 바꾸거나 추가할 때는 `wrangler.toml`의 `[vars] ALLOWED_ORIGINS` (또는 예전 이름 `ALLOWED_ORIGIN`) 를 쉼표로 지정합니다.
 
 ```toml
 [vars]
-ALLOWED_ORIGIN = "https://<내-깃허브-아이디>.github.io,capacitor://localhost,https://localhost,http://localhost:5173"
+ALLOWED_ORIGINS = "https://woooland.github.io,https://<내-깃허브-아이디>.github.io"
+# ALLOW_LOCALHOST = "1"      # http(s)://localhost · 127.0.0.1 (임의 포트) 테스트 허용
+# ALLOW_NULL_ORIGIN = "1"    # Origin: null (file:// 로컬 파일) 허용 — 샌드박스 iframe 우회 위험이 있어 기본 꺼짐
+# RATE_LIMIT_PER_MIN = "120" # IP 당 1분 요청 상한 (기본 120)
 ```
+
+- 그 밖의 v2.13 방어: 닉네임 1~12자 한글/영문/숫자만 허용(`400 invalid_name`) · 기간 조회 최대 5년(1830일) · 같은 캐릭터 `fresh=1` 20초 쿨다운(`X-Fresh-Throttled: 1`) · IP 분당 120회 엣지 Rate Limit(`429 rate_limited` + `Retry-After`) · `X-Content-Type-Options: nosniff` · `Referrer-Policy: strict-origin-when-cross-origin` · `X-Frame-Options: DENY`.
 
 - 출처 예시
   - GitHub Pages 등 웹 배포: `https://<아이디>.github.io`
@@ -168,5 +174,5 @@ Vercel Serverless Functions, Netlify Functions, Supabase Edge Functions, 작은 
 | `404 character_not_found` | 닉네임 오타, 또는 존재하지 않는 캐릭터 |
 | `400 invalid_name` | `name` 파라미터가 비었거나 24자를 넘음 |
 | `502 nexon_api_error` | 키 만료/오용, Nexon API 호출 한도 초과, 또는 Nexon API 점검 시간대(보통 자정 전후 수집 시간) → 잠시 후 재시도 |
-| 브라우저 콘솔의 CORS 오류 | `ALLOWED_ORIGIN` 에 현재 앱의 출처가 빠졌는지 확인 |
+| 브라우저 콘솔의 CORS 오류 | `ALLOWED_ORIGINS`(구 `ALLOWED_ORIGIN`) 에 현재 앱의 출처가 빠졌는지 확인 (기본 허용은 `https://woooland.github.io` 뿐) |
 | 앱에서 “조회 서버 주소 형식이 올바르지 않아요” | `https://...` 형태인지 확인 (스킴을 빼면 자동으로 `https://` 를 붙입니다) |

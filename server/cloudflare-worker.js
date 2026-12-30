@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.12
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.13
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
@@ -12,6 +12,25 @@
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.13 변경 — 보안 강화(securityHardening): 출처 화이트리스트 · 입력 검증 · 남용 방어 · 보안 헤더
+ *   · CORS/Origin 화이트리스트: 기본 허용 출처는 https://woooland.github.io 하나뿐입니다.
+ *       - 다른 사이트 Origin 이 붙은 브라우저 요청은 403 Forbidden (Access-Control-Allow-Origin 미부여)
+ *       - Access-Control-Allow-Origin: * 제거 · 허용된 요청 Origin 을 그대로 echo + Vary: Origin
+ *       - Origin 헤더가 없는 curl/서버/아침리포트 직접 호출은 기존처럼 허용
+ *       - env.ALLOWED_ORIGINS (쉼표 목록 · 기본값 덮어쓰기) · env.ALLOWED_ORIGIN(구 이름) 호환
+ *       - env.ALLOW_LOCALHOST=1 → http(s)://localhost · 127.0.0.1 (임의 포트) 허용
+ *       - Origin: null (file:// 로컬 파일 등)은 기본 차단 · env.ALLOW_NULL_ORIGIN=1 로만 허용
+ *   · name 검증 강화: 1~12자 한글/영문/숫자만 허용 (그 외 400 invalid_name)
+ *   · from/to 기간 상한: 두 날짜가 모두 있을 때 최대 1830일(5년) — 초과 시 400 invalid_range
+ *   · fresh=1 쿨다운: 같은 캐릭터·경로에 20초(FRESH_COOLDOWN_SEC) 내 재요청은 넥슨 우회 없이 캐시 응답
+ *                    (X-Fresh-Throttled: 1 헤더 · 넥슨 API 쿼터 소진 방어)
+ *   · 엣지 Rate Limit: IP + 1분 버킷, 기본 분당 120회 (RATE_LIMIT_PER_MIN · RATE_LIMIT_DISABLED=1 로 조정)
+ *       - 초과 시 429 rate_limited + Retry-After (일반 사용에는 걸리지 않는 여유치)
+ *   · 보안 응답 헤더: X-Content-Type-Options: nosniff · Referrer-Policy: strict-origin-when-cross-origin · X-Frame-Options: DENY
+ *   · 오류 응답에서 내부 상세(예외 메시지 · 스택 · URL) 제거 (nexonError 코드만 유지)
+ *   · /health version "2.13" · patch "2.13.0" · features 에 "securityHardening" 추가 (기존 14개 전부 유지)
+ *   · subrequest 최악값 변화 없음 (≤ 50 · 보안 기능은 추가 fetch 0회)
  *
  * v2.12 변경 — 캐릭터 카드 뱃지용 프로필 요약(badges)
  *   · 현재 날짜 /api/character 조회에서 Nexon Open API 2개를 추가 조회 (현재 날짜 전용 · 과거 스냅샷·성장 표본에는 넣지 않음):
@@ -199,17 +218,35 @@
  *   id 1 + 현재 basic 1 + 현재 stat 1 + 표본 날짜 최대 16개 × (basic + stat) 32 = 최대 35회
  *   → 한도(50) 대비 여유 있음. 3쌍씩 나눠 순차 호출해 Nexon API 부하를 낮춥니다.
  *
- * 선택 환경 변수
- *   ALLOWED_ORIGIN  쉼표로 구분한 허용 출처 목록 (예: "https://내도메인.github.io,capacitor://localhost")
- *                   비워 두면 모든 출처 허용(*) — 개인용으로만 쓰고, 공개 배포 시 꼭 지정하세요.
+ * 선택 환경 변수 (v2.13)
+ *   ALLOWED_ORIGINS   쉼표로 구분한 허용 출처 목록 (기본값: "https://woooland.github.io")
+ *                     예: "https://woooland.github.io,https://내도메인.github.io"
+ *   ALLOWED_ORIGIN    위의 예전 이름 ( 쉼표 목록 · 함께 지정하면 추가로 허용 )
+ *   ALLOW_LOCALHOST   "1" 이면 http://localhost · http://127.0.0.1 (임의 포트) 허용
+ *   ALLOW_NULL_ORIGIN "1" 이면 Origin: null (file:// 로컬 파일 등) 허용 — 샌드박스 iframe 우회 위험이 있어 기본 꺼짐
+ *   RATE_LIMIT_PER_MIN   IP 당 1분 요청 상한 (기본 120)
+ *   RATE_LIMIT_DISABLED  "1" 이면 엣지 Rate Limit 끔 (로컬 테스트용)
  *
  * 배포 방법은 같은 폴더의 README_API서버설정.md 를 참고하세요.
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.12";
-const WORKER_PATCH = "2.12.0";
-const MAX_NAME_LEN = 24;
+const WORKER_VERSION = "2.13";
+const WORKER_PATCH = "2.13.0";
+const MAX_NAME_LEN = 12;
+/* v2.13 — 닉네임 허용 문자: 한글(완성형) · 영문 · 숫자 1~12자 */
+const NAME_PATTERN = /^[\uAC00-\uD7A3A-Za-z0-9]{1,12}$/;
+/* v2.13 — CORS 허용 출처 기본값 (프로덕션: GitHub Pages 사이트 하나) */
+const DEFAULT_ALLOWED_ORIGINS = ["https://woooland.github.io"];
+/* v2.13 — 같은 캐릭터 fresh=1 재요청 쿨다운(초) · 과거 조회 기간 상한(일) · IP 분당 요청 상한 */
+const FRESH_COOLDOWN_SEC = 20;
+const MAX_GROWTH_RANGE_DAYS = 1830;
+const DEFAULT_RATE_LIMIT_PER_MIN = 120;
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "DENY"
+};
 
 /* ================================================================== *
  * v2.8 — 엣지 캐시(caches.default) 상수 · 헬퍼
@@ -456,23 +493,46 @@ function findFinalStatEntry(finalStat, pick) {
   return null;
 }
 
+/* v2.13 — 환경 변수 불리언 · 출처 화이트리스트 헬퍼 */
+function envTruthy(v) {
+  const s = String(v === undefined || v === null ? "" : v).trim().toLowerCase();
+  return s === "1" || s === "true" || s === "yes" || s === "on";
+}
+
+function parseOriginList(v) {
+  return String(v || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function isLocalhostOrigin(origin) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(String(origin || ""));
+}
+
+function allowedOriginsFor(env) {
+  const custom = parseOriginList(env && env.ALLOWED_ORIGINS);
+  const legacy = parseOriginList(env && env.ALLOWED_ORIGIN);
+  return (custom.length ? custom : DEFAULT_ALLOWED_ORIGINS.slice()).concat(legacy);
+}
+
+function isOriginAllowed(origin, env) {
+  if (origin === undefined || origin === null || origin === "") return false;
+  if (origin === "null") return envTruthy(env && env.ALLOW_NULL_ORIGIN);
+  if (allowedOriginsFor(env).indexOf(origin) >= 0) return true;
+  if (envTruthy(env && env.ALLOW_LOCALHOST) && isLocalhostOrigin(origin)) return true;
+  return false;
+}
+
 function corsHeaders(request, env) {
-  const allowed = String((env && env.ALLOWED_ORIGIN) || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
   const origin = request.headers.get("Origin") || "";
-  const headers = {
+  const headers = Object.assign({
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
     "Cache-Control": "no-store"
-  };
-  if (!allowed.length) {
-    // 허용 목록을 비워 둔 경우: 모든 출처 허용 (개인용으로만 권장)
-    headers["Access-Control-Allow-Origin"] = "*";
-  } else if (allowed.indexOf(origin) >= 0) {
-    headers["Access-Control-Allow-Origin"] = origin;
-  }
-  // 허용 목록에 없는 출처에는 Access-Control-Allow-Origin 헤더를 붙이지 않아 브라우저가 차단합니다.
+  }, SECURITY_HEADERS);
+  // v2.13 — 화이트리스트에 있는 출처에만 요청 Origin 을 그대로 돌려줍니다 (* 사용 안 함).
+  // 허용 목록에 없는 출처에는 Access-Control-Allow-Origin 을 붙이지 않고, fetch 핸들러가 403 으로 막습니다.
+  if (origin && isOriginAllowed(origin, env)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 
@@ -2768,10 +2828,11 @@ async function resolveOcid(name, apiKey, opts) {
 }
 
 async function handleCharacter(url, apiKey, cors, opts) {
-  const name = String(url.searchParams.get("name") || "").trim();
-  if (!name || name.length > MAX_NAME_LEN) {
-    return json({ ok: false, error: "invalid_name", message: "캐릭터 닉네임(name)을 1~24자로 입력해 주세요." }, 400, cors);
+  const nameCheck = validateNameParam(url.searchParams.get("name"));
+  if (!nameCheck.ok) {
+    return json({ ok: false, error: "invalid_name", message: nameCheck.message }, 400, cors);
   }
+  const name = nameCheck.name;
   try {
     // 1) 닉네임 → OCID
     const ocid = await resolveOcid(name, apiKey, opts);
@@ -2960,16 +3021,17 @@ async function handleCharacter(url, apiKey, cors, opts) {
       ok: false,
       error: "nexon_api_error",
       nexonError: (e && e.nexonName) || null,
-      message: "NEXON Open API 조회 중 오류가 발생했어요. " + (e && e.message ? e.message : "")
+      message: "NEXON Open API 조회 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요." 
     }, 502, cors);
   }
 }
 
 async function handleGrowthHistory(url, apiKey, cors, opts) {
-  const name = String(url.searchParams.get("name") || "").trim();
-  if (!name || name.length > MAX_NAME_LEN) {
-    return json({ ok: false, error: "invalid_name", message: "캐릭터 닉네임(name)을 1~24자로 입력해 주세요." }, 400, cors);
+  const nameCheck = validateNameParam(url.searchParams.get("name"));
+  if (!nameCheck.ok) {
+    return json({ ok: false, error: "invalid_name", message: nameCheck.message }, 400, cors);
   }
+  const name = nameCheck.name;
   let rawFrom = url.searchParams.get("from");
   let rawTo = url.searchParams.get("to");
   if (rawFrom === "") rawFrom = null;
@@ -2979,6 +3041,10 @@ async function handleGrowthHistory(url, apiKey, cors, opts) {
   }
   if (rawFrom !== null && rawTo !== null && rawTo < rawFrom) {
     return json({ ok: false, error: "invalid_range", message: "종료일(to)은 시작일(from)보다 빠를 수 없어요." }, 400, cors);
+  }
+  // v2.13 — 조회 기간 상한 (두 날짜 모두 지정 시 최대 1830일 = 약 5년)
+  if (rawFrom !== null && rawTo !== null && diffDaysYMD(rawTo, rawFrom) > MAX_GROWTH_RANGE_DAYS) {
+    return json({ ok: false, error: "invalid_range", message: "조회 기간은 최대 5년(1830일)까지 가능해요." }, 400, cors);
   }
   const rangeMode = (rawFrom !== null || rawTo !== null);
   try {
@@ -3194,7 +3260,7 @@ async function handleGrowthHistory(url, apiKey, cors, opts) {
       ok: false,
       error: "nexon_api_error",
       nexonError: (e && e.nexonName) || null,
-      message: "NEXON Open API 조회 중 오류가 발생했어요. " + (e && e.message ? e.message : "")
+      message: "NEXON Open API 조회 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요." 
     }, 502, cors);
   }
 }
@@ -3222,9 +3288,66 @@ function isFreshRequest(url) {
   return f === "1" || f === "true" || f === "yes" || n === "1" || n === "true" || n === "yes";
 }
 
+/* v2.13 — 닉네임 검증: 앞뒤 공백 제거 후 1~12자 한글/영문/숫자만 허용 */
+function validateNameParam(rawName) {
+  const name = String(rawName === undefined || rawName === null ? "" : rawName).trim();
+  if (!name || name.length > MAX_NAME_LEN) {
+    return { ok: false, name: name, message: "캐릭터 닉네임(name)을 1~12자로 입력해 주세요." };
+  }
+  if (!NAME_PATTERN.test(name)) {
+    return { ok: false, name: name, message: "캐릭터 닉네임(name)은 한글·영문·숫자 1~12자만 입력할 수 있어요." };
+  }
+  return { ok: true, name: name, message: "" };
+}
+
+/* v2.13 — 엣지(Cache API) 기반 가벼운 IP Rate Limit: IP + 1분 버킷 카운터
+ *   · 일반 사용(페이지 로드당 수 회)에는 걸리지 않는 여유치(기본 분당 120회)
+ *   · 캐시를 못 쓰는 환경(단위 테스트 등)에서는 통과(no-op) */
+async function checkRateLimit(request, env, url) {
+  if (url.pathname !== "/api/character" && url.pathname !== "/api/growth-history") return { limited: false };
+  if (envTruthy(env && env.RATE_LIMIT_DISABLED)) return { limited: false };
+  const cache = getEdgeCache();
+  if (!cache) return { limited: false };
+  let limit = parseInt(env && env.RATE_LIMIT_PER_MIN, 10);
+  if (!isFinite(limit) || limit < 1) limit = DEFAULT_RATE_LIMIT_PER_MIN;
+  const ip = String(request.headers.get("CF-Connecting-IP") || "unknown").trim().slice(0, 64) || "unknown";
+  const now = Date.now();
+  const bucket = Math.floor(now / 60000);
+  const key = EDGE_CACHE_PREFIX + "/rl/" + encodeURIComponent(ip) + "/" + bucket;
+  let count = parseInt((await edgeGetText(key)) || "0", 10);
+  if (!isFinite(count) || count < 0) count = 0;
+  if (count >= limit) {
+    const retryAfter = Math.max(1, 60 - Math.floor((now % 60000) / 1000));
+    return { limited: true, limit: limit, retryAfter: retryAfter };
+  }
+  await edgePutText(key, String(count + 1), 65, "ratelimit");
+  return { limited: false, limit: limit, remaining: Math.max(0, limit - count - 1) };
+}
+
+/* v2.13 — fresh=1 쿨다운 키/확인/기록 (같은 캐릭터·경로·기간에 20초) */
+function freshCooldownKey(url) {
+  const kind = url.pathname === "/api/growth-history" ? "growth" : "character";
+  const name = String(url.searchParams.get("name") || "").trim();
+  const from = url.searchParams.get("from") || "";
+  const to = url.searchParams.get("to") || "";
+  return EDGE_CACHE_PREFIX + "/freshcd/" + kind + "/" + encodeURIComponent(name) + (from || to ? "?from=" + encodeURIComponent(from) + "&to=" + encodeURIComponent(to) : "");
+}
+
+async function freshCooldownActive(url) {
+  const cache = getEdgeCache();
+  if (!cache) return false;
+  return !!(await edgeGetText(freshCooldownKey(url)));
+}
+
+async function markFreshCooldown(url) {
+  const cache = getEdgeCache();
+  if (!cache) return false;
+  return edgePutText(freshCooldownKey(url), "1", FRESH_COOLDOWN_SEC, "freshcd");
+}
+
 async function serveCharacterCached(url, apiKey, cors, opts) {
   const name = String(url.searchParams.get("name") || "").trim();
-  if (!name || name.length > MAX_NAME_LEN) return handleCharacter(url, apiKey, cors, opts);
+  if (!validateNameParam(name).ok) return handleCharacter(url, apiKey, cors, opts);
   const cacheKey = edgeCacheKey("response", "/api/character", { name: name });
   const cacheOn = !!getEdgeCache();
   if (cacheOn && !opts.fresh) {
@@ -3257,7 +3380,7 @@ async function serveCharacterCached(url, apiKey, cors, opts) {
 
 async function serveGrowthHistoryCached(url, apiKey, cors, opts) {
   const name = String(url.searchParams.get("name") || "").trim();
-  if (!name || name.length > MAX_NAME_LEN) return handleGrowthHistory(url, apiKey, cors, opts);
+  if (!validateNameParam(name).ok) return handleGrowthHistory(url, apiKey, cors, opts);
   const keyParams = { name: name };
   const rawFrom = url.searchParams.get("from");
   const rawTo = url.searchParams.get("to");
@@ -3296,8 +3419,15 @@ async function serveGrowthHistoryCached(url, apiKey, cors, opts) {
 
 export default {
   async fetch(request, env) {
-    const cors = corsHeaders(request, env);
     const url = new URL(request.url);
+    const originHeader = request.headers.get("Origin");
+    const cors = corsHeaders(request, env);
+
+    // v2.13 — Origin 화이트리스트: 허용되지 않은 사이트(Origin 헤더)에서 온 브라우저 요청은 403.
+    // Origin 헤더가 없는 서버·스크립트 호출(curl · 아침리포트 등)은 기존처럼 통과합니다.
+    if (originHeader !== null && originHeader !== "" && !isOriginAllowed(originHeader, env)) {
+      return json({ ok: false, error: "forbidden_origin", message: "이 서버는 허용된 사이트에서만 호출할 수 있어요." }, 403, cors);
+    }
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
@@ -3314,7 +3444,7 @@ export default {
         patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext", "badges", "unionSummary"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext", "badges", "unionSummary", "securityHardening"]
       }, 200, cors);
     }
 
@@ -3329,7 +3459,22 @@ export default {
       return json({ ok: false, error: "missing_api_key", message: "서버에 NEXON_API_KEY Secret 이 설정되어 있지 않습니다." }, 500, cors);
     }
 
+    // v2.13 — 엣지 Rate Limit (IP + 분 버킷). 일반 사용에는 걸리지 않는 여유치.
+    const rl = await checkRateLimit(request, env, url);
+    if (rl.limited) {
+      return json({ ok: false, error: "rate_limited", message: "요청이 너무 잦아요. 잠시 후 다시 시도해 주세요." }, 429, Object.assign({}, cors, { "Retry-After": String(rl.retryAfter) }));
+    }
+
     const opts = { fresh: isFreshRequest(url) };
+    // v2.13 — fresh=1 쿨다운: 같은 캐릭터에 20초 안에 다시 fresh=1 을 보내면 넥슨 우회 없이 캐시 응답
+    if (opts.fresh) {
+      if (await freshCooldownActive(url)) {
+        opts.fresh = false;
+        cors["X-Fresh-Throttled"] = "1";
+      } else {
+        await markFreshCooldown(url);
+      }
+    }
     if (isGrowthHistory) {
       return serveGrowthHistoryCached(url, apiKey, cors, opts);
     }
