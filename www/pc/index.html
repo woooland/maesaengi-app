@@ -846,71 +846,6 @@ button { font-family: inherit; }
 .hero-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
 .hero-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .hero-badges .created-badge, .hero-badges .lib-pill { font-size: 13px; padding: 5px 12px; }
-/* v42 — 캐릭터 카드 아이콘 뱃지 + 호버/탭 다크 글래스 툴팁 (글씨 칩 → 작은 아이콘 뱃지) */
-.cbadge {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid #454a70;
-  background: rgba(139,149,201,0.14);
-  color: #e4e8ff;
-  font-size: 16px;
-  line-height: 1;
-  font-family: inherit;
-  cursor: pointer;
-  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.cbadge .cbadge-ico { pointer-events: none; display: block; line-height: 1; }
-.cbadge:hover, .cbadge:focus-visible, .cbadge.is-open {
-  transform: translateY(-1px);
-  background: rgba(139,149,201,0.26);
-  border-color: #6c739e;
-  outline: none;
-}
-.cbadge:focus-visible { box-shadow: 0 0 0 2px rgba(108,184,255,0.6); }
-.cbadge.is-seed { color: #ffd8a6; background: rgba(255,138,61,0.15); border-color: rgba(255,138,61,0.45); }
-.cbadge.is-done { color: #241a02; background: linear-gradient(135deg, #ffe786, #f5c542); border-color: #ffe28a; box-shadow: 0 0 14px rgba(245,197,66,0.38); }
-.cbadge.is-locked { color: #aeb4d6; background: rgba(139,149,201,0.12); border-color: #565c84; }
-.cbadge.is-union.is-gold { color: #241a02; background: linear-gradient(135deg, #ffe786, #f0b93c); border-color: #ffe28a; box-shadow: 0 0 14px rgba(245,197,66,0.34); }
-.cbadge.is-union.is-violet { color: #efe6ff; background: rgba(167,139,250,0.22); border-color: rgba(167,139,250,0.6); }
-.cbadge.is-union.is-basic { color: #d9e4ff; background: rgba(108,184,255,0.16); border-color: rgba(108,184,255,0.45); }
-.cbadge.is-artifact { color: #c8fbff; background: rgba(86,204,242,0.16); border-color: rgba(86,204,242,0.5); }
-.cbadge.is-dojang { color: #ffd3c2; background: rgba(233,87,63,0.18); border-color: rgba(233,87,63,0.5); }
-.cbadge.is-hexa { color: #c9f0ff; background: rgba(103,217,255,0.14); border-color: rgba(103,217,255,0.45); }
-.cbadge.is-hexa.is-hexa-max { color: #241a02; background: linear-gradient(135deg, #b9f6ff, #67d9ff); border-color: #a5efff; box-shadow: 0 0 14px rgba(103,217,255,0.36); }
-.side-card .char-badges .cbadge { width: 26px; height: 26px; font-size: 12.5px; }
-.cbadge-tip {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 9999;
-  max-width: min(300px, calc(100vw - 20px));
-  padding: 7px 11px;
-  border-radius: 10px;
-  background: rgba(14,15,25,0.94);
-  border: 1px solid rgba(255,255,255,0.16);
-  color: #f5f6ff;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-  box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(3px);
-  transition: opacity 0.12s ease, transform 0.12s ease;
-  word-break: keep-all;
-}
-.cbadge-tip.is-open { opacity: 1; transform: translateY(0); }
-@media (hover: none) { .cbadge::before { content: ""; position: absolute; inset: -6px; border-radius: 999px; } }
 .exp-box {
   background: rgba(10,11,18,0.45);
   border: 1px solid rgba(255,255,255,0.08);
@@ -2511,7 +2446,6 @@ textarea {
           <span class="sample-chip" id="sideSampleChip" hidden>샘플</span>
         </div>
       </div>
-      <div class="char-badges" id="sideBadges"></div>
     </div>
 
     <nav class="side-nav" aria-label="주요 메뉴">
@@ -2582,8 +2516,7 @@ textarea {
               <span class="sample-chip" id="sampleChip" hidden>샘플 데이터</span>
             </div>
             <div class="hero-meta" id="charMeta">서버 · 직업 · 길드</div>
-            <div class="hero-badges" id="charBadges"></div>
-            <!-- v38.2 — 이름 아래 중복 칩 3개(레벨·전투력·타임라인) 제거, 생성일/미해방 칩만 유지 -->
+            <!-- v42.1 — 캐릭터 카드 뱃지/칩 제거 (외형·이름·Lv.·월드·직업·길드만) -->
           </div>
           <div class="hero-exp">
             <div class="exp-box">
@@ -3203,13 +3136,6 @@ textarea {
     return null;
   }
 
-  /* v42 — 뱃지용 정수(유니온 레벨 · 아티팩트 레벨 · 무릉 층/시간) — 없거나 0 이하면 null */
-  function normBadgeNum(v) {
-    if (v === null || v === undefined || v === "") return null;
-    var n = Number(String(v).replace(/,/g, ""));
-    return (isFinite(n) && n > 0) ? Math.round(n) : null;
-  }
-
   /* ------------------------------------------------------------------ *
    *  Data normalizers (tolerant to hand-edited or older JSON backups)
    * ------------------------------------------------------------------ */
@@ -3237,16 +3163,7 @@ textarea {
       historyStartDate: /^\d{4}-\d{2}-\d{2}$/.test(String(src.historyStartDate || "")) ? String(src.historyStartDate) : null,
       isFullHistory: !!src.isFullHistory,
       liberationClear: normLiberation(src.liberationClear),
-      characterImage: (typeof src.characterImage === "string" && /^https?:\/\//i.test(src.characterImage)) ? src.characterImage : null,
-      /* v42 — Worker v2.12 badges(유니온 · 아티팩트 · 무릉도장). 구 Worker(v2.11) 응답이면 모두 null */
-      unionLevel: normBadgeNum(src.unionLevel),
-      unionGrade: (typeof src.unionGrade === "string" && src.unionGrade.trim()) ? src.unionGrade.trim().slice(0, 40) : null,
-      artifactLevel: normBadgeNum(src.artifactLevel),
-      artifactExp: normBadgeNum(src.artifactExp),
-      artifactPoint: normBadgeNum(src.artifactPoint),
-      dojangFloor: normBadgeNum(src.dojangFloor),
-      dojangTime: normBadgeNum(src.dojangTime),
-      dojangRecordDate: /^\d{4}-\d{2}-\d{2}$/.test(String(src.dojangRecordDate || "")) ? String(src.dojangRecordDate) : null
+      characterImage: (typeof src.characterImage === "string" && /^https?:\/\//i.test(src.characterImage)) ? src.characterImage : null
     };
   }
 
@@ -6104,181 +6021,6 @@ function normEquips(arr) {
     return '<span class="lib-pill ' + li.cls + (extra ? " " + extra : "") + '">' + li.icon + " " + li.label + "</span>";
   }
 
-  /* ------------------------------------------------------------------ *
-   *  v42 — 캐릭터 카드 아이콘 뱃지 (글씨 칩 → 작은 아이콘 뱃지)
-   *    생성일 · 제네시스 해방 · 유니온 · 유니온 아티팩트 · 무릉도장 · HEXA 마일스톤
-   *    · 마우스 호버 / 클릭 / 키보드 포커스 → 다크 글래스 툴팁 (데스크톱)
-   *    · 탭 → 툴팁 고정, 바깥 탭·Escape·스크롤 → 닫힘 (모바일)
-   *    · 값이 없으면 그 뱃지는 그리지 않음 (구 Worker v2.11 응답이면 생성일·해방·HEXA만)
-   * ------------------------------------------------------------------ */
-  function cbadgeFmtInt(v) {
-    return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  }
-  function cbadgeDurText(sec) {
-    var s = Math.max(0, Math.round(Number(sec) || 0));
-    var m = Math.floor(s / 60);
-    var r = s % 60;
-    if (m >= 60) {
-      var h = Math.floor(m / 60);
-      m = m % 60;
-      return h + "시간" + (m > 0 ? " " + m + "분" : "");
-    }
-    if (m > 0) return m + "분" + (r > 0 ? " " + r + "초" : "");
-    return r + "초";
-  }
-  function hexaBadgeInfo() {
-    if (typeof hexaRoad === "undefined" || !hexaRoad || !Array.isArray(hexaRoad.cores) || !hexaRoad.cores.length) return null;
-    var cores = hexaRoad.cores;
-    var opened = 0, count30 = 0, total = 0;
-    for (var i = 0; i < cores.length; i++) {
-      var lv = clamp(Math.round(toNum(cores[i] && cores[i].level, 0)), 0, 30);
-      if (lv > 0) opened += 1;
-      if (lv >= 30) count30 += 1;
-      total += lv;
-    }
-    if (count30 < 1 && opened < 1) return null; // 30레벨 코어 1개 이상 또는 개방한 코어가 있을 때만
-    var pct = cores.length ? Math.round((total / (cores.length * 30)) * 100) : 0;
-    return { count30: count30, opened: opened, pct: pct, total: cores.length };
-  }
-  function charBadgeItems() {
-    var c = (DATA && DATA.character) ? DATA.character : {};
-    var items = [];
-    var ci = creationInfo();
-    if (ci.createdAt) {
-      items.push({ key: "seed", icon: "🌱", cls: "is-seed", tip: "생성 " + ci.createdAt + " · D+" + (ci.days === null ? 0 : ci.days) + "일" });
-    }
-    if (c.liberationClear === true) items.push({ key: "lib", icon: "⚔️", cls: "is-done", tip: "제네시스 해방 완료" });
-    else if (c.liberationClear === false) items.push({ key: "lib", icon: "🔒", cls: "is-locked", tip: "미해방" });
-    if (c.unionLevel > 0) {
-      var tier = c.unionLevel >= 8000 ? "is-gold" : (c.unionLevel >= 6000 ? "is-violet" : "is-basic");
-      items.push({ key: "union", icon: "🏆", cls: "is-union " + tier, tip: "유니온 Lv." + cbadgeFmtInt(c.unionLevel) + (c.unionGrade ? " · " + c.unionGrade : "") });
-    }
-    if (c.artifactLevel > 0) {
-      items.push({ key: "artifact", icon: "💎", cls: "is-artifact", tip: "아티팩트 Lv." + cbadgeFmtInt(c.artifactLevel) });
-    }
-    if (c.dojangFloor > 0) {
-      items.push({ key: "dojang", icon: "🥋", cls: "is-dojang", tip: "무릉 최고 " + cbadgeFmtInt(c.dojangFloor) + "층" + (c.dojangTime > 0 ? " (" + cbadgeDurText(c.dojangTime) + ")" : "") });
-    }
-    var hx = hexaBadgeInfo();
-    if (hx) {
-      items.push({ key: "hexa", icon: "⬡", cls: "is-hexa" + (hx.count30 > 0 ? " is-hexa-max" : ""), tip: "HEXA 30Lv 코어 " + hx.count30 + "개 · 진행률 " + hx.pct + "%" });
-    }
-    return items;
-  }
-  function charBadgeHtml() {
-    return charBadgeItems().map(function (it) {
-      return '<button type="button" class="cbadge ' + it.cls + '" data-cbadge="' + it.key + '" data-tip="' + esc(it.tip) + '" aria-label="' + esc(it.tip) + '"><span class="cbadge-ico" aria-hidden="true">' + it.icon + '</span></button>';
-    }).join("");
-  }
-
-  /* v42 — 뱃지 툴팁 컨트롤러 (DOM 에 하나만 두고 위임 이벤트로 동작) */
-  var cbadgeTipEl = null, cbadgeTipBtn = null, cbadgeTipPinned = false;
-  function cbadgeTipEnsure() {
-    if (cbadgeTipEl && cbadgeTipEl.parentNode) return cbadgeTipEl;
-    var tip = document.getElementById("cbadgeTip");
-    if (!tip) {
-      tip = document.createElement("div");
-      tip.id = "cbadgeTip";
-      tip.className = "cbadge-tip";
-      tip.setAttribute("role", "tooltip");
-      tip.setAttribute("aria-hidden", "true");
-      document.body.appendChild(tip);
-    }
-    cbadgeTipEl = tip;
-    return tip;
-  }
-  function cbadgeTipPlace(btn) {
-    if (!btn) return;
-    var tip = cbadgeTipEnsure();
-    var text = btn.getAttribute("data-tip") || btn.getAttribute("aria-label") || "";
-    tip.textContent = text;
-    tip.classList.add("is-open");
-    tip.setAttribute("aria-hidden", "false");
-    var r = btn.getBoundingClientRect();
-    var tw = tip.offsetWidth, th = tip.offsetHeight;
-    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
-    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
-    var left = r.left + r.width / 2 - tw / 2;
-    if (left + tw > vw - 8) left = vw - tw - 8;
-    if (left < 8) left = 8;
-    var top = r.bottom + 8;
-    var above = false;
-    if (top + th > vh - 8 && r.top - th - 8 >= 8) { top = r.top - th - 8; above = true; }
-    tip.classList.toggle("is-above", above);
-    tip.style.left = Math.round(left) + "px";
-    tip.style.top = Math.round(top) + "px";
-  }
-  function cbadgeTipClose(force) {
-    if (cbadgeTipPinned && !force) return;
-    if (cbadgeTipEl) {
-      cbadgeTipEl.classList.remove("is-open");
-      cbadgeTipEl.setAttribute("aria-hidden", "true");
-    }
-    if (cbadgeTipBtn) {
-      cbadgeTipBtn.classList.remove("is-open");
-      cbadgeTipBtn.removeAttribute("aria-describedby");
-    }
-    cbadgeTipBtn = null;
-    cbadgeTipPinned = false;
-  }
-  function cbadgeTipOpen(btn, pin) {
-    if (!btn) return;
-    if (cbadgeTipBtn && cbadgeTipBtn !== btn) {
-      cbadgeTipBtn.classList.remove("is-open");
-      cbadgeTipBtn.removeAttribute("aria-describedby");
-    }
-    cbadgeTipBtn = btn;
-    cbadgeTipPinned = !!pin;
-    btn.classList.add("is-open");
-    btn.setAttribute("aria-describedby", "cbadgeTip");
-    cbadgeTipPlace(btn);
-  }
-  function initCharBadgeTips() {
-    if (window.__cbadgeTipsInit) return;
-    window.__cbadgeTipsInit = true;
-    var hoverable = true;
-    try { hoverable = !window.matchMedia || window.matchMedia("(hover: hover)").matches; } catch (e) { hoverable = true; }
-    function badgeOf(t) { return (t && t.closest) ? t.closest("[data-cbadge]") : null; }
-    document.addEventListener("mouseover", function (ev) {
-      if (!hoverable || cbadgeTipPinned) return;
-      var b = badgeOf(ev.target);
-      if (!b) return;
-      cbadgeTipOpen(b, false);
-    });
-    document.addEventListener("mouseout", function (ev) {
-      if (!hoverable || cbadgeTipPinned) return;
-      var b = badgeOf(ev.target);
-      if (!b) return;
-      var to = ev.relatedTarget;
-      if (to && b.contains(to)) return;
-      if (cbadgeTipBtn === b) cbadgeTipClose(true);
-    });
-    document.addEventListener("focusin", function (ev) {
-      var b = badgeOf(ev.target);
-      if (!b) return;
-      cbadgeTipOpen(b, false);
-    });
-    document.addEventListener("focusout", function (ev) {
-      var b = badgeOf(ev.target);
-      if (b && !cbadgeTipPinned) cbadgeTipClose(true);
-    });
-    document.addEventListener("click", function (ev) {
-      var b = badgeOf(ev.target);
-      if (b) {
-        ev.preventDefault();
-        if (cbadgeTipPinned && cbadgeTipBtn === b) { cbadgeTipClose(true); return; }
-        cbadgeTipOpen(b, true);
-        return;
-      }
-      if (cbadgeTipPinned) cbadgeTipClose(true);
-    });
-    document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && cbadgeTipBtn) cbadgeTipClose(true);
-    });
-    window.addEventListener("scroll", function () { if (cbadgeTipBtn) cbadgeTipClose(true); }, true);
-    window.addEventListener("resize", function () { if (cbadgeTipBtn) cbadgeTipPlace(cbadgeTipBtn); });
-  }
-
   /* Nexon 캐릭터 이미지(300×300)는 스프라이트 주변 투명 여백이 커서 그대로 넣으면 캐릭터가 작아 보입니다.
    * open.api.nexon.com 이미지에만 자동 확대를 적용하고(단풍버섯 기본 이미지는 확대 안 함),
    * 이미지의 불투명 영역(알파 bbox)을 측정해 캐릭터가 프레임의 70~85%를 채우도록 확대·정렬합니다. */
@@ -6421,7 +6163,6 @@ function normEquips(arr) {
     el("sideLv").textContent = c.level > 0 ? "Lv." + c.level : "Lv.-";
     el("sideSampleChip").hidden = source !== "sample";
     renderPortrait(el("sideAvatar"), c.characterImage);
-    el("sideBadges").innerHTML = charBadgeHtml();
   }
 
   function renderHero() {
@@ -6442,7 +6183,6 @@ function normEquips(arr) {
       fill.style.width = clamp(c.expPct, 0, 100) + "%";
     }, 80);
     renderPortrait(el("heroPortrait"), c.characterImage);
-    el("charBadges").innerHTML = charBadgeHtml();
     el("sampleChip").hidden = source !== "sample";
     /* v38.2 — 히어로 카드 이름 아래 중복 칩 3개(레벨·전투력·타임라인) 제거. */
     renderSidebar();
@@ -10930,18 +10670,8 @@ function normEquips(arr) {
     var sameCharacter = source === "user" && !!srcName && srcName === DATA.character.name;
     var prevSelItem = (state.equipSel >= 0 && DATA && DATA.equips && DATA.equips[state.equipSel]) ? DATA.equips[state.equipSel] : null;
     var prevSelKey = prevSelItem ? (String(prevSelItem.name || "") + "|" + String(prevSelItem.slot || "")) : "";
-    // v42 — Worker v2.12 badges(유니온 · 아티팩트 · 무릉도장)를 character 에 합쳐 저장 (구 Worker v2.11 응답이면 없음 → null)
-    var charSrc = src.character;
-    var bsrc = (src.badges && typeof src.badges === "object") ? src.badges : ((src.profileBadges && typeof src.profileBadges === "object") ? src.profileBadges : null);
-    if (bsrc) {
-      charSrc = {};
-      Object.keys(src.character).forEach(function (k) { charSrc[k] = src.character[k]; });
-      ["unionLevel", "unionGrade", "artifactLevel", "artifactExp", "artifactPoint", "dojangFloor", "dojangTime", "dojangRecordDate"].forEach(function (k) {
-        if (bsrc[k] !== undefined) charSrc[k] = bsrc[k];
-      });
-    }
     var next = normalizeInput({
-      character: charSrc,
+      character: src.character,
       stats: src.stats || [],
       highlights: sameCharacter ? DATA.highlights : [],
       bosses: sameCharacter ? DATA.bosses : { active: [], graduated: [], next: [] },
@@ -12040,7 +11770,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v42"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v42-1"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
@@ -12117,7 +11847,6 @@ function normEquips(arr) {
     fillSettingsForm();
     refreshApiUi();
     bindEvents();
-    initCharBadgeTips();
     loadSidebarState();
 
     var storedGrowth = loadStoredGrowth();
