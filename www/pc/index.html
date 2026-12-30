@@ -786,14 +786,15 @@ button { font-family: inherit; }
 /* ================================================================
    Overview — hero strip
    ================================================================ */
+/* v43 — 히어로 슬림화: 아바타·이름·메타를 수직 중앙 정렬하고 패딩을 줄여 첫 화면 밀도를 높임 */
 .hero-strip {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(300px, 400px);
-  gap: 22px;
+  gap: 18px;
   align-items: center;
   background: linear-gradient(145deg, #25233d 0%, #1a1c2f 60%, #2b1e29 100%);
   border-color: #44385c;
-  padding: 22px 24px;
+  padding: 12px 20px;
   position: relative;
   overflow: hidden;
 }
@@ -804,13 +805,13 @@ button { font-family: inherit; }
   height: 3px;
   background: linear-gradient(90deg, var(--maple), var(--gold), transparent 75%);
 }
-.hero-portrait { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hero-portrait { display: flex; flex-direction: column; align-items: center; gap: 0; }
 .portrait-frame {
-  width: 124px; height: 124px;
-  border-radius: 24px;
+  width: 84px; height: 84px;
+  border-radius: 18px;
   background: radial-gradient(circle at 50% 28%, #40302d, #1c1a2c 74%);
   border: 2px solid rgba(255,200,87,0.55);
-  box-shadow: 0 0 0 4px rgba(255,200,87,0.08), 0 12px 30px rgba(233,87,63,0.32);
+  box-shadow: 0 0 0 3px rgba(255,200,87,0.08), 0 8px 20px rgba(233,87,63,0.30);
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -824,41 +825,35 @@ button { font-family: inherit; }
   padding: 4px;
 }
 .portrait-frame.has-photo img { object-fit: contain; padding: 0; }
-.portrait-cap {
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--muted-2);
-  text-transform: uppercase;
-  font-weight: 700;
-}
+.portrait-cap { display: none; }
 .hero-info { min-width: 0; }
 .hero-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .hero-name {
   margin: 0;
-  font-size: 31px;
+  font-size: 27px;
   font-weight: 700;
   color: #fff;
   letter-spacing: -0.02em;
   word-break: break-all;
   line-height: 1.15;
 }
-.hero-name-row .lv-badge { font-size: 15px; padding: 3px 11px; }
-.hero-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
+.hero-name-row .lv-badge { font-size: 13px; padding: 2px 10px; }
+.hero-meta { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
 .hero-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .hero-badges .created-badge, .hero-badges .lib-pill { font-size: 13px; padding: 5px 12px; }
 .exp-box {
   background: rgba(10,11,18,0.45);
   border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
-  padding: 14px 16px;
+  border-radius: 14px;
+  padding: 9px 14px;
 }
-.exp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-.exp-label { font-size: 12.5px; color: var(--muted); }
-.exp-val { font-size: 21px; font-weight: 700; color: #fff; }
+.exp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.exp-label { font-size: 11.5px; color: var(--muted); }
+.exp-val { font-size: 17px; font-weight: 700; color: #fff; }
 .delta-chip {
   display: inline-flex;
   align-items: center;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -867,7 +862,7 @@ button { font-family: inherit; }
 }
 .delta-chip.neg { background: rgba(255,107,129,0.16); color: var(--danger); }
 .exp-track {
-  height: 18px;
+  height: 11px;
   border-radius: 999px;
   background: #0e101a;
   border: 1px solid #353958;
@@ -882,12 +877,13 @@ button { font-family: inherit; }
   transition: width 0.85s cubic-bezier(.22,.88,.36,1);
 }
 .exp-sub {
-  margin-top: 8px;
+  margin-top: 4px;
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
+  gap: 2px 8px;
+  font-size: 11px;
+  line-height: 1.35;
   color: var(--muted);
 }
 .d0-banner { color: var(--gold); font-weight: 700; }
@@ -896,27 +892,42 @@ button { font-family: inherit; }
 /* ================================================================
    Overview — stat tiles (전투력 + 생성 경과 + 해방 여부)
    ================================================================ */
+/* v43 — 3등분 타일 대신 전투력(약 2/3) + 오른쪽 세로 2단 컴팩트 카드(약 1/3) */
 .stat-grid {
   display: grid;
-  grid-template-columns: 1.45fr 1fr 1fr;
-  gap: 14px;
-  margin-top: 16px;
+  grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.stat-side {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
 }
 .stat-card {
   background: linear-gradient(180deg, #1f2136 0%, #1a1c2d 100%);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 16px 18px;
+  border-radius: 15px;
+  padding: 12px 16px;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
+.stat-card.stat-mini { justify-content: center; padding: 8px 14px; }
+.stat-mini-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.stat-mini .stat-label { margin-bottom: 0; }
+.stat-mini-val { font-size: 19px; font-weight: 700; color: #fff; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+.stat-mini-val.lib-done { color: #ffe28a; }
+.stat-mini-val.lib-not { color: #c7cde8; }
+.stat-mini-val.lib-pending { font-size: 16px; color: var(--muted); }
+.stat-mini .stat-sub { margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-card.primary {
   border-color: rgba(255,138,61,0.5);
   background: linear-gradient(150deg, rgba(255,138,61,0.16) 0%, #1e2034 52%, #1c1d30 100%);
   box-shadow: inset 0 0 0 1px rgba(255,200,87,0.10), 0 8px 26px rgba(233,87,63,0.14);
 }
-.stat-label { font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+.stat-label { font-size: 12px; color: var(--muted); margin-bottom: 2px; font-weight: 600; }
 .stat-num {
   font-size: 24px;
   font-weight: 700;
@@ -925,10 +936,10 @@ button { font-family: inherit; }
   word-break: keep-all;
   line-height: 1.15;
 }
-.stat-card.primary .stat-num { font-size: 34px; color: #ffe2b8; text-shadow: 0 2px 0 rgba(233,87,63,0.4); }
-.stat-delta { margin-top: 7px; font-size: 13px; font-weight: 700; color: var(--mint); min-height: 0; }
+.stat-card.primary .stat-num { font-size: 30px; line-height: 1.2; color: #ffe2b8; text-shadow: 0 2px 0 rgba(233,87,63,0.4); }
+.stat-delta { margin-top: 5px; font-size: 12.5px; font-weight: 700; color: var(--mint); min-height: 0; }
 .stat-delta:empty { display: none; }
-.stat-sub { margin-top: 4px; font-size: 11.5px; color: var(--muted-2); }
+.stat-sub { margin-top: 2px; font-size: 11.5px; color: var(--muted-2); }
 .stat-num.lib-done { color: #ffe28a; }
 .stat-num.lib-not { color: #c7cde8; }
 .stat-num.lib-pending { font-size: 19px; color: var(--muted); }
@@ -941,7 +952,7 @@ button { font-family: inherit; }
   display: grid;
   grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
   gap: 16px;
-  margin-top: 16px;
+  margin-top: 12px;
   align-items: stretch;
 }
 .chart-card { display: flex; flex-direction: column; }
@@ -1808,8 +1819,8 @@ textarea {
   .chart-row { grid-template-columns: 1fr; }
   .hero-strip { grid-template-columns: auto minmax(0, 1fr); }
   .hero-strip .hero-exp { grid-column: 1 / -1; }
-  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat-card.primary { grid-column: 1 / -1; }
+  .stat-grid { grid-template-columns: minmax(0, 1fr); }
+  .stat-side { grid-template-rows: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1100px) {
   :root { --sidebar-w: 224px; }
@@ -1951,7 +1962,7 @@ textarea {
 .stat-delta.is-flat { color: var(--muted); }
 
 /* v24 — 전투력 변동 이유 (조그만 칩 + 클릭하면 짧게 펼침) */
-.cp-reason { margin-top: 6px; }
+.cp-reason { margin-top: 4px; }
 .cp-reason-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; padding: 2px 0; margin: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cp-reason-toggle:focus-visible { outline: 2px solid var(--gold, #f5c542); outline-offset: 2px; border-radius: 6px; }
 .cp-reason-tag { display: inline-block; max-width: 100%; font-size: 10.5px; font-weight: 700; line-height: 1.45; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #cdd3ef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1979,7 +1990,7 @@ textarea {
 .cp-reason-desc { grid-column: 2; color: #aeb4d6; word-break: keep-all; overflow-wrap: anywhere; }
 .cp-reason-foot { font-size: 10px; color: #7f86a8; border-top: 1px dashed var(--line); padding-top: 5px; }
 .stat-delta.is-basis { color: #ffd98a; }
-.cp-basis { margin-top: 6px; display: grid; gap: 4px; }
+.cp-basis { margin-top: 4px; display: grid; gap: 4px; }
 .cp-basis-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .cp-basis-badge { display: inline-block; font-size: 10px; font-weight: 700; line-height: 1.45; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(255,200,87,0.42); background: rgba(255,200,87,0.13); color: #ffe6a8; white-space: nowrap; }
 .cp-basis-cur { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; margin: 0; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; color: #cfd5f0; font: inherit; font-size: 10px; font-weight: 600; line-height: 1.45; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -6234,15 +6245,15 @@ function normEquips(arr) {
         cpReasonHtml() +
         (cpSub ? '<div class="stat-sub">' + esc(cpSub) + "</div>" : "") +
       "</div>" +
-      '<div class="stat-card">' +
-        '<div class="stat-label">생성 경과</div>' +
-        '<div class="stat-num pixel">' + esc(daysVal) + "</div>" +
-        '<div class="stat-sub">' + esc(daysSub) + "</div>" +
-      "</div>" +
-      '<div class="stat-card">' +
-        '<div class="stat-label">해방 여부</div>' +
-        '<div class="stat-num pixel lib-' + li.cls + '">' + esc(li.label) + "</div>" +
-        '<div class="stat-sub">' + esc(li.sub) + "</div>" +
+      '<div class="stat-side">' +
+        '<div class="stat-card stat-mini">' +
+          '<div class="stat-mini-top"><span class="stat-label">생성 경과</span><span class="stat-mini-val pixel">' + esc(daysVal) + "</span></div>" +
+          '<div class="stat-sub">' + esc(daysSub) + "</div>" +
+        "</div>" +
+        '<div class="stat-card stat-mini">' +
+          '<div class="stat-mini-top"><span class="stat-label">해방 여부</span><span class="stat-mini-val pixel lib-' + li.cls + '">' + esc(li.label) + "</span></div>" +
+          '<div class="stat-sub">' + esc(li.sub) + "</div>" +
+        "</div>" +
       "</div>";
   }
 
@@ -11770,7 +11781,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v42-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v43"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
