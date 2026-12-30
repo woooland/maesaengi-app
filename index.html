@@ -593,6 +593,16 @@ body.modal-open { overflow: hidden; }
 .boss-face-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 35%, #2a2e4a 0%, #14162a 80%); overflow: hidden; }
 .boss-face { display: block; width: 100%; height: 100%; object-fit: cover; }
 .boss-face-none { background: radial-gradient(circle at 50% 40%, #343a5c 0%, #14162a 75%); }
+/* v39.6 — 초상화 하단 보스 이름 오버레이 (난이도 리본 바로 위 · 반투명 다크 스크림 · 1줄) */
+.boss-name {
+  position: absolute; left: 0; right: 0; bottom: 13px;
+  padding: 5px 3px 1px; text-align: center;
+  font-size: 9px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em;
+  color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(180deg, rgba(9,11,22,0) 0%, rgba(9,11,22,0.56) 45%, rgba(9,11,22,0.84) 100%);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9), 0 0 3px rgba(0,0,0,0.65);
+  pointer-events: none; box-sizing: border-box;
+}
 .boss-diff {
   position: absolute; left: 0; right: 0; bottom: 0;
   text-align: center; font-size: 8px; font-weight: 800; letter-spacing: 0.05em;
@@ -6904,6 +6914,12 @@ function normEquips(arr) {
     if (/^이지/.test(n)) return { key: "easy", label: "EASY" };
     return { key: "champion", label: "CHAMPION" };
   }
+  /* v39.6 — 난이도 접두사는 리본에 있으므로 초상화 오버레이엔 보스 이름만 짧게 (긴 이름은 약칭) */
+  var BOSS_SHORT_NAMES = { "가디언 엔젤 슬라임": "가엔슬", "최초의 대적자": "대적자" };
+  function bossShortName(name) {
+    var n = String(name || "").replace(/^(익스트림|카오스|하드|노멀|이지)\s+/, "");
+    return BOSS_SHORT_NAMES[n] || n;
+  }
   function bossBenchImg(name) {
     for (var i = 0; i < BOSS_CP_BENCHMARKS.length; i++) {
       if (BOSS_CP_BENCHMARKS[i].name === name) return BOSS_CP_BENCHMARKS[i].img || "";
@@ -6934,6 +6950,7 @@ function normEquips(arr) {
         (imgSrc ? '<img class="boss-face" src="' + esc(imgSrc) + '" alt="" loading="lazy" decoding="async" />' : '<div class="boss-face boss-face-none" aria-hidden="true"></div>') +
         (warnLv ? '<span class="boss-warn boss-warn-lv" title="레벨 부족" aria-label="레벨 부족">LV</span>' : "") +
         (warnF ? '<span class="boss-warn boss-warn-f" title="포스 부족" aria-label="포스 부족">F</span>' : "") +
+        '<span class="boss-name" aria-hidden="true">' + esc(bossShortName(b.name)) + "</span>" +
         '<span class="boss-diff boss-diff-' + diff.key + '">' + diff.label + "</span>" +
       "</div>" +
       '<div class="boss-tile-body">' +
@@ -9686,7 +9703,7 @@ function normEquips(arr) {
    *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
    * ------------------------------------------------------------------ */
   var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v39-5"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v39-6"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function cleanupOldShellCaches() {
     if (typeof caches === "undefined" || !caches.keys) return;
