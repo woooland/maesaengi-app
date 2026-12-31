@@ -679,6 +679,38 @@ button { font-family: inherit; }
   .app .sidebar, .app .main { transition: none !important; }
 }
 
+/* ================================================================
+   v45 — 썬데이 메플 한 줄 배너 (상단 · Worker 응답이 있을 때만 표시)
+   ================================================================ */
+.sunday-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: -10px 0 16px;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid rgba(255,138,61,0.32);
+  border-radius: 999px;
+  background: rgba(255,138,61,0.09);
+  color: #ffe0c4;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.sunday-banner:hover { background: rgba(255,138,61,0.17); border-color: rgba(255,138,61,0.55); color: #fff; }
+.sunday-banner:focus-visible { outline: 2px solid var(--maple); outline-offset: 2px; }
+.sunday-banner .sb-ico { flex: 0 0 auto; font-size: 12px; }
+.sunday-banner .sb-date { flex: 0 0 auto; color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sunday-banner .sb-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sunday-banner .sb-date:not(:empty) + .sb-text::before { content: "·"; margin-right: 5px; opacity: 0.55; }
+.sunday-banner .sb-arrow { flex: 0 0 auto; opacity: 0.65; margin-left: 1px; }
+
 .card {
   background: linear-gradient(180deg, #1e2034 0%, #1a1c2d 100%);
   border: 1px solid var(--line);
@@ -2515,6 +2547,14 @@ textarea {
         </div>
       </header>
 
+      <!-- v45 — 썬데이 메플 한 줄 배너 (Worker /api/sunday-maple 응답이 있을 때만 표시) -->
+      <a class="sunday-banner" id="sundayBanner" href="https://maplestory.nexon.com/News/Event" target="_blank" rel="noopener noreferrer" hidden>
+        <span class="sb-ico" aria-hidden="true">🍁</span>
+        <span class="sb-date" id="sundayBannerDate"></span>
+        <span class="sb-text" id="sundayBannerText"></span>
+        <span class="sb-arrow" aria-hidden="true">›</span>
+      </a>
+
       <!-- ======================================================
            View 1: 한눈에 보기 (Overview)
            ====================================================== -->
@@ -4094,7 +4134,7 @@ function normEquips(arr) {
         fromDate: best.date,
         daysAgo: diffDaysYMD(cur.date, best.date),
         levelGain: (currentLevel !== null && best.level !== null) ? currentLevel - best.level : null,
-        expDeltaPct: Math.round((cur.expPct - best.expPct) * 1000) / 1000,
+        expDeltaPct: expGainBetween(best.level, best.expPct, currentLevel, cur.expPct),
         combatPowerGain: (currentCp !== null && fromCp !== null) ? currentCp - fromCp : null,
         combatPowerRatio: (currentCp !== null && fromCp !== null && fromCp > 0) ? Math.round((currentCp / fromCp) * 100) / 100 : null
       };
@@ -4129,6 +4169,18 @@ function normEquips(arr) {
    * ------------------------------------------------------------------ */
   function fmtExpPct2(v) { return Number(v).toFixed(2).replace(/\.?0+$/, "") + "%"; }
 
+  /* v45 — 두 시점 사이 경험치 상승량(%p). 경험치 진행도는 한 레벨 안에서 100%를 넘을 수 없어요.
+   *   · 같은 레벨: 현재 % - 이전 %
+   *   · 레벨업(1업 이상): (100 - 이전 %) + 현재 %   예) 96% → Lv.+1 1% = +5%p
+   *   · 여러 업(하이퍼 버닝·성장의 비약 등)도 건너뛴 레벨 수만큼 100%p를 더하지 않아요.
+   *     예) Lv.280 95.944% → Lv.282 0.736% = +4.792%p (업 수는 따로 표시) */
+  function expGainBetween(prevLevel, prevExp, curLevel, curExp) {
+    var pe = clamp(toNum(prevExp, 0), 0, 100), ce = clamp(toNum(curExp, 0), 0, 100);
+    var pl = Math.max(0, Math.round(toNum(prevLevel, 0))), cl = Math.max(0, Math.round(toNum(curLevel, 0)));
+    var gain = (pl > 0 && cl > 0 && cl <= pl) ? (ce - pe) : ((100 - pe) + ce);
+    return Math.round(clamp(gain, -100, 100) * 1000) / 1000;
+  }
+
   /* v30 — 성장 기록이 현재 캐릭터 기준일보다 오래됐는지.
    * 저장된 어제 타임라인을 오늘 값처럼 섞어 보여 주지 않기 위한 기준입니다. */
   function growthIsStale() {
@@ -4155,10 +4207,8 @@ function normEquips(arr) {
     if (!prev) return null;
     var days = Math.max(1, diffDaysYMD(cur.date, prev.date));
     var levelDiff = Math.max(0, (cur.level || 0) - (prev.level || 0));
-    var expDelta;
-    if (levelDiff === 0) expDelta = cur.expPct - prev.expPct;
-    else expDelta = (100 - prev.expPct) + cur.expPct + (levelDiff - 1) * 100;
-    expDelta = Math.round(expDelta * 1000) / 1000;
+    // v45 — 레벨업·다중 레벨업 모두 (100 - 이전 %) + 현재 % 만 계산 (레벨 수 × 100%p 더하지 않음)
+    var expDelta = expGainBetween(prev.level, prev.expPct, cur.level, cur.expPct);
     var cpDelta = (cur.combatPower && prev.combatPower) ? (cur.combatPower - prev.combatPower) : null;
     var rate = expDelta / days;
     var remain = 100 - cur.expPct;
@@ -4172,8 +4222,9 @@ function normEquips(arr) {
     var c = DATA.character;
     var dod = growthDayOverDay();
     var hasDelta = typeof c.expDeltaPctp === "number" && !isNaN(c.expDeltaPctp) && c.expDeltaPctp !== 0;
-    var delta = hasDelta ? c.expDeltaPctp : (dod ? clamp(dod.expDeltaPctp, -100, 100) : 0);
+    var delta = hasDelta ? c.expDeltaPctp : (dod ? dod.expDeltaPctp : 0); // v45 — clamp 없음(공식상 ±100%p를 넘지 않음)
     var deltaKnown = hasDelta || !!dod;
+    var levelUpCount = (dod && dod.levelDiff > 0) ? dod.levelDiff : 0;
     var gain = String(c.expTodayGain || "").trim();
     var gainKnown = !!gain && gain !== "-" && gain !== "−" && gain !== "–";
     if (!gainKnown && dod) {
@@ -4182,7 +4233,8 @@ function normEquips(arr) {
         : fmtExpPct2(dod.prev.expPct) + " → " + fmtExpPct2(dod.cur.expPct);
       // v22 — 직전 기록이 어제가 아니면(결측일을 건너뛴 경우) 비교 기준 날짜를 함께 표시
       var expBasis = dod.days > 1 ? fmtMD(parseYMD(dod.prev.date)) + " 대비 " : "";
-      gain = (dod.expDeltaPctp >= 0 ? "+" : "") + dod.expDeltaPctp.toFixed(3) + "%p (" + expBasis + expPair + ")";
+      var levelTag = dod.levelDiff > 0 ? ("+" + dod.levelDiff + "업 · ") : ""; // v45 — 레벨 점프는 업 수로 따로 표시
+      gain = levelTag + (dod.expDeltaPctp >= 0 ? "+" : "") + dod.expDeltaPctp.toFixed(3) + "%p (" + expBasis + expPair + ")";
       gainKnown = true;
     }
     var eta = String(c.levelUpEta || "").trim();
@@ -4192,7 +4244,16 @@ function normEquips(arr) {
     } else if (!etaKnown) {
       eta = "레벨업 예상 정보 없음";
     }
-    return { deltaPctp: delta, deltaKnown: deltaKnown, gainText: gainKnown ? gain : "-", etaText: eta, dod: dod };
+    return { deltaPctp: delta, deltaKnown: deltaKnown, gainText: gainKnown ? gain : "-", etaText: eta, dod: dod, levelUpCount: levelUpCount };
+  }
+
+  /* v45 — 히어로 경험치 배지 문구: 레벨업이 있으면 업 수를 함께 (▲ +2업 · +4.792%p) */
+  function expDeltaBadgeText(ei) {
+    if (!ei || !ei.deltaKnown) return "기준일";
+    var up = ei.deltaPctp >= 0;
+    var head = up ? "▲ +" : "▼ -";
+    if (up && ei.levelUpCount > 0) return head + ei.levelUpCount + "업 · +" + Math.abs(ei.deltaPctp).toFixed(3) + "%p"; // ▲ +2업 · +4.792%p
+    return head + Math.abs(ei.deltaPctp).toFixed(3) + "%p";
   }
 
   function dodBasisLabel(dod) {
@@ -5490,7 +5551,7 @@ function normEquips(arr) {
         levelGain: l.level - f.level,
         combatPowerGain: (cpA && cpB) ? cpB - cpA : null,
         combatPowerRatio: (cpA && cpB && cpA > 0) ? Math.round((cpB / cpA) * 100) / 100 : null,
-        expDeltaPct: Math.round((l.expPct - f.expPct) * 1000) / 1000,
+        expDeltaPct: expGainBetween(f.level, f.expPct, l.level, l.expPct),
         partial: false
       };
     }
@@ -5502,7 +5563,9 @@ function normEquips(arr) {
         levelGain: sr.levelGain,
         combatPowerGain: sr.combatPowerGain,
         combatPowerRatio: sr.combatPowerRatio,
-        expDeltaPct: sr.expDeltaPct,
+        expDeltaPct: (sr.startLevel !== undefined && sr.endLevel !== undefined && sr.startExpPct !== undefined && sr.endExpPct !== undefined)
+          ? expGainBetween(sr.startLevel, sr.startExpPct, sr.endLevel, sr.endExpPct)
+          : sr.expDeltaPct, // v45 — 구 Worker(v2.12 이하)가 보낸 값을 그대로 믿지 않고 시작·종료 레벨/경험치로 다시 계산
         startDate: sr.startDate, endDate: sr.endDate,
         clamped: sr.clamped, partial: false
       };
@@ -5514,7 +5577,7 @@ function normEquips(arr) {
       levelGain: l2.level - f2.level,
       combatPowerGain: (cpC && cpD) ? cpD - cpC : null,
       combatPowerRatio: (cpC && cpD && cpC > 0) ? Math.round((cpD / cpC) * 100) / 100 : null,
-      expDeltaPct: Math.round((l2.expPct - f2.expPct) * 1000) / 1000,
+      expDeltaPct: expGainBetween(f2.level, f2.expPct, l2.level, l2.expPct),
       startDate: f2.date, endDate: l2.date,
       partial: true
     };
@@ -6191,7 +6254,7 @@ function normEquips(arr) {
     el("updatedAt").textContent = c.updatedDate.replace(/-/g, ".") + " " + c.updatedTime + " 기준";
     el("expPct").textContent = c.expPct.toFixed(3) + "%";
     var ei = heroExpInfo();
-    el("expDelta").textContent = ei.deltaKnown ? ((ei.deltaPctp >= 0 ? "▲ +" : "▼ ") + ei.deltaPctp.toFixed(3) + "%p") : "기준일";
+    el("expDelta").textContent = expDeltaBadgeText(ei);
     el("expDelta").classList.toggle("neg", ei.deltaKnown && ei.deltaPctp < 0);
     el("expToday").textContent = "오늘 획득 " + ei.gainText;
     el("lvEta").textContent = ei.etaText;
@@ -11782,67 +11845,111 @@ function normEquips(arr) {
 
   /* ------------------------------------------------------------------ *
    *  PWA service worker (optional; skipped on capacitor:// etc.)
-   *  v30 — 구버전 SW(v21 이하)가 남긴 캐시(v13·v15·v21 등)를 첫 방문에서도 확실히 정리:
-   *    - 페이지에서 직접 이전 maesaengi-shell-* 캐시를 지우고(스스로 정리)
-   *    - updateViaCache: "none" + reg.update() + 대기 중 워커에 SKIP_WAITING 메시지
-   *    - 새 SW가 제어권을 잡으면(controllerchange) 한 번만 새로고침 — 최근 15초 안 재리로드 방지 가드
+   *  v45 — SW 교체 중 빈 화면 방지:
+   *    - updateViaCache: "none" + reg.update() 로 새 워커를 백그라운드에서 확인
+   *    - 대기 중 워커가 있으면 SKIP_WAITING 메시지 (새 sw.js 는 핵심 HTML 셸을 캐시한 뒤 스스로 활성화)
+   *    - controllerchange 에서 location.reload() 를 하지 않음 — 교체 직후 자동 새로고침이 겹치며
+   *      빈 화면(v44 재현)이 되던 문제 제거. 다음 방문·새로고침 때 network-first 로 최신 HTML 을 바로 받아요.
+   *    - 이전 캐시 정리는 새 SW 의 activate 가 새 셸 준비를 확인한 뒤 직접 합니다
+   *      (구버전 페이지가 새 버전 캐시를 지워 버리지 않도록 페이지 쪽 캐시 정리는 뺐어요)
    * ------------------------------------------------------------------ */
-  var SW_RELOAD_GUARD_KEY = "ms_sw_reloaded_at";
-  var SW_SHELL_CACHE = "maesaengi-shell-v44"; // www/sw.js 의 CACHE_NAME 과 동기화
-
-  function cleanupOldShellCaches() {
-    if (typeof caches === "undefined" || !caches.keys) return;
-    try {
-      caches.keys().then(function (keys) {
-        keys.forEach(function (k) {
-          if (/^maesaengi-shell-/.test(k) && k !== SW_SHELL_CACHE) {
-            try { caches.delete(k); } catch (e) { /* ignore */ }
-          }
-        });
-      }).catch(function () { /* ignore */ });
-    } catch (e) { /* ignore */ }
-  }
+  var SW_SHELL_CACHE = "maesaengi-shell-v45"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
     var host = location.hostname;
     var allowed = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
     if (!allowed) return;
-    var hadController = !!navigator.serviceWorker.controller;
-    cleanupOldShellCaches();
-    navigator.serviceWorker.addEventListener("controllerchange", function () {
-      if (!hadController) return; // 첫 설치 — 이미 최신 페이지이므로 새로고침 불필요
-      var last = 0;
-      try { last = Number(sessionStorage.getItem(SW_RELOAD_GUARD_KEY) || "0") || 0; } catch (e) { last = 0; }
-      if (last && (Date.now() - last) < 15000) return; // 15초 안 반복 리로드 방지
-      try { sessionStorage.setItem(SW_RELOAD_GUARD_KEY, String(Date.now())); } catch (e) { /* ignore */ }
-      window.location.reload();
-    });
     function activateWaiting(reg) {
       try { if (reg && reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) { /* ignore */ }
     }
     function start() {
       navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).then(function (reg) {
-        cleanupOldShellCaches();
         activateWaiting(reg);
         try {
           var upd = reg.update();
-          if (upd && upd.then) upd.then(function () { activateWaiting(reg); cleanupOldShellCaches(); }).catch(function () { /* ignore */ });
+          if (upd && upd.then) upd.then(function () { activateWaiting(reg); }).catch(function () { /* ignore */ });
         } catch (e) { /* ignore */ }
         try {
-          if (reg.installing) reg.installing.addEventListener("statechange", function () { activateWaiting(reg); cleanupOldShellCaches(); });
+          if (reg.installing) reg.installing.addEventListener("statechange", function () { activateWaiting(reg); });
         } catch (e2) { /* ignore */ }
-        try {
-          if (navigator.serviceWorker.ready && navigator.serviceWorker.ready.then) {
-            navigator.serviceWorker.ready.then(function () { cleanupOldShellCaches(); });
-          }
-        } catch (e3) { /* ignore */ }
-        window.setTimeout(cleanupOldShellCaches, 1500);
-        window.setTimeout(cleanupOldShellCaches, 4000);
       }).catch(function () { /* offline shell is optional */ });
     }
     if (document.readyState === "complete") start();
     else window.addEventListener("load", start);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  v45 — 썬데이 메플 한 줄 배너 (Worker /api/sunday-maple)
+   *   · 조회 서버가 /api/sunday-maple 를 제공할 때만 표시합니다.
+   *   · 구버전 Worker(v2.12 이하 404) · 오프라인 · 응답 없음이면 배너를 숨기고 조용히 지나갑니다.
+   * ------------------------------------------------------------------ */
+  var SUNDAY_BANNER_TIMEOUT_MS = 8000;
+  // v45 — Worker v2.14 를 아직 배포하지 않았을 때 쓰는 내장 최신 공지 (실제 넥슨 공지 확인값 · 끝난 지 7일 뒤엔 숨김)
+  var SUNDAY_MAPLE_FALLBACK = { title: "스페셜 썬데이 메플", url: "https://maplestory.nexon.com/News/Event/1453", start: "2026-12-27", end: "2026-12-27" };
+
+  function showSundayFallback() {
+    var box = el("sundayBanner");
+    if (!box) return;
+    var fb = SUNDAY_MAPLE_FALLBACK;
+    if (!fb || !fb.url || !fb.end || diffDaysYMD(todayYMD(), fb.end) > 7) { box.hidden = true; return; }
+    renderSundayBanner({ ok: true, item: fb });
+  }
+
+  function sundayDateLabel(item) {
+    var raw = String((item && (item.start || item.date)) || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
+    var dt = parseYMD(raw);
+    var d = fmtMD(dt) + "(" + "일월화수목금토".charAt(dt.getDay()) + ")";
+    var today = todayYMD();
+    if (item && item.end && item.start) {
+      if (item.start <= today && today <= item.end) return d + " 오늘";
+      if (item.start > today) return d + " 예정";
+      return d + " 지난";
+    }
+    return d;
+  }
+
+  function renderSundayBanner(data) {
+    var box = el("sundayBanner");
+    if (!box) return;
+    var item = (data && data.ok && data.item) ? data.item : null;
+    if (!item || !item.url) { box.hidden = true; return; }
+    var title = String(item.title || "").replace(/\s+/g, " ").trim() || "썬데이 메플";
+    if (!/썬데이|선데이/.test(title)) title = "썬데이 메플 · " + title;
+    var dateEl = el("sundayBannerDate"), textEl = el("sundayBannerText");
+    if (dateEl) dateEl.textContent = sundayDateLabel(item);
+    if (textEl) textEl.textContent = title;
+    box.href = item.url;
+    box.title = "썬데이 메플 공식 공지 열기";
+    box.hidden = false;
+  }
+
+  function loadSundayMapleBanner() {
+    var box = el("sundayBanner");
+    if (!box || box.getAttribute("data-loaded") === "1") return;
+    box.setAttribute("data-loaded", "1");
+    var server = (typeof getApiServer === "function") ? getApiServer() : "";
+    if (!server) { box.hidden = true; return; }
+    var done = false;
+    var timer = window.setTimeout(function () { if (!done) { done = true; box.hidden = true; } }, SUNDAY_BANNER_TIMEOUT_MS);
+    function hide() { if (!done) { done = true; window.clearTimeout(timer); showSundayFallback(); } }
+    // v45 — /health 의 features 에 "sundayMaple" 이 있을 때만 호출해요.
+    //       구버전 Worker(v2.12 이하)에는 엔드포인트가 없어 404 콘솔 오류가 나므로, 거기서는 아예 요청하지 않고 숨깁니다.
+    fetch(server + "/health", { method: "GET", headers: { "Accept": "application/json" } })
+      .then(function (res) { return (res && res.ok) ? res.json() : null; })
+      .then(function (h) {
+        if (done) return null;
+        if (!h || !Array.isArray(h.features) || h.features.indexOf("sundayMaple") < 0) { hide(); return null; }
+        return fetch(server + "/api/sunday-maple", { method: "GET", headers: { "Accept": "application/json" } })
+          .then(function (res) { return (res && res.ok) ? res.json() : null; })
+          .then(function (data) {
+            if (done) return;
+            done = true; window.clearTimeout(timer);
+            if (data && data.item) renderSundayBanner(data); else showSundayFallback();
+          });
+      })
+      .catch(function () { hide(); }); // 오프라인 · 응답 없음 등 → 조용히 숨김
   }
 
   /* ------------------------------------------------------------------ *
@@ -11890,6 +11997,9 @@ function normEquips(arr) {
       showStartScreen();
     }
     registerServiceWorker();
+    // v45 — 썬데이 메플 배너는 첫 화면을 막지 않도록 load 이후에 조용히 불러와요
+    if (document.readyState === "complete") window.setTimeout(loadSundayMapleBanner, 600);
+    else window.addEventListener("load", function () { window.setTimeout(loadSundayMapleBanner, 600); });
   }
 
   if (document.readyState === "loading") {
