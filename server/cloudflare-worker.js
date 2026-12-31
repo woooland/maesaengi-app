@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.13
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.14
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
@@ -11,7 +11,22 @@
  *   GET /api/growth-history?name=<닉네임>[&from=YYYY-MM-DD&to=YYYY-MM-DD][&fresh=1|&nocache=1]
  *                                            생성일부터 현재까지 전체 성장 타임라인 (표본 시점)
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
+ *   GET /api/sunday-maple[?fresh=1]          썬데이 메플 최신/다음 공지 한 줄 (Nexon 이벤트 공지)
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.14 변경 — 경험치 %p 공식 수정 + 썬데이 메플 배너 데이터(/api/sunday-maple)
+ *   · 경험치 상승량(%p): 레벨업 시 레벨 수만큼 100%p를 더하던 오류 수정
+ *       - 같은 레벨: 현재 % - 이전 %
+ *       - 1업 이상(버닝·비약 포함): (100 - 이전 %) + 현재 %   예) 96% → Lv.+1 1% = +5%p
+ *       - /api/growth-history 의 summary.expDeltaPct · recent7d/30d.expDeltaPct · range.expDeltaPct 모두 동일
+ *   · /api/sunday-maple: Nexon Open API /maplestory/v1/notice-event(1회) + 공식 이벤트 목록 페이지(1회)를
+ *     서버에서 확인해 제목에 '썬데이/선데이'가 들어간 공지를 골라 돌려줍니다 (추가 API 키 노출 없음).
+ *       { ok, today, source, item: { title, url, date, start, end, status: "today"|"upcoming"|"past" } | null,
+ *         items: [...], workerVersion }
+ *       - status 기준: 오늘 진행 중 → today · 가장 가까운 예정 → upcoming · 최근 지난 공지 → past
+ *       - 엣지 캐시 1,800초(항목 없음 600초) · fresh=1 이면 우회 · 다른 API 와 같은 CORS 화이트리스트/보안 헤더
+ *       - 실패해도 200 + item: null (프론트는 배너를 조용히 숨김)
+ *   · /health version "2.14" · patch "2.14.0" · features 에 "sundayMaple" 추가 (기존 15개 전부 유지)
  *
  * v2.13 변경 — 보안 강화(securityHardening): 출처 화이트리스트 · 입력 검증 · 남용 방어 · 보안 헤더
  *   · CORS/Origin 화이트리스트: 기본 허용 출처는 https://woooland.github.io 하나뿐입니다.
@@ -231,8 +246,8 @@
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.13";
-const WORKER_PATCH = "2.13.0";
+const WORKER_VERSION = "2.14";
+const WORKER_PATCH = "2.14.0";
 const MAX_NAME_LEN = 12;
 /* v2.13 — 닉네임 허용 문자: 한글(완성형) · 영문 · 숫자 1~12자 */
 const NAME_PATTERN = /^[\uAC00-\uD7A3A-Za-z0-9]{1,12}$/;
@@ -265,7 +280,9 @@ const EDGE_TTL = {
   DOJANG_INFO: 1800,      // 30분 — 무릉도장 최고 기록(/character/dojang, 현재 날짜) · v2.12
   GUILD: 21600,           // 6시간 — 길드 id/basic
   CHARACTER_RESPONSE: 90, // 90초 — /api/character 응답
-  GROWTH_RESPONSE: 300    // 5분 — /api/growth-history 응답
+  GROWTH_RESPONSE: 300,   // 5분 — /api/growth-history 응답
+  SUNDAY_RESPONSE: 1800,  // 30분 — /api/sunday-maple 응답 (v2.14 · 항목 없음은 600초)
+  SUNDAY_EMPTY: 600       // 10분 — 썬데이 메플 공지가 아직 없을 때
 };
 const EDGE_MISS_MARK = "__maesaengiEdgeMiss";
 const NEXON_INFLIGHT = {};
@@ -600,6 +617,17 @@ function roundTo(n, digits) {
 
 function isFiniteNumber(v) {
   return typeof v === "number" && isFinite(v);
+}
+
+/** v2.14 — 두 시점 사이 경험치 상승량(%p). 레벨업 시 레벨 수만큼 100%p를 더하지 않는다.
+ *  같은 레벨: 현재 % - 이전 % · 1업 이상: (100 - 이전 %) + 현재 % (예: 96% → Lv.+1 1% = +5%p) */
+function expGainBetween(prevLevel, prevExpPct, curLevel, curExpPct) {
+  const pe = Math.max(0, Math.min(100, Number(prevExpPct) || 0));
+  const ce = Math.max(0, Math.min(100, Number(curExpPct) || 0));
+  const pl = Math.max(0, Math.round(Number(prevLevel) || 0));
+  const cl = Math.max(0, Math.round(Number(curLevel) || 0));
+  const gain = (pl > 0 && cl > 0 && cl <= pl) ? (ce - pe) : ((100 - pe) + ce);
+  return roundTo(Math.max(-100, Math.min(100, gain)), 3);
 }
 
 /** basic.character_date_create ("2023-04-12T00:00+09:00" 등) → KST 날짜 "YYYY-MM-DD" 또는 null */
@@ -2582,7 +2610,7 @@ function summarizeGrowth(points, meta) {
       fromDate: best.date,
       daysAgo: diffDaysYMD(cur.date, best.date),
       levelGain: (cur.level !== null && best.level !== null) ? cur.level - best.level : null,
-      expDeltaPct: roundTo(cur.expPct - best.expPct, 3),
+      expDeltaPct: expGainBetween(best.level, best.expPct, cur.level, cur.expPct),
       combatPowerGain: (currentCombatPower !== null && fromCp !== null) ? currentCombatPower - fromCp : null,
       combatPowerRatio: (currentCombatPower !== null && fromCp !== null && fromCp > 0) ? roundTo(currentCombatPower / fromCp, 2) : null
     };
@@ -2603,7 +2631,7 @@ function summarizeGrowth(points, meta) {
     levelGain: levelGain,
     startExpPct: first ? first.expPct : null,
     currentExpPct: cur ? cur.expPct : null,
-    expDeltaPct: (first && cur) ? roundTo(cur.expPct - first.expPct, 3) : null,
+    expDeltaPct: (first && cur) ? expGainBetween(first.level, first.expPct, cur.level, cur.expPct) : null,
     avgLevelsPerDay: avgLevelsPerDay,
     startCombatPower: startCombatPower,
     currentCombatPower: currentCombatPower,
@@ -3226,7 +3254,7 @@ async function handleGrowthHistory(url, apiKey, cors, opts) {
         levelGain: lvGain,
         startExpPct: first ? first.expPct : null,
         endExpPct: last ? last.expPct : null,
-        expDeltaPct: (first && last) ? roundTo(last.expPct - first.expPct, 3) : null,
+        expDeltaPct: (first && last) ? expGainBetween(first.level, first.expPct, last.level, last.expPct) : null,
         startCombatPower: startCp,
         endCombatPower: endCp,
         combatPowerGain: (startCp !== null && endCp !== null) ? endCp - startCp : null,
@@ -3263,6 +3291,138 @@ async function handleGrowthHistory(url, apiKey, cors, opts) {
       message: "NEXON Open API 조회 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요." 
     }, 502, cors);
   }
+}
+
+/* ================================================================== *
+ * v2.14 — 썬데이 메플 한 줄 배너 데이터 (/api/sunday-maple)
+ *   · Nexon Open API /maplestory/v1/notice-event (이벤트 공지 목록 1회)
+ *   · 공식 이벤트 목록 페이지 https://maplestory.nexon.com/News/Event (공지 목록 1회)
+ *     → 두 곳에서 제목에 '썬데이/선데이'가 들어간 공지만 추려요.
+ *   · 오늘이 썬데이 메플 날이 아니어도 가장 가까운 예정/지난 공지를 하나 돌려줍니다.
+ *   · 링크는 공식 maplestory.nexon.com 주소만 허용하고, 제목·날짜는 텍스트만 뽑아 씁니다.
+ * ================================================================== */
+const NEXON_EVENT_LIST_URL = "https://maplestory.nexon.com/News/Event";
+const SUNDAY_TITLE_RE = /썬데이|선데이/;
+
+function decodeHtmlText(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, "\"").replace(/&#0*39;/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
+function ymdFromPeriod(text) {
+  const out = [];
+  const re = /(\d{4})\.(\d{1,2})\.(\d{1,2})/g;
+  let m;
+  while ((m = re.exec(String(text || ""))) !== null) {
+    const ymd = m[1] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[3]).padStart(2, "0");
+    if (isYMD(ymd)) out.push(ymd);
+  }
+  return out;
+}
+
+function safeNexonNoticeUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (s.charAt(0) === "/") return "https://maplestory.nexon.com" + s;
+  if (/^https:\/\/(?:m\.)?maplestory\.nexon\.com\//i.test(s)) return s;
+  return "";
+}
+
+function normalizeSundayItem(raw, today) {
+  if (!raw || !SUNDAY_TITLE_RE.test(String(raw.title || ""))) return null;
+  const url = safeNexonNoticeUrl(raw.url);
+  if (!url) return null;
+  const start = isYMD(raw.start) ? raw.start : "";
+  const end = isYMD(raw.end) ? raw.end : (start || "");
+  const date = isYMD(raw.date) ? raw.date : "";
+  let status = "past";
+  if (start && end) {
+    if (start <= today && today <= end) status = "today";
+    else if (start > today) status = "upcoming";
+  } else if (date === today) status = "today";
+  return { title: decodeHtmlText(raw.title), url: url, date: date || null, start: start || date || null, end: end || null, status: status };
+}
+
+function parseEventListSunday(html) {
+  const out = [];
+  const text = String(html || "");
+  const re = /<dt>\s*<a href="\/News\/Event\/(\d+)">([\s\S]*?)<\/a>\s*<\/dt>\s*<dd>\s*<a[^>]*>([\s\S]*?)<\/a>/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const title = decodeHtmlText(m[2]);
+    if (!SUNDAY_TITLE_RE.test(title)) continue;
+    const period = ymdFromPeriod(decodeHtmlText(m[3]));
+    out.push({ title: title, url: "/News/Event/" + m[1], start: period[0] || "", end: period[1] || period[0] || "", date: "" });
+  }
+  return out;
+}
+
+function pickSundayItem(items) {
+  const seen = {};
+  const unique = [];
+  (Array.isArray(items) ? items : []).forEach(function (it) {
+    if (!it || !it.url || seen[it.url]) return;
+    seen[it.url] = true;
+    unique.push(it);
+  });
+  const rank = { today: 0, upcoming: 1, past: 2 };
+  unique.sort(function (a, b) {
+    if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+    const sa = a.start || a.date || "", sb = b.start || b.date || "";
+    if (a.status === "upcoming") return sa < sb ? -1 : sa > sb ? 1 : 0; // 가장 가까운 예정 먼저
+    return sa > sb ? -1 : sa < sb ? 1 : 0; // 오늘·최근 지난 순
+  });
+  return { item: unique.length ? unique[0] : null, items: unique };
+}
+
+async function handleSundayMaple(url, apiKey, cors, opts) {
+  const today = kstNow().date;
+  const collected = [];
+  const sources = [];
+  if (apiKey) {
+    try {
+      const raw = await nexonFetchRaw("/maplestory/v1/notice-event", {}, apiKey);
+      if (raw && raw.res && raw.res.ok && raw.data && Array.isArray(raw.data.event_notice)) {
+        raw.data.event_notice.forEach(function (it) {
+          collected.push({
+            title: it && it.title,
+            url: it && it.url,
+            start: String((it && it.date_event_start) || "").slice(0, 10),
+            end: String((it && it.date_event_end) || "").slice(0, 10),
+            date: String((it && it.date) || "").slice(0, 10)
+          });
+        });
+        sources.push("nexon-openapi");
+      }
+    } catch (e) { /* API 실패 → 이벤트 목록 페이지로 대체 */ }
+  }
+  try {
+    const res = await fetch(NEXON_EVENT_LIST_URL, {
+      headers: {
+        "Accept": "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 (compatible; MesaengiBot/2.14; +https://woooland.github.io/maesaengi-app/)"
+      }
+    });
+    if (res && res.ok) {
+      const html = await res.text();
+      parseEventListSunday(html).forEach(function (it) { collected.push(it); });
+      sources.push("event-page");
+    }
+  } catch (e) { /* 이벤트 페이지 실패 → API 결과만 사용 */ }
+  const normalized = collected.map(function (it) { return normalizeSundayItem(it, today); }).filter(function (x) { return !!x; });
+  const picked = pickSundayItem(normalized);
+  return json({
+    ok: true,
+    app: "maesaengi",
+    today: today,
+    source: sources.length ? sources.join("+") : "none",
+    item: picked.item,
+    items: picked.items,
+    workerVersion: WORKER_VERSION
+  }, 200, cors);
 }
 
 /* ================================================================== *
@@ -3304,7 +3464,7 @@ function validateNameParam(rawName) {
  *   · 일반 사용(페이지 로드당 수 회)에는 걸리지 않는 여유치(기본 분당 120회)
  *   · 캐시를 못 쓰는 환경(단위 테스트 등)에서는 통과(no-op) */
 async function checkRateLimit(request, env, url) {
-  if (url.pathname !== "/api/character" && url.pathname !== "/api/growth-history") return { limited: false };
+  if (url.pathname !== "/api/character" && url.pathname !== "/api/growth-history" && url.pathname !== "/api/sunday-maple") return { limited: false };
   if (envTruthy(env && env.RATE_LIMIT_DISABLED)) return { limited: false };
   const cache = getEdgeCache();
   if (!cache) return { limited: false };
@@ -3417,6 +3577,34 @@ async function serveGrowthHistoryCached(url, apiKey, cors, opts) {
   return responseWithCacheHeader(outText, 200, cors, "MISS");
 }
 
+async function serveSundayMapleCached(url, apiKey, cors, opts) {
+  const cacheKey = edgeCacheKey("response", "/api/sunday-maple", {});
+  const cacheOn = !!getEdgeCache();
+  if (cacheOn && !opts.fresh) {
+    const hitText = await edgeGetText(cacheKey);
+    if (hitText) {
+      try {
+        const hitBody = JSON.parse(hitText);
+        if (hitBody && hitBody.ok) {
+          hitBody.workerVersion = WORKER_VERSION;
+          return responseWithCacheHeader(JSON.stringify(hitBody), 200, cors, "HIT");
+        }
+      } catch (e) { /* 깨진 캐시는 무시하고 새로 조회 */ }
+    }
+  }
+  const res = await handleSundayMaple(url, apiKey, cors, opts);
+  const text = await res.text();
+  if (res.status !== 200) return responseWithCacheHeader(text, res.status, cors, "MISS");
+  let body = null;
+  try { body = JSON.parse(text); } catch (e) { body = null; }
+  if (!body || !body.ok) return responseWithCacheHeader(text, res.status || 200, cors, "MISS");
+  // 공지가 있으면 30분, 아직 없으면 10분 캐시 · 두 곳 모두 실패(source none)면 캐시하지 않음
+  if (cacheOn && body.source !== "none") {
+    await edgePutText(cacheKey, text, body.item ? EDGE_TTL.SUNDAY_RESPONSE : EDGE_TTL.SUNDAY_EMPTY, "sunday");
+  }
+  return responseWithCacheHeader(text, 200, cors, "MISS");
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -3443,19 +3631,21 @@ export default {
         version: WORKER_VERSION,
         patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
-        endpoints: ["/api/character", "/api/growth-history"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext", "badges", "unionSummary", "securityHardening"]
+        endpoints: ["/api/character", "/api/growth-history", "/api/sunday-maple"],
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext", "badges", "unionSummary", "securityHardening", "sundayMaple"]
       }, 200, cors);
     }
 
     const isCharacter = url.pathname === "/api/character";
     const isGrowthHistory = url.pathname === "/api/growth-history";
-    if (!isCharacter && !isGrowthHistory) {
+    const isSundayMaple = url.pathname === "/api/sunday-maple";
+    if (!isCharacter && !isGrowthHistory && !isSundayMaple) {
       return json({ ok: false, error: "not_found", message: "알 수 없는 경로입니다." }, 404, cors);
     }
 
     const apiKey = env && env.NEXON_API_KEY;
-    if (!apiKey) {
+    // /api/sunday-maple 은 API 키 없이도(event-page) 동작하므로 캐릭터 계열만 키를 필수로 봐요
+    if (!isSundayMaple && !apiKey) {
       return json({ ok: false, error: "missing_api_key", message: "서버에 NEXON_API_KEY Secret 이 설정되어 있지 않습니다." }, 500, cors);
     }
 
@@ -3467,13 +3657,16 @@ export default {
 
     const opts = { fresh: isFreshRequest(url) };
     // v2.13 — fresh=1 쿨다운: 같은 캐릭터에 20초 안에 다시 fresh=1 을 보내면 넥슨 우회 없이 캐시 응답
-    if (opts.fresh) {
+    if (opts.fresh && (isCharacter || isGrowthHistory)) {
       if (await freshCooldownActive(url)) {
         opts.fresh = false;
         cors["X-Fresh-Throttled"] = "1";
       } else {
         await markFreshCooldown(url);
       }
+    }
+    if (isSundayMaple) {
+      return serveSundayMapleCached(url, apiKey, cors, opts);
     }
     if (isGrowthHistory) {
       return serveGrowthHistoryCached(url, apiKey, cors, opts);
