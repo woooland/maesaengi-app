@@ -2515,7 +2515,7 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v1.0.0 · PC 와이드 에디션</div>
+        <div class="side-meta-ver">메생이 v46 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -3028,7 +3028,7 @@ textarea {
   var GROWTH_FLOOR_DATE = "2023-12-21";
   var DEFAULT_API_BASE_URL = "https://round-dust-6351.maesaengi.workers.dev";
   var API_DEFAULT_NOTE = "기본 실시간 조회 서버가 이미 연결돼 있어요. 캐릭터 닉네임만 입력하고 '닉네임으로 불러오기'를 누르면 돼요.";
-  var APP_VERSION = "1.0.0";
+  var APP_VERSION = "46";
   var TIER_CLASS = { L: "eq-tier-l", U: "eq-tier-u", E: "eq-tier-e", R: "eq-tier-r", N: "" };
   var TIER_NAME = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
   var ALLOWED_TONES = ["tag-gold", "tag-mint", "tag-maple", "tag-sky"];
@@ -3428,7 +3428,8 @@ textarea {
     var isLiberation = EQUIP_LIBERATION_WEAPON_RE.test(name) && kind === "weapon";
     var seedRing = isSeedRingEquip(e);
     var specialFixed = meta.reasonKey === "exp" || meta.reasonKey === "util" || meta.reasonKey === "android";
-    var noStar = fixedSlot || kind === "emblem" || kind === "other" || kind === "subweapon" || specialFixed || isLiberation || seedRing;
+    /* v46 — 실제 스타포스 강화가 불가능한 장비(도전자의 *·챌린저스 * 기간제, 이벤트 링 등)도 스타포스 미지원으로 */
+    var noStar = fixedSlot || kind === "emblem" || kind === "other" || kind === "subweapon" || specialFixed || isLiberation || seedRing || !sfIsEnhancable(e);
     var noPot = fixedSlot || specialFixed || seedRing;
     var labels = [];
     function add(l) { if (l && labels.indexOf(l) < 0) labels.push(l); }
@@ -3464,7 +3465,8 @@ textarea {
     var seedRing = isSeedRingEquip(e);
     var specialFixed = meta.reasonKey === "exp" || meta.reasonKey === "util" || meta.reasonKey === "android";
     var noPot = fixedSlot || specialFixed || seedRing;
-    var noStar = noPot || kind === "emblem" || kind === "other" || kind === "subweapon" || isLiberation;
+    /* v46 — 스타포스 강화가 불가능한 이벤트·기간제 장비(도전자의 모자 ★20 등)는 noStar 로 묶어 스타포스 도전 추천에서 제외 */
+    var noStar = noPot || kind === "emblem" || kind === "other" || kind === "subweapon" || isLiberation || !sfIsEnhancable(e);
     var isWbo = kind === "weapon" || kind === "subweapon" || kind === "emblem";
     var isEmblem = kind === "emblem";
     var POT_FULL = { L: "레전드리", U: "유니크", E: "에픽", R: "레어", N: "없음" };
@@ -3497,7 +3499,9 @@ textarea {
       return "★12~17성 먼저";
     }
     function finish() {
-      if (/도전자|챌린저스/.test(name) && advice.indexOf("기간제") < 0) advice += " 도전자·챌린저스 기간제(이벤트) 장비예요.";
+      if (/도전자|챌린저스/.test(name) && advice.indexOf("기간제") < 0) advice += " 도전자·챌린저스 기간제(이벤트) 장비라 스타포스 강화는 불가능해요.";
+      /* v46 — 기간제 장비(도전자의 *·챌린저스 *)는 스타포스 강화 불가: 스타포스 도전 대신 기간제 상태를 분명히 표시하고 강화 추천 배지도 뗀다 */
+      if (/도전자|챌린저스/.test(name) && /^유지/.test(action)) { action = "기간제 · 강화 불가"; upgrade = false; }
       var junkOn = junk.junk > 0 && !meta.special && !fixedSlot && !seedRing;
       var junkTagTxt = "";
       if (junkOn) {
@@ -4101,6 +4105,49 @@ function normEquips(arr) {
     };
     merged.summary = computeGrowthSummary(merged);
     return merged;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  v46 — 성장 기록의 '오늘' 시점을 실시간 캐릭터 값과 하나로 맞춰요
+   *   · /api/growth-history 가 엣지 캐시·부분 실패·지연 등으로 오늘 점을 오래된 스냅샷으로 주거나
+   *     오늘 점이 빠져 있으면, 상단 경험치(%)·전투력 카드는 실시간인데 '오늘 획득' · 배지 ▲ ·
+   *     레벨업 예상 · 타임라인/주간 그래프의 오늘 점은 다른 시점을 보여 줬어요.
+   *   · 그래서 실시간 캐릭터(source==="user")면 growthHistory 의 오늘 점을 실시간
+   *     level · expPct · combatPower 로 덮어쓰고(없으면 오늘 점 추가), 과거 날짜 점은 건드리지 않아요.
+   *   · 기간 선택으로 조회한 과거 스냅샷(rangeState)은 따로 표시용이라 건드리지 않아요.
+   *   · 실제로 기록이 바뀌었으면 true 를 돌려줘요. */
+  function syncLiveTodayPoint() {
+    if (source !== "user") return false;
+    var c = DATA && DATA.character;
+    var gh = growthHistory;
+    if (!c || !c.name || !gh || gh.source === "sample" || !Array.isArray(gh.points) || !gh.points.length) return false;
+    if (gh.name && gh.name !== c.name) return false;
+    var liveLv = Math.max(0, Math.round(toNum(c.level, 0)));
+    if (!(liveLv > 0)) return false;
+    var today = todayYMD();
+    var liveDate = /^\d{4}-\d{2}-\d{2}$/.test(String(c.updatedDate || "")) ? String(c.updatedDate) : today;
+    if (liveDate !== today) return false; // 실시간 캐릭터가 오늘 기준일 때만 '오늘' 점을 맞춰요
+    var last = gh.points[gh.points.length - 1];
+    if (last && last.date > liveDate) return false;
+    var liveExp = clamp(toNum(c.expPct, 0), 0, 100);
+    var liveCp = parseCombatPowerNumber(DATA.stats);
+    var cur = null;
+    for (var i = 0; i < gh.points.length; i++) { if (gh.points[i] && gh.points[i].date === liveDate) { cur = gh.points[i]; break; } }
+    var changed = false;
+    if (!cur) {
+      cur = { date: liveDate, level: liveLv, expPct: liveExp, combatPower: liveCp > 0 ? liveCp : null, isCurrent: true };
+      gh.points.push(cur);
+      gh.points.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      changed = true;
+    } else {
+      if (toNum(cur.level, 0) !== liveLv) { cur.level = liveLv; changed = true; }
+      if (Math.abs(toNum(cur.expPct, 0) - liveExp) > 0.0005) { cur.expPct = liveExp; changed = true; }
+      if (liveCp > 0 && toNum(cur.combatPower, 0) !== liveCp) { cur.combatPower = liveCp; changed = true; }
+    }
+    var latest = gh.points[gh.points.length - 1].date;
+    gh.points.forEach(function (p) { var want = p.date === latest; if (!!p.isCurrent !== want) { p.isCurrent = want; changed = true; } });
+    gh.summary = computeGrowthSummary(gh);
+    return changed;
   }
 
   function computeGrowthSummary(gh) {
@@ -10808,6 +10855,8 @@ function normEquips(arr) {
       growthStatus = "idle";
       saveStoredGrowth();
     }
+    // v46 — 실시간 캐릭터가 갱신되면 성장 기록의 오늘 점도 같은 값(레벨·경험치·전투력)으로 맞춰요
+    if (growthHistory && syncLiveTodayPoint()) saveStoredGrowth();
     renderAll();
     fillSettingsForm();
   }
@@ -10981,8 +11030,9 @@ function normEquips(arr) {
     gh.source = "live";
     // v39.4 — SWR 갱신 응답이 일부 날짜만 담고 와도 기존 기록을 버리지 않고 날짜별로 병합해요
     gh = mergeGrowthHistory(growthHistory, gh);
-    gh.summary = computeGrowthSummary(gh);
     growthHistory = gh;
+    syncLiveTodayPoint(); // v46 — 응답의 오늘 점이 캐시·지연으로 오래됐어도 실시간 캐릭터 값으로 통일
+    gh.summary = computeGrowthSummary(gh);
     growthStatus = "ready";
     rangeState.server = null;
     saveStoredGrowth();
@@ -11853,7 +11903,7 @@ function normEquips(arr) {
    *    - 이전 캐시 정리는 새 SW 의 activate 가 새 셸 준비를 확인한 뒤 직접 합니다
    *      (구버전 페이지가 새 버전 캐시를 지워 버리지 않도록 페이지 쪽 캐시 정리는 뺐어요)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v45"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v46"; // www/sw.js 의 CACHE_NAME 과 동기화
 
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
@@ -11987,7 +12037,11 @@ function normEquips(arr) {
     hyperStatPresets = loadHyperStatPresets(DATA && DATA.character ? String(DATA.character.name || "") : "");
     hyperStatPresetsName = hyperStatPresets ? String(DATA.character.name || "") : "";
     cpBasisMemory = loadCpBasisMemory(DATA && DATA.character ? String(DATA.character.name || "") : "");
-    if (hasStoredCharacter && source === "user") repairStoredLiveData();
+    if (hasStoredCharacter && source === "user") {
+      repairStoredLiveData();
+      // v46 — 첫 화면부터 저장된 성장 기록의 오늘 점을 저장된 실시간 캐릭터 값과 맞춰요
+      if (growthHistory && DATA.character && growthHistory.name === DATA.character.name && syncLiveTodayPoint()) saveStoredGrowth();
+    }
 
     if (hasStoredCharacter) {
       renderAll();

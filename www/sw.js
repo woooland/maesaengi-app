@@ -1,4 +1,4 @@
-/* 메생이 PWA 오프라인 셸 서비스 워커 (v45)
+/* 메생이 PWA 오프라인 셸 서비스 워커 (v46)
  * - 앱 셸(HTML/CSS/JS/아이콘/보스 이미지/픽셀 폰트)을 캐시해 오프라인에서도 화면이 열리게 합니다.
  * - HTML 페이지 요청(내비게이션 · / · /index.html · /pc/ · /pc/index.html)은 network-first(no-store):
  *   배포 직후에는 항상 최신 HTML을 먼저 받고, 오프라인/실패/시간 초과 시에만 캐시로 폴백합니다.
@@ -19,10 +19,11 @@
  * - activate: clients.claim으로 즉시 교체하고(이전 캐시는 유지), 내비게이션 fetch 가 새 HTML 을 캐시한 뒤 이전 maesaengi-shell-* 캐시를 삭제합니다.
  * - message SKIP_WAITING: 페이지가 대기 중인 워커를 바로 활성화할 수 있게 합니다.
  * - CDN 폰트(jsDelivr) 등 외부 요청은 캐시하지 않고 네트워크로 보냅니다.
+ * - v46 — 성장 기록의 오늘 시점 통일(실시간 캐릭터 값) · 장착 장비 하이라이트/강화 가이드에서 스타포스 불가 이벤트 장비 제외 · 사이드바·푸터 버전 표기 v46
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  *   (HTML 안의 SW_SHELL_CACHE 도 함께 맞춰 주세요)
  */
-const CACHE_NAME = "maesaengi-shell-v45";
+const CACHE_NAME = "maesaengi-shell-v46";
 
 /* v39.4 — 느린 회선에서 멈추지 않도록 하는 시간 상한 (밀리초) */
 const INSTALL_CORE_TIMEOUT_MS = 3500;   // 핵심 HTML 1개 (index.html · pc/index.html)
