@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://woooland.github.io/maesaengi-app/sitemap.xml
