@@ -2493,7 +2493,7 @@ textarea {
 .hexa-notice-sub { font-size: 12.5px; }
 .hexa-tip { width: min(320px, calc(100vw - 16px)); }
 
-/* v49.1 — 📘 직업 가이드 (전 직업 48종 · 공식 일러스트 · data/job-guide-48.js 지연 로드) · v49.2 — 링크 스킬 공식 이름 · 6차 순서 ↗ HEXA 로드맵 이동 · v49.3 — 공식 스킬 아이콘 · 연무장 딜점유율 · 코어 사용률 배지
+/* v49.1 — 📘 직업 가이드 (전 직업 48종 · 공식 일러스트 · data/job-guide-48.js 지연 로드) · v49.2 — 링크 스킬 공식 이름 · 6차 순서 ↗ HEXA 로드맵 이동 · v49.3 — 공식 스킬 아이콘 · 연무장 딜점유율 · 코어 사용률 배지 · v49.4 — 어빌리티 인게임 풀네임
    PC 3단: 좌 프로필(일러스트·무기·어빌리티) | 중앙 탭 콘텐츠 | 우 직업 선택(썸네일) */
 .jg-loading-card { text-align: center; padding: 30px 16px !important; }
 .jg-loading-ico { display: block; font-size: 26px; margin-bottom: 6px; }
@@ -2523,14 +2523,16 @@ textarea {
 .jg-weapon b { font-weight: 800; color: #fff; word-break: keep-all; }
 
 .jg-prof-sec { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
-.jg-prof-title { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 0 0 7px; font-size: 13px; font-weight: 800; color: #fff; }
+.jg-prof-title { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 6px; flex-wrap: wrap; margin: 0 0 7px; font-size: 13px; font-weight: 800; color: #fff; }
 .jg-prof-title em { font-style: normal; font-size: 10px; font-weight: 600; color: var(--muted-2); white-space: nowrap; }
 
 .jg-ab-list { display: grid; gap: 5px; }
-.jg-ab { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; font-weight: 700; color: #eef0ff; background: rgba(14,16,26,0.42); border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; }
-.jg-ab-no { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 900; color: #1a1c2d; background: linear-gradient(135deg, var(--maple), var(--gold)); }
+.jg-ab { display: flex; align-items: flex-start; gap: 7px; min-width: 0; font-size: 12.5px; font-weight: 700; color: #eef0ff; background: rgba(14,16,26,0.42); border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; }
+.jg-ab-no { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; font-size: 10px; font-weight: 900; color: #1a1c2d; background: linear-gradient(135deg, var(--maple), var(--gold)); }
 .jg-ab.is-drop .jg-ab-no { background: linear-gradient(135deg, var(--sky), #cfe6ff); }
-.jg-ab-text { min-width: 0; line-height: 1.3; word-break: keep-all; }
+.jg-ab-text { min-width: 0; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.jg-ab-opt { display: inline-block; max-width: 100%; }
+.jg-ab-or { display: inline-block; margin: 0 1px; padding: 0 6px; font-style: normal; font-size: 10px; font-weight: 800; line-height: 1.6; color: #b9c2ff; background: rgba(108,184,255,0.12); border: 1px solid rgba(108,184,255,0.28); border-radius: 999px; vertical-align: 1px; white-space: nowrap; }
 
 /* 중앙 서브탭 (밑줄형) */
 .jg-subtabs { display: flex; gap: 20px; margin: 0; padding: 4px 18px 0; border-bottom: 1px solid var(--line-soft); }
@@ -2745,7 +2747,7 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v49.3 · PC 와이드 에디션</div>
+        <div class="side-meta-ver">메생이 v49.4 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -3112,7 +3114,7 @@ textarea {
       </section>
 
       <!-- ======================================================
-           View — 직업 가이드 (v49.3 — 전 직업 48종 + 공식 일러스트 + 공식 스킬 아이콘 · 딜점유율)
+           View — 직업 가이드 (v49.4 — 전 직업 48종 + 공식 일러스트 + 공식 스킬 아이콘 · 딜점유율 + 어빌리티 인게임 풀네임)
            ====================================================== -->
       <section class="view" id="view-jobguide" data-view-panel="jobguide" hidden>
         <header class="view-head">
@@ -12335,7 +12337,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v49-3"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v49-4"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
@@ -12574,8 +12576,15 @@ function normEquips(arr) {
       (rank ? '<b class="jg-rank">' + rank + '</b>' : '') + '<span class="jg-pill-txt">' + esc(text) + '</span>' + pct + '</span>';
   }
   function jgAbHtml(text, tip, no, isDrop) {
+    var parts = String(text).split(" 또는 "), inner = "", i;
+    if (parts.length > 1) {
+      for (i = 0; i < parts.length; i++) {
+        if (i) inner += ' <em class="jg-ab-or">또는</em> ';
+        inner += '<span class="jg-ab-opt">' + esc(parts[i]) + '</span>';
+      }
+    } else inner = esc(text);
     return '<div class="jg-ab' + (isDrop ? ' is-drop' : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' +
-      '<span class="jg-ab-no">' + no + '</span><span class="jg-ab-text">' + esc(text) + '</span></div>';
+      '<span class="jg-ab-no">' + no + '</span><span class="jg-ab-text">' + inner + '</span></div>';
   }
   function jgTabsHtml(tabs, sub) {
     var h = '<div class="jg-subtabs" role="tablist" aria-label="직업 가이드 내용">';
@@ -12621,7 +12630,7 @@ function normEquips(arr) {
     h += '<div class="jg-prof-sec"><div class="jg-prof-title">보스 어빌리티 <em>1줄 레전드리 · 2·3줄 유니크</em></div><div class="jg-ab-list">';
     for (i = 0; i < a.boss.length; i++) h += jgAbHtml(a.boss[i], (a.bossTip && a.bossTip[i]) || "", i + 1, false);
     h += '</div></div>';
-    h += '<div class="jg-prof-sec"><div class="jg-prof-title">드메 어빌리티 <em>사냥용</em></div><div class="jg-ab-list">';
+    h += '<div class="jg-prof-sec"><div class="jg-prof-title">사냥용 어빌리티</div><div class="jg-ab-list">';
     for (i = 0; i < a.drop.length; i++) h += jgAbHtml(a.drop[i], (a.dropTip && a.dropTip[i]) || "", i + 1, true);
     h += '</div></div>';
     return h;
@@ -12674,7 +12683,7 @@ function normEquips(arr) {
     h += '<div class="jg-sec"><div class="jg-sec-title">보스 어빌리티 <span class="jg-sec-em">1번째 줄 레전드리 · 2·3번째 줄 유니크</span></div><div class="jg-ab-list">';
     for (i = 0; i < a.boss.length; i++) h += jgAbHtml(a.boss[i], (a.bossTip && a.bossTip[i]) || "", i + 1, false);
     h += '</div></div>';
-    h += '<div class="jg-sec"><div class="jg-sec-title">드메 어빌리티 <span class="jg-sec-em">사냥용 · 메획 · 아획 · 일몹뎀</span></div><div class="jg-ab-list">';
+    h += '<div class="jg-sec"><div class="jg-sec-title">사냥용 어빌리티 <span class="jg-sec-em">사냥용 · 메소 획득량 · 아이템 드롭률 · 일반 몬스터 공격 시 데미지</span></div><div class="jg-ab-list">';
     for (i = 0; i < a.drop.length; i++) h += jgAbHtml(a.drop[i], (a.dropTip && a.dropTip[i]) || "", i + 1, true);
     h += '</div></div>';
     return h;
