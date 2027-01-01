@@ -1230,6 +1230,84 @@ button { font-family: inherit; }
   .exp-steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .exp-cards { grid-template-columns: 1fr; }
 }
+/* v51 — 🧮 경험치 토글 계산기 · 도핑/부스터 구별 · 상세설명 */
+.exp-calc-panel { padding: 12px 14px; border-color: rgba(255,180,80,0.34); }
+.exp-calc-panel .card-head { align-items: flex-start; }
+.exp-calc-reset { appearance: none; font-family: inherit; font-size: 10.5px; font-weight: 800; color: #cfd5ef; background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; flex: 0 0 auto; }
+.exp-calc-total { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.exp-calc-total-k { font-size: 10px; color: var(--muted); font-weight: 800; margin-right: 2px; }
+.exp-calc-total strong { font-size: 26px; font-weight: 900; color: #ffe28a; line-height: 1.05; letter-spacing: -0.02em; }
+.exp-calc-total em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--mint); }
+.exp-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.exp-chip { font-size: 10px; font-weight: 700; color: var(--muted); background: rgba(10,12,22,0.5); border: 1px solid var(--line-soft, var(--line)); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+.exp-chip b { color: #cfd5ef; font-weight: 800; }
+.exp-chip.is-on { border-color: rgba(255,138,61,0.5); color: #ffe0c4; }
+.exp-chip.is-on b { color: #ffd166; }
+.exp-calc-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-bottom: 6px; }
+.exp-calc-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 10px; color: var(--muted); font-weight: 800; }
+.exp-calc-maprow { margin-bottom: 4px; }
+.exp-calc-select, .exp-calc-kills { font-family: inherit; font-size: 11.5px; font-weight: 700; color: #fff; background: rgba(10,12,22,0.7); border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.exp-calc-select { width: 100%; }
+.exp-calc-kills { width: 100%; text-align: right; }
+.exp-calc-mobline { font-size: 10px; color: #8289ac; line-height: 1.45; margin: 0 0 8px; word-break: keep-all; }
+.exp-res-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.exp-res-item { background: rgba(10,12,22,0.5); border: 1px solid var(--line-soft, var(--line)); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.exp-res-item span { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-res-item strong { display: block; font-size: 21px; font-weight: 900; color: #fff; letter-spacing: -0.01em; white-space: nowrap; line-height: 1.15; }
+.exp-res-item.is-key { border-color: rgba(75,227,161,0.36); }
+.exp-res-item.is-key strong { color: var(--mint); }
+.exp-res-item em { display: block; font-style: normal; font-size: 10px; color: #cfd5ef; line-height: 1.4; word-break: keep-all; }
+.exp-res-cmp { margin-top: 6px; font-size: 10.5px; color: #ffe0c4; background: rgba(255,138,61,0.10); border: 1px solid rgba(255,138,61,0.34); border-radius: 10px; padding: 6px 9px; line-height: 1.5; word-break: keep-all; }
+.exp-res-cmp b { color: #ffd166; }
+.exp-calc-note { margin-top: 7px; font-size: 10px; color: #8289ac; line-height: 1.5; word-break: keep-all; }
+.exp-grp { border: 1px solid var(--line-soft, var(--line)); border-radius: 12px; padding: 8px 9px; background: rgba(10,12,22,0.32); margin-bottom: 7px; }
+.exp-grp:last-child { margin-bottom: 0; }
+.exp-grp-head { display: flex; align-items: baseline; gap: 5px 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.exp-grp-title { font-size: 12px; font-weight: 900; color: #fff; }
+.exp-grp-rule { font-size: 9.5px; color: #ffb680; font-weight: 800; background: rgba(255,138,61,0.12); border: 1px solid rgba(255,138,61,0.3); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.exp-opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 5px; }
+.exp-opt { appearance: none; font-family: inherit; text-align: left; display: flex; align-items: flex-start; gap: 6px; width: 100%; background: rgba(10,12,22,0.42); border: 1px solid var(--line-soft, var(--line)); border-radius: 10px; padding: 6px 7px; cursor: pointer; min-width: 0; color: inherit; opacity: 0.74; box-sizing: border-box; }
+.exp-opt:hover { opacity: 1; }
+.exp-opt.is-on { opacity: 1; border-color: var(--maple); background: linear-gradient(150deg, rgba(255,138,61,0.22), rgba(10,12,22,0.5) 75%); box-shadow: 0 0 0 1px rgba(255,138,61,0.35) inset; }
+.exp-opt-ico { flex: 0 0 auto; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 8px; font-size: 9px; font-weight: 900; color: #ffd166; text-align: center; line-height: 1.1; overflow: hidden; white-space: nowrap; padding: 0 1px; box-sizing: border-box; }
+.exp-opt-ico img { width: 27px; height: 27px; object-fit: contain; display: block; }
+.exp-opt-ico.is-txt { font-size: 8.5px; letter-spacing: -0.04em; }
+.exp-opt-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.exp-opt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.exp-opt-top strong { font-size: 11px; font-weight: 800; color: #fff; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.exp-opt-top b { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: #ffe28a; white-space: nowrap; }
+.exp-opt-desc { font-size: 9.5px; color: var(--muted); line-height: 1.38; word-break: keep-all; overflow-wrap: anywhere; }
+.exp-opt.is-on .exp-opt-desc { color: #dbe0f6; }
+.exp-subhead { font-size: 11px; font-weight: 800; color: #cfd5ef; margin: 10px 0 6px; }
+.exp-num-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 5px; }
+.exp-num { display: flex; flex-direction: column; gap: 2px; background: rgba(10,12,22,0.42); border: 1px solid var(--line-soft, var(--line)); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+.exp-num.is-on { border-color: rgba(75,227,161,0.45); }
+.exp-num-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 11px; font-weight: 800; color: #fff; }
+.exp-num-top > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.exp-num-in { display: flex; align-items: center; gap: 2px; font-size: 10.5px; color: var(--muted); white-space: nowrap; flex: 0 0 auto; }
+.exp-num-in input { width: 46px; font-family: inherit; font-size: 11px; font-weight: 800; color: #fff; background: rgba(10,12,22,0.7); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; text-align: right; box-sizing: border-box; }
+.exp-num-desc { font-size: 9.5px; color: var(--muted); line-height: 1.38; word-break: keep-all; overflow-wrap: anywhere; }
+.exp-boost-card { appearance: none; font-family: inherit; text-align: left; cursor: pointer; width: 100%; color: inherit; box-sizing: border-box; }
+.exp-boost-card:hover { border-color: rgba(255,138,61,0.45); }
+.exp-boost-card.is-on { border-color: var(--maple); background: linear-gradient(150deg, rgba(255,138,61,0.18), rgba(10,12,22,0.45) 75%); box-shadow: 0 0 0 1px rgba(255,138,61,0.35) inset; }
+.exp-boost-use { font-size: 10.5px; font-weight: 800; color: #ffe28a; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.exp-boost-use.is-no { color: #ffc4c4; }
+.exp-ref-box { margin-top: 8px; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 9px; background: rgba(10,12,22,0.28); }
+.exp-ref-title { font-size: 11px; font-weight: 800; color: #a8e6c4; margin-bottom: 4px; }
+.exp-ref-item { font-size: 10px; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+.exp-ref-item b { color: #dfe3ff; }
+@media (max-width: 520px) {
+  .exp-calc-total strong { font-size: 24px; }
+  .exp-res-grid { grid-template-columns: 1fr; }
+  .exp-opt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exp-opt { padding: 5px 6px; gap: 5px; }
+  .exp-opt-ico { width: 28px; height: 28px; }
+  .exp-opt-ico img { width: 24px; height: 24px; }
+  .exp-opt-top strong { font-size: 10.5px; }
+  .exp-opt-top b { font-size: 10px; }
+  .exp-num-grid { grid-template-columns: 1fr; }
+}
+
 .boss-preview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .boss-prev-card {
   appearance: none;
@@ -2817,7 +2895,7 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v50 · PC 와이드 에디션</div>
+        <div class="side-meta-ver">메생이 v51 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -3189,34 +3267,54 @@ textarea {
       </section>
 
       <!-- ======================================================
-           View — 경험치 (v50 — 부스터 추경 적용 여부 · 한계 수련 · 레벨업 필요 경험치)
+           View — 경험치 (v51 — 토글 계산기 · 도핑/소모형 부스터 구별 · 상세설명 · 아이템 대확장)
            ====================================================== -->
       <section class="view" id="view-exp" data-view-panel="exp" hidden>
         <header class="view-head">
           <div>
             <h2 class="view-title pixel">경험치</h2>
-            <p class="view-sub">부스터 추경 적용 여부 · 한계 수련 · 레벨업 필요 경험치를 한곳에</p>
+            <p class="view-sub">토글 계산기 · 도핑/소모형 부스터 구별 · 한계 수련 · 레벨업 필요 경험치를 한곳에</p>
           </div>
         </header>
 
+        <div class="card exp-calc-panel" id="expCalcPanel"></div>
+
         <div class="card exp-hero-card" id="expHeroCard"></div>
+
+        <section class="card exp-doping-card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title pixel">💊 도핑 토글 — 소모품 · 장비</h3>
+              <p class="exp-sub">켜고 끄면 합계·예상 경험치가 바로 바뀌어요 · 같은 묶음은 하나만 (다른 걸 누르면 자동 교체)</p>
+            </div>
+          </div>
+          <div id="expDoping"></div>
+        </section>
 
         <section class="card exp-booster-card">
           <div class="card-head">
             <div>
-              <h3 class="card-title pixel">📈 부스터 · 버프 추경 적용</h3>
-              <p class="exp-sub">부스터 몬스터가 추가 경험치·룬 배율을 받는지 한눈에</p>
+              <h3 class="card-title pixel">🔔 소비형 부스터 — 1회 사용 경험치</h3>
+              <p class="exp-sub">도핑과 분리 · 카드를 눌러 1개 선택 → 위 계산기에 반영 · 100초 동안 10마리 × 19회 = 190마리</p>
             </div>
           </div>
-          <div class="exp-filters" id="expFilters" role="group" aria-label="경험치 항목 필터">
-            <button class="pill active" data-exp-filter="all" type="button">전체</button>
-            <button class="pill" data-exp-filter="ok" type="button">추경 적용 O</button>
-            <button class="pill" data-exp-filter="no" type="button">추경 미적용 X</button>
-            <button class="pill" data-exp-filter="boost" type="button">부스터</button>
-            <button class="pill" data-exp-filter="buff" type="button">도핑/쿠폰</button>
-          </div>
-          <div class="exp-cards" id="expCards"></div>
+          <div class="exp-cards" id="expBoosters"></div>
           <div class="exp-foot-note" id="expCardsNote"></div>
+          <div class="exp-ref-box">
+            <div class="exp-ref-title">🌱 성장의 비약 · 직접 경험치 아이템 (도핑 아님 — % 합산에 빠져요)</div>
+            <div class="exp-ref-item">· <b>성장의 비약</b> (200~249 / 200~259 / 200~269 / 200~279) · <b>익스트림 성장의 비약</b> · <b>200·250레벨 달성의 비약</b> · <b>하이퍼 성장의 비약 (284)</b> — 레벨을 직접 올려요</div>
+            <div class="exp-ref-item">· <b>EXP 쿠폰 · 상급 EXP 쿠폰 (상급 EXP 교환권) · 퍼스널 EXP 쿠폰</b> — 쓸 때 경험치를 직접 지급 (참고: Lv.260에서 1,000장 → 상급 약 22% · 퍼스널 약 48%)</div>
+          </div>
+        </section>
+
+        <section class="card exp-setting-card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title pixel">⚙️ 상시 · 세팅 · 필드 경험치</h3>
+              <p class="exp-sub">메르세데스 링크 · 제로 유니온 · 하이퍼스탯 · 룬 · 버닝 필드 · PC방 · 챌린저스 등 — 켜면 계산기에 합산</p>
+            </div>
+          </div>
+          <div id="expSetting"></div>
         </section>
 
         <!-- v48 한계 수련 카드 — v50에서 한눈에 보기 → 경험치 탭으로 이동 -->
@@ -9137,47 +9235,149 @@ function normEquips(arr) {
     { from: 290, to: 299, sum: "7,110.66" }
   ];
   var EXP_ICON = "../img/exp/";
+  /* v51 — 🔔 소비형 부스터 (100초 동안 10마리 × 19회 = 190마리 소환 · 추경 O/X) */
   var EXP_BOOSTERS = [
-    { name: "VIP 부스터", ico: "vip_booster.png", kind: "ok", mult: "10배", req: "Lv.101+", daily: "일일 제한 없음", where: "PC방 접속 보상(주말) · PC방 기프트샵 (~1/20)", desc: "불꽃 몬스터 100초 소환 · 추가 경험치·룬 적용" },
-    { name: "HEXA 부스터", ico: "hexa_booster.png", kind: "ok", mult: "10배", req: "6차 전직", daily: "일일 제한 없음", where: "HEXA 매트릭스 · 솔 에르다 1개 → 1개", desc: "VIP 부스터와 같은 경험치 · 추가 경험치·룬 적용" },
-    { name: "얼어붙은 폭실리언 결정", ico: "frozen_poly.png", kind: "ok", mult: "10배", req: "Lv.101+", daily: "일일 제한 없음", where: "아르크스 스노우 러시 · 무역상단 상자", desc: "추가 경험치·룬 적용" },
-    { name: "집결의 종", ico: "bell.png", kind: "ok", mult: "10배", req: "Lv.101+", daily: "일일 제한 없음", where: "챌린저스 길드 아레나 주간 보상 (1/7~2/3)", desc: "챌린저스 월드 전용 · 아이리스의 하수인 소환" },
-    { name: "혹한의 폭실리언 결정", ico: "cold_poly.png", kind: "no", mult: "470배", req: "Lv.200+ 5차·아케인포스", daily: "일일 제한 없음", where: "아르크스 스노우 러시 · 무역상단 금고", desc: "필드 몬스터 레벨 기준 · 도핑·룬 미적용" },
-    { name: "골드리치의 저금통", ico: "piggy.png", kind: "no", mult: "170배", req: "Lv.260+", daily: "ID당 3회/일", where: "골드리치의 비밀금고 · 첫 응모·교환권 (~1/20)", desc: "99% 플라잉 머니 · 1% 플라잉 골드 머니 · 도핑 미적용" }
+    { id: "vip", name: "VIP 부스터", ico: "vip_booster.png", kind: "ok", mult: 10, req: "Lv.101+", daily: "일일 제한 없음", where: "PC방 접속 보상(주말) · PC방 기프트샵 (~1/20)", desc: "불꽃 몬스터 100초 소환 · 1마리 10배 · 190마리 = 몹 1,900마리분 · 추가 경험치·룬 적용" },
+    { id: "hexa", name: "HEXA 부스터", ico: "hexa_booster.png", kind: "ok", mult: 10, req: "6차 전직", daily: "일일 제한 없음", where: "HEXA 매트릭스 · 솔 에르다 1개 → 1개", desc: "VIP 부스터와 같은 경험치 · 1마리 10배 · 190마리 = 몹 1,900마리분 · 추가 경험치·룬 적용" },
+    { id: "frozen", name: "얼어붙은 폭실리언 결정", ico: "frozen_poly.png", kind: "ok", mult: 10, req: "Lv.101+", daily: "일일 제한 없음", where: "아르크스 스노우 러시 · 무역상단 상자 (열쇠 1개)", desc: "100초 동안 190마리 소환 · 1마리 10배 · 추가 경험치·룬 적용 (기한 2027-02-18 02시)" },
+    { id: "bell", name: "집결의 종", ico: "bell.png", kind: "ok", mult: 10, req: "Lv.101+", daily: "일일 제한 없음", where: "챌린저스 길드 아레나 주간 보상 (1/7~2/3)", desc: "챌린저스 월드 전용 · 아이리스의 하수인 소환 · VIP 부스터와 같은 사양 (추가 경험치 적용)" },
+    { id: "cold", name: "혹한의 폭실리언 결정", ico: "cold_poly.png", kind: "no", mult: 470, req: "Lv.200+ 5차·아케인포스", daily: "일일 제한 없음", where: "아르크스 스노우 러시 · 무역상단 금고 (열쇠 20개)", desc: "1마리 470배 · 100초 190마리 = 몹 89,300마리분 · 추가 경험치·룬·버닝 필드 미적용 (기한 2027-02-18 02시)" },
+    { id: "piggy", name: "골드리치의 저금통", ico: "piggy.png", kind: "no", mult: 170, req: "Lv.260+", daily: "ID당 3회/일", where: "골드리치의 비밀금고 · 첫 응모·금고 티켓 교환권 (~1/20)", desc: "99% 플라잉 머니 170배 · 1% 플라잉 골드 머니(~800배) · 190마리 = 몹 32,300마리분 · 추가 경험치 미적용" }
   ];
-  var EXP_BUFFS = [
-    { name: "경험치 3배 쿠폰", sub: "30분", ico: "exp_coupon3.png", eff: "×3", effSub: "추가 +200%", note: "2·3·4·5배 쿠폰 중 1개만 · 데일리·휴식 보상" },
-    { name: "경험치 5배 쿠폰", sub: "30분", ico: "exp_coupon5.png", eff: "×5", effSub: "추가 +400%", note: "2·3·4·5배 쿠폰 중 1개만" },
-    { name: "추가 경험치 50% 쿠폰", sub: "30분", ico: "add_exp50.png", eff: "+50%", effSub: "", note: "추가 경험치 쿠폰 계열 중 1개만 · 옥션" },
-    { name: "MVP 추가 경험치 50% 쿠폰", sub: "30분", ico: "mvp_add_exp50.png", eff: "+50%", effSub: "", note: "추가 경험치 쿠폰 계열 중 1개만" },
-    { name: "경험 축적의 비약", sub: "2시간", ico: "exp_accum.png", eff: "+10%", effSub: "", note: "경축비 계열 중 1개만 · 연금술·옥션" },
-    { name: "소형 고농축 경험 축적의 비약", sub: "30분", ico: "exp_accum_small.png", eff: "+20%", effSub: "", note: "경축비 계열 중 1개만" },
-    { name: "익스트림 골드", sub: "30분", ico: "extreme_gold.png", eff: "+10%", effSub: "", note: "몬스터파크 기념주화 10개" },
-    { name: "VIP 버프 (경험치)", sub: "30분", ico: "vip_exp.png", eff: "+15%", effSub: "", note: "메이플 옥션" },
-    { name: "정령의 펜던트", sub: "착용", ico: "spirit_pendant.png", eff: "+30%", effSub: "", note: "펜던트 칸 (MVP 블랙 +60%)" },
-    { name: "혈맹의 반지", sub: "착용", ico: "blood_ring.png", eff: "+10%", effSub: "", note: "반지 칸 (MVP 블랙 +20%)" },
-    { name: "경험치 부스트 링(15%)", sub: "착용", ico: "boost_ring.png", eff: "+15%", effSub: "", note: "반지 칸 (MVP 블랙 30% +30%)" }
+  /* v51 — 🗺️ 대표 사냥터 28곳 (레벨별 최적 사냥터 · 메이플로드 2027-01-02 · 몬스터 기본 경험치 = exp_origin) */
+  var EXP_MAPS = [
+    { r: "세르니움", lv: 260, name: "세르니움 서쪽 성벽 3", mlv: 260, mob: "괴물 갈매기", exp: 1725461 },
+    { r: "세르니움", lv: 261, name: "격전의 서쪽 성벽 3", mlv: 262, mob: "레프 법사", exp: 1775159 },
+    { r: "세르니움", lv: 262, name: "격전의 동쪽 성벽 3", mlv: 263, mob: "레프 암살자", exp: 1800203 },
+    { r: "세르니움", lv: 263, name: "불타는 왕립 도서관 제3구역", mlv: 264, mob: "흑태양 폭탄병", exp: 1828409 },
+    { r: "아르크스", lv: 265, name: "낭만이 저무는 자동차 극장3", mlv: 266, mob: "탐색하는 폭실리언", exp: 2085219 },
+    { r: "아르크스", lv: 267, name: "종착지 없는 횡단열차3", mlv: 268, mob: "엄격한 역무원", exp: 2145596 },
+    { r: "아르크스", lv: 268, name: "종착지 없는 횡단열차6", mlv: 269, mob: "주인잃은 왓치독", exp: 2174274 },
+    { r: "오디움", lv: 270, name: "점령당한 골목 3", mlv: 271, mob: "앵글러 근접형 시험기", exp: 2481337 },
+    { r: "오디움", lv: 271, name: "볕 드는 실험실 2", mlv: 272, mob: "경비병 강옥", exp: 2513634 },
+    { r: "오디움", lv: 273, name: "잠긴 문 뒤 실험실 3", mlv: 274, mob: "실패한 피험체", exp: 2582906 },
+    { r: "도원경", lv: 275, name: "빛이 약한 여름 2", mlv: 276, mob: "빛 없는 여름의 연구자", exp: 2939616 },
+    { r: "도원경", lv: 276, name: "색깔이 옅은 가을 2", mlv: 277, mob: "색 잃은 가을의 연구자", exp: 2981010 },
+    { r: "도원경", lv: 278, name: "참혹한 흔적의 겨울 3", mlv: 279, mob: "묵날개 올빼미", exp: 3059716 },
+    { r: "아르테리아", lv: 280, name: "동쪽 외곽 지역", mlv: 281, mob: "하이레프 법사", exp: 3482914 },
+    { r: "아르테리아", lv: 281, name: "최하층 통로 2", mlv: 282, mob: "하이레프 기갑병", exp: 3524768 },
+    { r: "아르테리아", lv: 282, name: "최하층 통로 5", mlv: 283, mob: "하이레프 장검병", exp: 3572010 },
+    { r: "아르테리아", lv: 283, name: "최상층 통로 2", mlv: 284, mob: "얼어붙은 레프 보병", exp: 3614278 },
+    { r: "카르시온", lv: 285, name: "거대 산호 군락 3", mlv: 286, mob: "어둠이 파고든 괴조", exp: 4110304 },
+    { r: "카르시온", lv: 287, name: "어둠이 내리는 나무줄기 1", mlv: 288, mob: "어둠이 스며든 흑표", exp: 4217526 },
+    { r: "카르시온", lv: 288, name: "가라앉은 유적지 2", mlv: 289, mob: "근원에 다가간 사제", exp: 4265489 },
+    { r: "탈라하트", lv: 290, name: "섭리와 운명의 전쟁터 1", mlv: 291, mob: "영혼 도살자", exp: 4847012 },
+    { r: "탈라하트", lv: 291, name: "심판과 운명의 전쟁터 1", mlv: 292, mob: "폭풍의 심판자", exp: 4907812 },
+    { r: "탈라하트", lv: 292, name: "영원과 운명의 전쟁터 1", mlv: 293, mob: "영원의 집행자", exp: 4968977 },
+    { r: "탈라하트", lv: 293, name: "밤의 길 1", mlv: 294, mob: "밤의 인도자", exp: 5023491 },
+    { r: "기어드락", lv: 295, name: "지하 3층 1구역", mlv: 296, mob: "공격형 경비 로봇", exp: 5711948 },
+    { r: "기어드락", lv: 296, name: "로봇 창고 1", mlv: 297, mob: "일반형 병기 로봇", exp: 5781080 },
+    { r: "기어드락", lv: 297, name: "로봇 창고 5", mlv: 298, mob: "강화형 병기 로봇", exp: 5842650 },
+    { r: "기어드락", lv: 298, name: "고브의 작업실 1", mlv: 299, mob: "크로노스의 잔재", exp: 5912186 }
   ];
-  function expFmtJo(v) {
-    if (!isFinite(v) || !(v > 0)) return "-";
-    if (v >= 1e12) { var jo = v / 1e12; return (jo >= 100 ? jo.toFixed(1) : jo.toFixed(2)) + "조"; }
-    if (v >= 1e8) return (v / 1e8).toFixed(0) + "억";
-    if (v >= 1e4) return (v / 1e4).toFixed(0) + "만";
-    return Math.round(v).toLocaleString("ko-KR");
-  }
-  function expFmtFull(v) {
-    if (!isFinite(v) || !(v > 0)) return "-";
-    var jo = Math.floor(v / 1e12), eok = Math.round((v - jo * 1e12) / 1e8);
-    if (eok >= 10000) { jo += 1; eok -= 10000; }
-    var s = "";
-    if (jo > 0) s += jo.toLocaleString("ko-KR") + "조 ";
-    if (eok > 0 || jo === 0) s += eok.toLocaleString("ko-KR") + "억";
-    return s.trim();
-  }
-  function expBracketOf(lv) {
-    if (!(lv >= 260) || lv > 299) return 0;
-    return Math.floor(lv / 5) * 5;
-  }
+  /* v51 — 💊 도핑 토글 (소모품·장비) — 같은 grp 안에서는 하나만 켜짐 · 다시 누르면 꺼짐 */
+  var EXP_DOPING = [
+    { grp: "coupon", title: "경험치 배율 쿠폰", rule: "1개만 · 배율 쿠폰끼리 중첩 불가", cat: "coupon", items: [
+      { id: "coupon2", name: "경험치 2배 쿠폰", ico: "exp_coupon2.png", pct: 100, desc: "30분 · 2·3·4·5배·유니온의 경험 중 1개만 · 무릉도장·더 시드 등 일부 콘텐츠 (지금은 3배 이상이 기본)" },
+      { id: "coupon3", name: "경험치 3배 쿠폰", ico: "exp_coupon3.png", pct: 200, desc: "30분 · 배율 쿠폰 1개만 · 데일리 기프트·휴식 보상·일요일 몬스터파크" },
+      { id: "coupon4", name: "경험치 4배 쿠폰", ico: "exp_coupon4.png", pct: 300, desc: "30분 · 배율 쿠폰 1개만 · 챌린저스 프리미엄 패스·이벤트·MVP 주간 혜택" },
+      { id: "coupon5", name: "MVP 경험치 5배 쿠폰", ico: "exp_coupon5.png", pct: 400, desc: "30분 · 배율 쿠폰 1개만 · MVP 블랙 주간 혜택(주 2개) · 배율 최고" },
+      { id: "union", name: "유니온의 경험", ico: "union_exp.png", pct: 200, desc: "유니온 코인샵 · 2026-03-19 이후 1~3단계 모두 +200% · 배율 쿠폰과 중첩 불가" }
+    ]},
+    { grp: "elixir", title: "경험 축적의 비약 (경축비)", rule: "1개만 · 경축비·소형·고농축 중복 불가", cat: "dope", items: [
+      { id: "elixir10", name: "경험 축적의 비약", ico: "exp_accum.png", pct: 10, desc: "2시간 · 경축비 계열 1개만 · 연금술 제작·보스 보상·옥션" },
+      { id: "elixir10s", name: "소형 경험 축적의 비약", ico: "sm_accum.png", pct: 10, desc: "30분 · 경축비 계열 1개만 · 보스 드롭 · 일반과 같은 +10%, 시간만 짧아요" },
+      { id: "elixir20", name: "소형 고농축 경험 축적의 비약", ico: "exp_accum_small.png", pct: 20, desc: "30분 · 경축비 계열 1개만 · 보스 레시피로 연금술 제작" }
+    ]},
+    { grp: "plus_exp", title: "추가 경험치 쿠폰 (경뿌 계열)", rule: "1개만 · 50%·70%·경뿌 중복 불가", cat: "dope", items: [
+      { id: "plus50", name: "추가 경험치 50% 쿠폰", ico: "add_exp50.png", pct: 50, desc: "30분 · 경뿌 계열 1개만 · 보스 보상·메이플 옥션" },
+      { id: "mvp50", name: "MVP 추가 경험치 50% 쿠폰", ico: "mvp_add_exp50.png", pct: 50, desc: "30분 · 경뿌 계열 1개만 · MVP 주간 혜택 교환" },
+      { id: "mvp70", name: "MVP 추가 경험치 70% 쿠폰", badge: "70%", pct: 70, desc: "30분 · 경뿌 계열 1개만 · MVP 블랙 주간 혜택 (주 28개)" },
+      { id: "mvp70b", name: "MVP 추가 경험치 70% 기상효과", badge: "경뿌", pct: 70, desc: "30분 · MVP 블랙이 뿌리는 경뿌 · 받는 사람은 MVP 등급 불필요 · 쿠폰과 중첩 불가" }
+    ]},
+    { grp: "extreme_gold", title: "익스트림 골드 (익골)", rule: "켜고 끄기 · 다른 도핑과 중첩 가능", cat: "dope", items: [
+      { id: "extreme_gold", name: "익스트림 골드", ico: "extreme_gold.png", pct: 10, desc: "30분 · 쿠폰·경축비와 중첩 가능 · 몬스터파크 기념주화 10개 → NPC 라쿠" }
+    ]},
+    { grp: "vip_buff", title: "VIP 버프 (경험치)", rule: "켜고 끄기 · 다른 도핑과 중첩 가능", cat: "dope", items: [
+      { id: "vip_buff", name: "VIP 버프 (경험치)", ico: "vip_exp.png", pct: 15, desc: "30분 · 쿠폰·경축비와 중첩 가능 · 메이플 옥션" }
+    ]},
+    { grp: "pendant", title: "정령의 펜던트", rule: "1개만 · 같은 펜던트 칸", cat: "gear", items: [
+      { id: "pendant", name: "정령의 펜던트", ico: "spirit_pendant.png", pct: 30, desc: "착용 중 계속(장착 즉시) · 펜던트 1개만 · MVP 블랙과 교체 (2025-06-19~)" },
+      { id: "black_pendant", name: "MVP 블랙 정령의 펜던트", ico: "black_pendant.png", pct: 60, desc: "착용 중 계속 · 펜던트 1개만 · MVP 블랙 주간 혜택 장비" }
+    ]},
+    { grp: "blood_ring", title: "혈맹의 반지", rule: "1개만 · 같은 반지 칸", cat: "gear", items: [
+      { id: "blood_ring", name: "혈맹의 반지", ico: "blood_ring.png", pct: 10, desc: "착용 중 계속 · 반지 1개만 · 같이 낀 파티원 1명당 +5% (최대 40%)" },
+      { id: "black_blood", name: "MVP 블랙 혈맹의 반지", ico: "black_blood.png", pct: 20, desc: "착용 중 계속 · 반지 1개만 · MVP 블랙 장비 · 같이 낀 파티원 1명당 +5%" }
+    ]},
+    { grp: "boost_ring", title: "경험치 부스트 링", rule: "1개만 · 같은 반지 칸", cat: "gear", items: [
+      { id: "boost_ring", name: "경험치 부스트 링 (15%)", ico: "boost_ring.png", pct: 15, desc: "착용 중 계속 · 반지 1개만 · 이벤트·교환" },
+      { id: "black_boost", name: "MVP 블랙 부스트링", ico: "black_boost.png", pct: 30, desc: "착용 중 계속 · 반지 1개만 · MVP 블랙 장비" }
+    ]},
+    { grp: "master_label", title: "마스터라벨 성장 플러스", rule: "1개만 · 착용 개수 하나만", cat: "gear", items: [
+      { id: "ml1", name: "마스터라벨 성장 플러스 1세트", badge: "1세트", pct: 25, desc: "마스터라벨 1개 착용 · 90일 · 캐시 30,000 · 기수 무관 개수 적용" },
+      { id: "ml2", name: "마스터라벨 성장 플러스 2세트", badge: "2세트", pct: 40, desc: "마스터라벨 2개 착용 · 90일 · 캐시 30,000 · 기수 무관 개수 적용" },
+      { id: "ml3", name: "마스터라벨 성장 플러스 3세트", badge: "3세트", pct: 55, desc: "마스터라벨 3개 착용 · 90일 · 캐시 30,000 · 기수 무관 개수 적용" },
+      { id: "ml4", name: "마스터라벨 성장 플러스 4세트", badge: "4세트", pct: 70, desc: "마스터라벨 4개 착용 · 90일 · 캐시 30,000 · 기수 무관 개수 적용" },
+      { id: "ml5", name: "마스터라벨 성장 플러스 5세트", badge: "5세트", pct: 100, desc: "마스터라벨 5개 착용 · 90일 · 캐시 30,000 · 기수 무관 개수 적용" }
+    ]}
+  ];
+  /* v51 — ⚙️ 상시 · 세팅 · 필드 경험치 (토글) */
+  var EXP_SETTING = [
+    { grp: "mercedes", title: "메르세데스 링크", rule: "1개만 · 엘프의 축복", cat: "setting", items: [
+      { id: "merc1", name: "엘프의 축복 1레벨", badge: "1Lv", pct: 10, desc: "메르세데스 70레벨 링크 스킬 · 추가 경험치 +10%" },
+      { id: "merc2", name: "엘프의 축복 2레벨", badge: "2Lv", pct: 15, desc: "메르세데스 120레벨 링크 스킬 · 추가 경험치 +15%" },
+      { id: "merc3", name: "엘프의 축복 3레벨", badge: "3Lv", pct: 20, desc: "메르세데스 3레벨 링크 확장 · 추가 경험치 +20%" }
+    ]},
+    { grp: "zero", title: "제로 유니온", rule: "1개만 · 공격대원 효과", cat: "setting", items: [
+      { id: "zB", name: "제로 B 등급", badge: "B", pct: 4, desc: "제로 130레벨 · 경험치 획득량 +4%" },
+      { id: "zA", name: "제로 A 등급", badge: "A", pct: 6, desc: "제로 160레벨 · 경험치 획득량 +6%" },
+      { id: "zS", name: "제로 S 등급", badge: "S", pct: 8, desc: "제로 180레벨 · 경험치 획득량 +8%" },
+      { id: "zSS", name: "제로 SS 등급", badge: "SS", pct: 10, desc: "제로 200레벨 · 경험치 획득량 +10%" },
+      { id: "zSSS", name: "제로 SSS 등급", badge: "SSS", pct: 12, desc: "제로 250레벨 · 경험치 획득량 +12%" }
+    ]},
+    { grp: "champion", title: "챔피언의 가호", rule: "1개만 · 30분", cat: "setting", items: [
+      { id: "ch1", name: "챔피언의 가호 1레벨", badge: "1Lv", pct: 5, desc: "30분 · 챔피언 코인 150개 · 보스 맵·챔피언 레이드에서는 사용 불가" },
+      { id: "ch2", name: "챔피언의 가호 2레벨", badge: "2Lv", pct: 10, desc: "30분 · 챔피언 코인 375개 · 보스 맵·챔피언 레이드에서는 사용 불가" },
+      { id: "ch3", name: "챔피언의 가호 3레벨", badge: "3Lv", pct: 15, desc: "30분 · 챔피언 코인 600개 · 보스 맵·챔피언 레이드에서는 사용 불가" },
+      { id: "ch4", name: "챔피언의 가호 4레벨", badge: "4Lv", pct: 20, desc: "30분 · 챔피언 코인 900개 · 보스 맵·챔피언 레이드에서는 사용 불가" },
+      { id: "ch5", name: "챔피언의 가호 5레벨", badge: "5Lv", pct: 25, desc: "30분 · 챔피언 코인 1,500개 · 보스 맵·챔피언 레이드에서는 사용 불가" }
+    ]},
+    { grp: "loaded_dice", title: "로디드 다이스", rule: "켜고 끄기", cat: "setting", items: [
+      { id: "dice6", name: "로디드 다이스 6", badge: "6", pct: 30, desc: "로디드 다이스 6이 뜬 상태 · 경험치 획득량 +30%" }
+    ]},
+    { grp: "rune", title: "룬 (룬의 경험치 2배)", rule: "켜고 끄기 · 룬 1개씩", cat: "field", items: [
+      { id: "rune", name: "룬 경험치 2배", badge: "룬", pct: 100, desc: "룬 해방 중 · 경험치 2배 · 지속 3분 (에반 링크로 +30/50/70%) · 부스터 몬스터에도 적용" }
+    ]},
+    { grp: "pcroom", title: "PC방 보너스", rule: "1개만", cat: "field", items: [
+      { id: "pc30", name: "PC방 (+30%)", badge: "PC방", pct: 30, desc: "프리미엄 PC방 접속 중 · 상시 +30%" },
+      { id: "pc80", name: "PC방 + 이벤트 (+80%)", badge: "PC방+", pct: 80, desc: "프리미엄 PC방 · 상시 30% + 이벤트 50% (2027-01-20까지)" }
+    ]},
+    { grp: "burning", title: "버닝 캐릭터 지정", rule: "1개만 · 지정 캐릭터만", cat: "field", items: [
+      { id: "hb_max", name: "하이퍼버닝 MAX", badge: "버닝", pct: 20, desc: "하이퍼버닝 MAX 지정 캐릭터 · 추가 경험치 +20%" },
+      { id: "beyond", name: "버닝 비욘드", badge: "버닝", pct: 20, desc: "버닝 비욘드 지정 캐릭터 (260~284레벨 · 26.12.17~27.03.17) · +20%" }
+    ]},
+    { grp: "ch_world", title: "챌린저스 월드 전용 버프", rule: "켜고 끄기 · 챌린저스 월드", cat: "field", items: [
+      { id: "ch_world", name: "챌린저스 월드 전용 버프", badge: "챌월드", pct: 50, desc: "챌린저스 월드 전용 버프 · 추가 경험치 +50%" }
+    ]},
+    { grp: "ch_pass", title: "챌린저스 패스 전용 버프", rule: "켜고 끄기 · 챌린저스 패스", cat: "field", items: [
+      { id: "ch_pass", name: "챌린저스 패스 전용 버프", badge: "챌패스", pct: 20, desc: "챌린저스 패스 보상 전용 버프 · 추가 경험치 +20%" }
+    ]}
+  ];
+  /* v51 — 직접 입력 (숫자) : 0 ~ max% */
+  var EXP_NUMS = [
+    { id: "union_occupy", label: "유니온 점령", max: 10, cat: "setting", desc: "유니온 공격대 점령 칸에 경험치 몬스터 배치 · 최대 +10%" },
+    { id: "hyper_stat", label: "하이퍼스탯 경험치", max: 10, cat: "setting", desc: "경험치 획득 스탯 15레벨 = +10% (1~10레벨 0.5%씩, 11~15레벨 1%씩)" },
+    { id: "artifact", label: "유니온 아티팩트", max: 12, cat: "setting", desc: "아티팩트 경험치 옵션 합계 · 최대 +12%" },
+    { id: "authentic", label: "어센틱심볼 만렙", max: 60, cat: "setting", desc: "어센틱심볼 세트 효과 만렙 기준 · 최대 +60%" },
+    { id: "grand_authentic", label: "그랜드 어센틱 심볼", max: 100, cat: "setting", desc: "그랜드 어센틱 심볼 세트 효과 · 최대 +100%" },
+    { id: "holy_symbol", label: "쓸만한 홀리 심볼", max: 70, cat: "setting", desc: "홀리 심볼 경험치 증가 · 최대 +70% (스킬·코어 레벨)" },
+    { id: "sol_janus", label: "솔 야누스", max: 100, cat: "setting", desc: "솔 야누스 패시브 경험치 증가 · 최대 +100%" },
+    { id: "exp_title", label: "경험치 칭호", max: 100, cat: "setting", desc: "이벤트·캐시 칭호의 추가 경험치 (예: MVP 블랙 칭호 +10%)" },
+    { id: "cash_equip", label: "캐시 장비 효과", max: 100, cat: "setting", desc: "캐시 장비 추가 경험치 옵션 합계 (예: 25~100%)" },
+    { id: "field_burning", label: "필드 버닝", max: 100, cat: "field", desc: "사냥터 필드 버닝 1~10단계 = +10~100%" },
+    { id: "flag_exp", label: "이벤트 · 보약 버프", max: 100, cat: "field", desc: "이벤트 보약 등 기타 추가 경험치 %" }
+  ];
+
   function expTabHeroHtml() {
     var c = (DATA && DATA.character) || null;
     if (!c || !c.level) return '<div class="exp-hero-empty">캐릭터를 검색하면 내 레벨 기준으로 Lv+1까지 남은 경험치와 예상 일수를 보여드려요.</div>';
@@ -9204,38 +9404,6 @@ function normEquips(arr) {
       '<div class="exp-hero-stat"><span>Lv.' + (lv + 1) + '까지 예상</span><strong>' + (days === null ? "-" : (days <= 0 ? "D-0" : "D-" + days)) + '</strong><em>' + (days === null ? "하루 기록이 쌓이면 계산" : "하루 평균 기준") + '</em></div>' +
     '</div>';
     if (ei.gainText && ei.gainText !== "-") h += '<div class="exp-hero-today"><span class="exp-hero-chip">오늘 획득</span>' + esc(ei.gainText) + '</div>';
-    return h;
-  }
-  function expCardsHtml(filter) {
-    var h = "";
-    EXP_BOOSTERS.forEach(function (b) {
-      if (filter === "buff") return;
-      if (filter === "ok" && b.kind !== "ok") return;
-      if (filter === "no" && b.kind !== "no") return;
-      var badge = b.kind === "ok" ? '<span class="exp-badge ok">추경 O</span>' : '<span class="exp-badge no">추경 X</span>';
-      h += '<div class="exp-card ' + (b.kind === "ok" ? "is-ok" : "is-no") + '" data-exp-kind="' + b.kind + '" data-exp-type="booster">' +
-        '<span class="exp-ico"><img src="' + EXP_ICON + b.ico + '" alt="' + esc(b.name) + ' 공식 아이콘" width="40" height="40" loading="lazy" decoding="async"></span>' +
-        '<span class="exp-card-body">' +
-          '<span class="exp-card-top"><strong>' + esc(b.name) + '</strong>' + badge + '</span>' +
-          '<span class="exp-card-meta"><b>' + esc(b.mult) + '</b> · ' + esc(b.req) + ' · ' + esc(b.daily) + '</span>' +
-          '<span class="exp-card-sub">' + esc(b.where) + '</span>' +
-          '<span class="exp-card-sub">' + esc(b.desc) + '</span>' +
-        '</span>' +
-      '</div>';
-    });
-    if (filter !== "ok" && filter !== "no") {
-      EXP_BUFFS.forEach(function (b) {
-        if (filter === "boost") return;
-        h += '<div class="exp-card is-buff" data-exp-kind="buff" data-exp-type="buff">' +
-          '<span class="exp-ico"><img src="' + EXP_ICON + b.ico + '" alt="' + esc(b.name) + ' 공식 아이콘" width="40" height="40" loading="lazy" decoding="async"></span>' +
-          '<span class="exp-card-body">' +
-            '<span class="exp-card-top"><strong>' + esc(b.name) + '</strong><span class="exp-badge buff">' + esc(b.eff) + '</span></span>' +
-            '<span class="exp-card-meta">' + esc(b.sub) + (b.effSub ? ' · ' + esc(b.effSub) : '') + '</span>' +
-            '<span class="exp-card-sub">' + esc(b.note) + '</span>' +
-          '</span>' +
-        '</div>';
-      });
-    }
     return h;
   }
   function expStepsHtml(lv) {
@@ -9272,30 +9440,399 @@ function normEquips(arr) {
     }
     return h;
   }
-  function renderExpTab() {
-    var filter = state.expFilter || "all";
-    document.querySelectorAll("#expFilters [data-exp-filter]").forEach(function (p) {
-      p.classList.toggle("active", p.getAttribute("data-exp-filter") === filter);
+  /* ------------------------------------------------------------------ *
+   *  v51 — 🧮 경험치 토글 계산기 · 도핑/부스터 구별 · 상세설명 · 아이템 확장
+   *  · 합연산: 경험치 = 몬스터 기본 경험치 × (1 + 추가 경험치% 합계 ÷ 100)
+   *  · 부스터 1회 = 100초 동안 10마리 × 19회 = 190마리
+   *    추경 O = 190 × 배수 × 몬스터 기본 경험치 × (1 + 합계 ÷ 100)
+   *    추경 X = 190 × 배수 × 몬스터 기본 경험치 (도핑·룬 고정, 합계 미반영)
+   *  · 수치: KMS 1.2.422 (2026-12-17) 공식 가이드 · 메이플로드 경험치 계산기 (2027-01-02) 대조
+   *  · 아이콘: 넥슨 공식 ItemIcon CDN (img/exp/*.png) · 없는 항목은 글자 배지
+   * ------------------------------------------------------------------ */
+  var EXP_STORE_KEY = "ms_exp_calc_v51";
+  var EXP_CATS = [["coupon", "쿠폰"], ["dope", "도핑"], ["gear", "장비"], ["setting", "세팅"], ["field", "필드·이벤트"]];
+  var expCalcState = null;
+
+  function expFmtJo(v) {
+    if (!isFinite(v) || !(v > 0)) return "-";
+    if (v >= 1e12) { var jo = v / 1e12; return (jo >= 100 ? jo.toFixed(1) : jo.toFixed(2)) + "조"; }
+    if (v >= 1e8) return Math.round(v / 1e8).toLocaleString("ko-KR") + "억";
+    if (v >= 1e4) return (v / 1e4).toFixed(0) + "만";
+    return Math.round(v).toLocaleString("ko-KR");
+  }
+  function expFmtFull(v) {
+    if (!isFinite(v) || !(v > 0)) return "-";
+    var jo = Math.floor(v / 1e12), eok = Math.round((v - jo * 1e12) / 1e8);
+    if (eok >= 10000) { jo += 1; eok -= 10000; }
+    var s = "";
+    if (jo > 0) s += jo.toLocaleString("ko-KR") + "조 ";
+    if (eok > 0 || jo === 0) s += eok.toLocaleString("ko-KR") + "억";
+    return s.trim();
+  }
+  function expFmtPct(p) {
+    if (!isFinite(p)) return "-";
+    if (p >= 100) return p.toFixed(0) + "%";
+    if (p >= 1) return p.toFixed(2) + "%";
+    if (p >= 0.01) return p.toFixed(3) + "%";
+    return p.toFixed(4) + "%";
+  }
+  function expFmtMul(r) { return "×" + (r >= 100 ? r.toFixed(1) : r.toFixed(2)) + "배"; }
+  function expSignedPct(v) { var r = Math.round(v * 10) / 10; return (r >= 0 ? "+" : "") + r + "%"; }
+  function expDiffTxt(v) { return v > 0 ? expFmtJo(v) : "0"; }
+  function expBracketOf(lv) {
+    if (!(lv >= 260) || lv > 299) return 0;
+    return Math.floor(lv / 5) * 5;
+  }
+  function expTabHeroHtml() {
+    var c = (DATA && DATA.character) || null;
+    if (!c || !c.level) return '<div class="exp-hero-empty">캐릭터를 검색하면 내 레벨 기준으로 Lv+1까지 남은 경험치와 예상 일수를 보여드려요.</div>';
+    var lv = Math.round(toNum(c.level, 0));
+    var pct = clamp(toNum(c.expPct, 0), 0, 100);
+    var ei = heroExpInfo();
+    var dod = ei.dod;
+    var need = EXP_TABLE[lv] || 0;
+    var remain = need > 0 ? need * (100 - pct) / 100 : 0;
+    var rate = (dod && dod.ratePerDay > 0) ? dod.ratePerDay : null;
+    var days = (dod && dod.daysToLevel !== null && dod.daysToLevel !== undefined) ? dod.daysToLevel : null;
+    var daily = (need > 0 && rate) ? need * rate / 100 : 0;
+    var inc = EXP_INC[lv];
+    var h = "";
+    h += '<div class="exp-hero-head">' +
+      '<div class="exp-hero-id"><span class="exp-hero-lv pixel">Lv.' + esc(lv) + '</span><span class="exp-hero-name">' + esc(c.name || "내 캐릭터") + '</span></div>' +
+      '<div class="exp-hero-pct pixel">' + pct.toFixed(3) + '%</div>' +
+    '</div>';
+    h += '<div class="exp-hero-track"><div class="exp-hero-fill" style="width:' + pct.toFixed(2) + '%"></div></div>';
+    h += '<div class="exp-hero-stats">' +
+      '<div class="exp-hero-stat is-key"><span>Lv.' + (lv + 1) + '까지 남은 경험치</span><strong>' + (remain > 0 ? expFmtJo(remain) : "-") + '</strong><em>' + (remain > 0 ? expFmtFull(remain) : "Lv.260~299 표 기준") + '</em></div>' +
+      '<div class="exp-hero-stat"><span>다음 레벨 필요 경험치</span><strong>' + (need > 0 ? expFmtJo(need) : "-") + '</strong><em>' + (need > 0 ? (inc ? "직전 대비 +" + inc + "%" : "Lv." + lv + " 기준") : "표 범위 밖") + '</em></div>' +
+      '<div class="exp-hero-stat"><span>하루 평균</span><strong>' + (rate ? "+" + rate.toFixed(2) + "%p" : "-") + '</strong><em>' + (daily > 0 ? expFmtJo(daily) + " / 일" : "기록 부족") + '</em></div>' +
+      '<div class="exp-hero-stat"><span>Lv.' + (lv + 1) + '까지 예상</span><strong>' + (days === null ? "-" : (days <= 0 ? "D-0" : "D-" + days)) + '</strong><em>' + (days === null ? "하루 기록이 쌓이면 계산" : "하루 평균 기준") + '</em></div>' +
+    '</div>';
+    if (ei.gainText && ei.gainText !== "-") h += '<div class="exp-hero-today"><span class="exp-hero-chip">오늘 획득</span>' + esc(ei.gainText) + '</div>';
+    return h;
+  }
+
+  /* ── 계산기 상태 (localStorage 저장) ── */
+  function expCalcCharLv() {
+    var lv = (DATA && DATA.character) ? Math.round(toNum(DATA.character.level, 0)) : 0;
+    return (lv >= 260 && lv <= 299) ? lv : 0;
+  }
+  function expCalcDefaults() {
+    return { toggle: {}, num: {}, level: expCalcCharLv() || 282, levelTouched: false, map: "", kills: 18000, booster: "vip", charLv: expCalcCharLv() };
+  }
+  function expCalcLoad() {
+    if (expCalcState) return expCalcState;
+    var d = expCalcDefaults();
+    try {
+      var raw = localStorage.getItem(EXP_STORE_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === "object") {
+          if (o.toggle && typeof o.toggle === "object") d.toggle = o.toggle;
+          if (o.num && typeof o.num === "object") d.num = o.num;
+          if (typeof o.level === "number" && o.level >= 260 && o.level <= 299) d.level = o.level;
+          if (o.levelTouched) d.levelTouched = true;
+          if (typeof o.map === "string") d.map = o.map;
+          if (typeof o.kills === "number" && isFinite(o.kills) && o.kills >= 0) d.kills = Math.min(60000, Math.round(o.kills));
+          if (typeof o.booster === "string") d.booster = o.booster;
+          if (typeof o.charLv === "number") d.charLv = o.charLv;
+        }
+      }
+    } catch (e) {}
+    expCalcState = d;
+    return d;
+  }
+  function expCalcSave() {
+    try { if (expCalcState) localStorage.setItem(EXP_STORE_KEY, JSON.stringify(expCalcState)); } catch (e) {}
+  }
+  function expCalcValidIds() {
+    if (expCalcValidIds.cache) return expCalcValidIds.cache;
+    var m = {};
+    EXP_DOPING.concat(EXP_SETTING).forEach(function (g) {
+      g.items.forEach(function (it) { m[g.grp + "|" + it.id] = true; });
     });
+    expCalcValidIds.cache = m;
+    return m;
+  }
+  function expCalcSyncChar() {
+    var st = expCalcLoad();
+    var cl = expCalcCharLv();
+    /* 저장된 토글 중 없어진 항목 제거 */
+    var valid = expCalcValidIds();
+    Object.keys(st.toggle).forEach(function (g) { if (!valid[g + "|" + st.toggle[g]]) delete st.toggle[g]; });
+    EXP_NUMS.forEach(function (n) {
+      var v = Number(st.num[n.id]) || 0;
+      st.num[n.id] = Math.max(0, Math.min(n.max, Math.round(v * 10) / 10));
+    });
+    if (st.map !== "") {
+      var mi = Number(st.map);
+      if (!(mi >= 0 && mi < EXP_MAPS.length)) st.map = "";
+    }
+    /* 캐릭터가 바뀌면 내 레벨·사냥터를 자동으로 맞춤 (같은 캐릭터면 사용자가 고른 값 유지) */
+    if (cl && st.charLv !== cl) { st.level = cl; st.levelTouched = false; st.map = ""; }
+    if (cl) st.charLv = cl;
+    if (!(st.level >= 260 && st.level <= 299)) st.level = cl || 282;
+    if (st.booster && !expCalcBoosterById(st.booster)) st.booster = "";
+  }
+  function expCalcMapForLevel(lv) {
+    var best = 0, diff = 1e9;
+    EXP_MAPS.forEach(function (m, i) {
+      var df = Math.abs(m.lv - lv);
+      if (df < diff) { diff = df; best = i; }
+    });
+    return EXP_MAPS[best];
+  }
+  function expCalcMap() {
+    var st = expCalcLoad();
+    if (st.map !== "") { var m = EXP_MAPS[Number(st.map)]; if (m) return m; }
+    return expCalcMapForLevel(st.level);
+  }
+  function expCalcBoosterById(id) {
+    for (var i = 0; i < EXP_BOOSTERS.length; i++) if (EXP_BOOSTERS[i].id === id) return EXP_BOOSTERS[i];
+    return null;
+  }
+  /* 켜진 토글 + 숫자 입력 합계 (그룹별) */
+  function expBreakdown() {
+    var st = expCalcLoad();
+    var br = { total: 0, coupon: 0, dope: 0, gear: 0, setting: 0, field: 0, count: 0 };
+    EXP_DOPING.concat(EXP_SETTING).forEach(function (g) {
+      var id = st.toggle[g.grp];
+      if (!id) return;
+      var hit = null;
+      g.items.forEach(function (it) { if (it.id === id) hit = it; });
+      if (!hit) return;
+      br[g.cat] += hit.pct; br.total += hit.pct; br.count++;
+    });
+    EXP_NUMS.forEach(function (n) {
+      var v = Math.round((Number(st.num[n.id]) || 0) * 10) / 10;
+      if (!(v > 0)) return;
+      br[n.cat] += v; br.total += v; br.count++;
+    });
+    br.total = Math.round(br.total * 10) / 10;
+    return br;
+  }
+  function expCalcData() {
+    var st = expCalcLoad(), br = expBreakdown();
+    var lv = st.level, map = expCalcMap();
+    var need = EXP_TABLE[lv] || 0;
+    var kills = Math.max(0, Math.min(60000, Math.round(Number(st.kills) || 0)));
+    var rate = 1 + br.total / 100;
+    var perKill = map.exp * rate;
+    var hour = perKill * kills;
+    var b = expCalcBoosterById(st.booster);
+    var bBase = b ? b.mult * 190 * map.exp : 0;
+    var bO = bBase * rate, bX = bBase;
+    var bUse = b ? (b.kind === "ok" ? bO : bX) : 0;
+    return {
+      st: st, br: br, lv: lv, map: map, need: need, kills: kills, rate: rate, perKill: perKill, hour: hour,
+      hourPct: need > 0 ? hour / need * 100 : 0, b: b, bO: bO, bX: bX, bUse: bUse,
+      bPct: need > 0 ? bUse / need * 100 : 0
+    };
+  }
+
+  /* ── HTML 조각 ── */
+  function expCalcHeadTag() { return document.getElementById("view-exp") ? "h3" : "h2"; }
+  function expLevelOptionsHtml(sel) {
+    var h = "";
+    for (var x = 260; x <= 299; x++) h += '<option value="' + x + '"' + (x === sel ? ' selected' : '') + '>Lv.' + x + '</option>';
+    return h;
+  }
+  function expMapOptionsHtml() {
+    var cur = expCalcMap(), h = "", last = "";
+    EXP_MAPS.forEach(function (m) {
+      if (m.r !== last) { if (last) h += '</optgroup>'; h += '<optgroup label="' + esc(m.r) + '">'; last = m.r; }
+      var on = (m === cur);
+      h += '<option value="' + EXP_MAPS.indexOf(m) + '"' + (on ? ' selected' : '') + '>Lv.' + m.mlv + ' ' + esc(m.name) + ' · ' + esc(m.mob) + '</option>';
+    });
+    if (last) h += '</optgroup>';
+    return h;
+  }
+  function expCalcPanelHtml() {
+    var st = expCalcLoad();
+    var ht = expCalcHeadTag();
+    return '<div class="card-head">' +
+      '<div><' + ht + ' class="card-title pixel">🧮 경험치 계산기</' + ht + '>' +
+      '<p class="exp-sub">켠 도핑만 합연산으로 합쳐요 · 부스터 1회 = 100초 190마리</p></div>' +
+      '<button type="button" class="exp-calc-reset" data-exp-reset>초기화</button>' +
+    '</div>' +
+    '<div class="exp-calc-total"><span class="exp-calc-total-k">총 추가 경험치</span><strong id="expCalcTotal">+0%</strong><em id="expCalcMul">×1.00배</em></div>' +
+    '<div class="exp-chips" id="expCalcChips" aria-label="그룹별 기여"></div>' +
+    '<div class="exp-calc-rows">' +
+      '<label class="exp-calc-field"><span>현재 레벨 (Lv.X → X+1 필요 경험치)</span><select class="exp-calc-select" id="expCalcLevel" aria-label="계산 기준 레벨">' + expLevelOptionsHtml(st.level) + '</select></label>' +
+      '<label class="exp-calc-field"><span>시간당 처치 마릿수</span><input class="exp-calc-kills" id="expCalcKills" type="number" inputmode="numeric" min="0" max="60000" step="500" value="' + st.kills + '" aria-label="시간당 처치 마릿수"></label>' +
+    '</div>' +
+    '<label class="exp-calc-field exp-calc-maprow"><span>사냥터 (몬스터 기본 경험치)</span><select class="exp-calc-select" id="expCalcMap" aria-label="사냥터">' + expMapOptionsHtml() + '</select></label>' +
+    '<div class="exp-calc-mobline" id="expCalcMobLine"></div>' +
+    '<div class="exp-res-grid">' +
+      '<div class="exp-res-item is-key"><span>1시간 사냥 예상 경험치</span><strong id="expResHour">-</strong><em id="expResHourSub"></em></div>' +
+      '<div class="exp-res-item is-key"><span>선택한 부스터 1회 사용</span><strong id="expResBoost">-</strong><em id="expResBoostSub"></em></div>' +
+    '</div>' +
+    '<div class="exp-res-cmp" id="expResCmp"></div>' +
+    '<div class="exp-calc-note">※ 경험치 = 몬스터 기본 경험치 × (1 + 추가 경험치 % 합계 ÷ 100) 합연산 · 레벨 차이 보정·길드 스킬 등 제외 · 기본 18,000마리/시간</div>';
+  }
+  function expChipsHtml(br) {
+    return EXP_CATS.map(function (c) {
+      var v = Math.round((br[c[0]] || 0) * 10) / 10;
+      return '<span class="exp-chip' + (v > 0 ? " is-on" : "") + '">' + c[1] + ' <b>+' + v + '%</b></span>';
+    }).join("");
+  }
+  function expOptButtonHtml(g, it) {
+    var ico;
+    if (it.ico) ico = '<span class="exp-opt-ico"><img src="' + EXP_ICON + it.ico + '" alt="' + esc(it.name) + ' 공식 아이콘" width="28" height="28" loading="lazy" decoding="async"></span>';
+    else ico = '<span class="exp-opt-ico is-txt">' + esc(it.badge || "EXP") + '</span>';
+    return '<button type="button" class="exp-opt" data-exp-toggle="' + esc(g.grp) + '" data-exp-item="' + esc(it.id) + '" aria-pressed="false">' +
+      ico +
+      '<span class="exp-opt-main"><span class="exp-opt-top"><strong>' + esc(it.name) + '</strong><b>+' + it.pct + '%</b></span>' +
+      '<span class="exp-opt-desc">' + esc(it.desc) + '</span></span></button>';
+  }
+  function expGroupsHtml(groups) {
+    return groups.map(function (g) {
+      return '<div class="exp-grp" data-exp-grp="' + esc(g.grp) + '">' +
+        '<div class="exp-grp-head"><span class="exp-grp-title">' + esc(g.title) + '</span><span class="exp-grp-rule">' + esc(g.rule) + '</span></div>' +
+        '<div class="exp-opt-grid">' + g.items.map(function (it) { return expOptButtonHtml(g, it); }).join("") + '</div></div>';
+    }).join("");
+  }
+  function expNumsHtml() {
+    var st = expCalcLoad();
+    return EXP_NUMS.map(function (n) {
+      var v = Number(st.num[n.id]) || 0;
+      return '<label class="exp-num" data-exp-numrow="' + esc(n.id) + '">' +
+        '<span class="exp-num-top"><span>' + esc(n.label) + '</span><span class="exp-num-in"><input type="number" inputmode="numeric" data-exp-num="' + esc(n.id) + '" min="0" max="' + n.max + '" step="1" value="' + v + '" aria-label="' + esc(n.label) + ' (%)">%</span></span>' +
+        '<span class="exp-num-desc">' + esc(n.desc) + '</span></label>';
+    }).join("");
+  }
+  function expBoostersHtml() {
+    var st = expCalcLoad();
+    return EXP_BOOSTERS.map(function (b) {
+      var badge = b.kind === "ok" ? '<span class="exp-badge ok">추경 O</span>' : '<span class="exp-badge no">추경 X</span>';
+      var on = st.booster === b.id;
+      return '<button type="button" class="exp-card exp-boost-card ' + (b.kind === "ok" ? "is-ok" : "is-no") + (on ? " is-on" : "") + '" data-exp-booster="' + esc(b.id) + '" data-exp-kind="' + b.kind + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<span class="exp-ico"><img src="' + EXP_ICON + b.ico + '" alt="' + esc(b.name) + ' 공식 아이콘" width="40" height="40" loading="lazy" decoding="async"></span>' +
+        '<span class="exp-card-body">' +
+          '<span class="exp-card-top"><strong>' + esc(b.name) + '</strong>' + badge + '</span>' +
+          '<span class="exp-card-meta"><b>' + esc(b.mult + "배") + '</b> · ' + esc(b.req) + ' · ' + esc(b.daily) + '</span>' +
+          '<span class="exp-card-sub">' + esc(b.where) + '</span>' +
+          '<span class="exp-card-sub">' + esc(b.desc) + '</span>' +
+          '<span class="exp-boost-use' + (b.kind === "no" ? " is-no" : "") + '" data-exp-use="' + esc(b.id) + '"></span>' +
+        '</span></button>';
+    }).join("");
+  }
+  function expStepsHtml(lv) {
+    var br = expBracketOf(lv);
+    var h = '<div class="exp-steps-grid">';
+    EXP_STEPS.forEach(function (x) {
+      var on = x === br;
+      h += '<div class="exp-step' + (on ? ' is-cur' : '') + '">' +
+        '<span class="exp-step-lv pixel">Lv.' + x + '</span>' +
+        '<strong class="exp-step-need">' + expFmtJo(EXP_TABLE[x]) + '</strong>' +
+        '<span class="exp-step-inc">+' + EXP_INC[x] + '%</span>' +
+        (on ? '<span class="exp-step-now">● 지금 구간</span>' : '') +
+      '</div>';
+    });
+    h += '</div><div class="exp-brackets">';
+    EXP_BRACKETS.forEach(function (b) {
+      var on = br >= b.from && br <= b.to;
+      h += '<span class="exp-bracket' + (on ? ' is-cur' : '') + '"><b>Lv.' + b.from + '~' + b.to + '</b> ' + b.sum + '조' + (on ? ' · 현재' : '') + '</span>';
+    });
+    h += '</div>';
+    return h;
+  }
+  function expFullTableHtml(lv) {
+    var br = expBracketOf(lv);
+    var h = '<div class="exp-full-row exp-full-head"><span>레벨</span><span>다음 레벨까지</span><span>증가</span></div>';
+    for (var x = 260; x <= 299; x++) {
+      var cur = EXP_TABLE[x], prev = EXP_TABLE[x - 1];
+      var inc;
+      if (x === 260) inc = "+611.4%";
+      else if (EXP_INC[x] !== undefined) inc = "+" + EXP_INC[x] + "%";
+      else inc = "+" + (Math.round((cur / prev - 1) * 1000) / 10) + "%";
+      var on = br && Math.floor(x / 5) * 5 === br;
+      h += '<div class="exp-full-row' + (on ? ' is-cur' : '') + '"><span class="pixel">Lv.' + x + '</span><span>' + expFmtFull(cur) + '</span><span>' + inc + '</span></div>';
+    }
+    return h;
+  }
+
+  /* ── 계산기 갱신 (DOM 텍스트·켜짐 표시만 바꿈 → 이미지 재로드 없음) ── */
+  function expCalcUpdate() {
+    var d = expCalcData(), st = d.st;
+    document.querySelectorAll("[data-exp-toggle]").forEach(function (btn) {
+      var g = btn.getAttribute("data-exp-toggle"), it = btn.getAttribute("data-exp-item");
+      var on = st.toggle[g] === it;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    EXP_NUMS.forEach(function (n) {
+      var inp = document.querySelector('[data-exp-num="' + n.id + '"]');
+      if (!inp) return;
+      if (document.activeElement !== inp) inp.value = String(st.num[n.id] || 0);
+      var row = inp.closest(".exp-num");
+      if (row) row.classList.toggle("is-on", (Number(st.num[n.id]) || 0) > 0);
+    });
+    var lvSel = el("expCalcLevel"), mapSel = el("expCalcMap"), kIn = el("expCalcKills");
+    if (lvSel && Number(lvSel.value) !== st.level) lvSel.value = String(st.level);
+    var mi = EXP_MAPS.indexOf(d.map);
+    if (mapSel && String(mi) !== String(mapSel.value)) mapSel.value = String(mi);
+    if (kIn && document.activeElement !== kIn && Number(kIn.value) !== st.kills) kIn.value = String(st.kills);
+
+    var tot = el("expCalcTotal"); if (tot) tot.textContent = expSignedPct(d.br.total);
+    var mul = el("expCalcMul"); if (mul) mul.textContent = expFmtMul(d.rate);
+    var chips = el("expCalcChips"); if (chips) chips.innerHTML = expChipsHtml(d.br);
+
+    var ml = el("expCalcMobLine");
+    if (ml) ml.textContent = "Lv." + d.map.mlv + " " + d.map.mob + " · 기본 경험치 " + d.map.exp.toLocaleString("ko-KR") +
+      " → 1마리 " + (d.perKill > 0 ? "+" + expFmtJo(d.perKill) : "0") + " (" + expFmtMul(d.rate) + ") · Lv." + (d.lv + 1) + " 필요 " + expFmtJo(d.need);
+
+    var hr = el("expResHour"); if (hr) hr.textContent = d.hour > 0 ? "+" + expFmtJo(d.hour) : "0";
+    var hrs = el("expResHourSub");
+    if (hrs) hrs.textContent = "Lv." + d.lv + " 기준 +" + expFmtPct(d.hourPct) + " · " + d.kills.toLocaleString("ko-KR") + "마리 × 1마리 +" + expFmtJo(d.perKill);
+
+    var bs = el("expResBoost"); if (bs) bs.textContent = d.b ? (d.bUse > 0 ? "+" + expFmtJo(d.bUse) : "0") : "—";
+    var bss = el("expResBoostSub");
+    if (bss) bss.textContent = d.b ? (d.b.name + " · Lv." + d.lv + " 기준 +" + expFmtPct(d.bPct) + (d.b.kind === "ok" ? " · 도핑 " + expSignedPct(d.br.total) + " 반영" : " · 도핑·룬 미적용 고정")) : "아래 부스터 카드를 눌러 선택";
+
+    var cmp = el("expResCmp");
+    if (cmp) {
+      if (!d.b) cmp.innerHTML = "소비형 부스터 카드를 누르면 1회 사용 예상 경험치를 추경 O / X 두 가지로 비교해 드려요.";
+      else if (d.b.kind === "ok") cmp.innerHTML = "<b>" + esc(d.b.name) + "</b> · 추경 O <b>+" + expFmtJo(d.bO) + "</b> (도핑 " + expSignedPct(d.br.total) + " 반영) vs 추경 X <b>+" + expFmtJo(d.bX) + "</b> (도핑 꺼진 원본 고정) — 차이 <b>" + expDiffTxt(d.bO - d.bX) + "</b>";
+      else cmp.innerHTML = "<b>" + esc(d.b.name) + "</b> · 추경 X <b>+" + expFmtJo(d.bX) + "</b> (도핑·룬 미적용 고정) · 같은 배수에 추경 O였다면 <b>+" + expFmtJo(d.bO) + "</b> — 도핑 " + expSignedPct(d.br.total) + "가 안 붙어 <b>" + expDiffTxt(d.bO - d.bX) + "</b> 차이";
+    }
+
+    EXP_BOOSTERS.forEach(function (b) {
+      var btn = document.querySelector('[data-exp-booster="' + b.id + '"]');
+      var on = st.booster === b.id;
+      if (btn) { btn.classList.toggle("is-on", on); btn.setAttribute("aria-pressed", on ? "true" : "false"); }
+      var u = document.querySelector('[data-exp-use="' + b.id + '"]');
+      if (u) {
+        var base = b.mult * 190 * d.map.exp;
+        var val = b.kind === "ok" ? base * d.rate : base;
+        var pct = d.need > 0 ? val / d.need * 100 : 0;
+        u.textContent = "1회 +" + expFmtJo(val) + " · Lv." + d.lv + " " + expFmtPct(pct) + (b.kind === "ok" ? " · 도핑 " + expSignedPct(d.br.total) + " 반영" : " · 도핑·룬 미적용 고정");
+      }
+    });
+  }
+
+  function renderExpTab() {
+    expCalcSyncChar();
     var lv = (DATA && DATA.character) ? Math.round(toNum(DATA.character.level, 0)) : 0;
     var hero = el("expHeroCard");
     if (hero) hero.innerHTML = expTabHeroHtml();
-    var cards = el("expCards");
-    if (cards) cards.innerHTML = expCardsHtml(filter);
+    var panel = el("expCalcPanel");
+    if (panel) panel.innerHTML = expCalcPanelHtml();
+    var dope = el("expDoping");
+    if (dope) dope.innerHTML = expGroupsHtml(EXP_DOPING);
+    var set = el("expSetting");
+    if (set) set.innerHTML = expGroupsHtml(EXP_SETTING) + '<div class="exp-subhead">직접 입력 (숫자 · 0이면 꺼짐)</div><div class="exp-num-grid">' + expNumsHtml() + '</div>';
+    var bs = el("expBoosters");
+    if (bs) bs.innerHTML = expBoostersHtml();
     var note = el("expCardsNote");
     if (note) note.innerHTML =
-      '<div>※ 배수는 동레벨 일반 몬스터 기본 경험치 대비 · 골드리치의 저금통은 유저 측정 기준</div>' +
-      '<div>※ 부스터는 한 번에 하나만 · 발동 중 맵을 옮기면 즉시 사라져요</div>' +
-      '<div class="exp-black-row"><span>MVP 블랙 상위 장비</span>' +
-        '<img src="' + EXP_ICON + 'black_pendant.png" alt="MVP 블랙 정령의 펜던트 공식 아이콘" width="22" height="22" loading="lazy" decoding="async"><span>정령의 펜던트 +60%</span>' +
-        '<img src="' + EXP_ICON + 'black_blood.png" alt="MVP 블랙 혈맹의 반지 공식 아이콘" width="22" height="22" loading="lazy" decoding="async"><span>혈맹의 반지 +20%</span>' +
-        '<img src="' + EXP_ICON + 'black_boost.png" alt="MVP 블랙 경험치 부스트 링 공식 아이콘" width="22" height="22" loading="lazy" decoding="async"><span>부스트 링(30%) +30%</span>' +
-      '</div>';
-    var steps = el("expSteps");
-    if (steps) steps.innerHTML = expStepsHtml(lv);
-    var full = el("expFullTable");
-    if (full) full.innerHTML = expFullTableHtml(lv);
+      '<div>※ 부스터는 100초 동안 10마리 × 19회 = 190마리 소환 · 배수는 같은 레벨 일반 몬스터 기본 경험치 대비</div>' +
+      '<div>※ 추경 O 부스터는 켜진 도핑 합계 + 룬을 반영 · 추경 X(혹한의 폭실리언·골드리치의 저금통)는 도핑·룬 미적용 고정 · 부스터끼리 동시 사용 불가</div>' +
+      '<div>※ 골드리치의 저금통 1회 = 170배 × 190마리 = 몹 32,300마리분 (1% 플라잉 골드 머니 포함 기댓값 약 33,497마리 · 유저 측정 · 비공식센터·인벤 분석)</div>';
+    var steps = el("expSteps"); if (steps) steps.innerHTML = expStepsHtml(lv);
+    var full = el("expFullTable"); if (full) full.innerHTML = expFullTableHtml(lv);
     renderExpGuide();
+    expCalcUpdate();
   }
   function renderExpGuide() {
     var card = el("expGuideCard");
@@ -9306,6 +9843,84 @@ function normEquips(arr) {
     card.hidden = false;
     if (tag) tag.textContent = lv >= 290 ? "KMS 1.2.422 · 해금" : "KMS 1.2.422 · D-" + (290 - lv);
     body.innerHTML = expGuideBodyHtml(lv);
+  }
+
+  /* ── 계산기 이벤트 (한 번만 위임 바인딩) ── */
+  function expCalcSetToggle(grp, item) {
+    var st = expCalcLoad();
+    if (st.toggle[grp] === item) delete st.toggle[grp];
+    else st.toggle[grp] = item;
+    expCalcSave();
+    expCalcUpdate();
+  }
+  function expCalcSetBooster(id) {
+    var st = expCalcLoad();
+    st.booster = (st.booster === id) ? "" : id;
+    expCalcSave();
+    expCalcUpdate();
+  }
+  function expCalcReset() {
+    expCalcState = expCalcDefaults();
+    expCalcSave();
+    renderExpTab();
+  }
+  var expCalcBound = false;
+  function bindExpCalc() {
+    if (expCalcBound) return;
+    var root = document.querySelector("#panel-exp") || document.querySelector("#view-exp");
+    if (!root) return;
+    expCalcBound = true;
+    root.addEventListener("click", function (ev) {
+      var t = ev.target instanceof Element ? ev.target : null;
+      if (!t) return;
+      var tg = t.closest("[data-exp-toggle]");
+      if (tg) { expCalcSetToggle(tg.getAttribute("data-exp-toggle"), tg.getAttribute("data-exp-item")); return; }
+      var bs = t.closest("[data-exp-booster]");
+      if (bs) { expCalcSetBooster(bs.getAttribute("data-exp-booster")); return; }
+      if (t.closest("[data-exp-reset]")) { expCalcReset(); return; }
+    });
+    root.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (!t || !(t instanceof Element)) return;
+      var st = expCalcLoad();
+      if (t.id === "expCalcLevel") {
+        var lv = Number(t.value);
+        if (lv >= 260 && lv <= 299) { st.level = lv; st.levelTouched = true; st.map = ""; expCalcSave(); renderExpTab(); }
+      } else if (t.id === "expCalcMap") {
+        var mi = Number(t.value);
+        if (mi >= 0 && mi < EXP_MAPS.length) { st.map = String(mi); expCalcSave(); expCalcUpdate(); }
+      } else if (t.hasAttribute && t.hasAttribute("data-exp-num")) {
+        var id = t.getAttribute("data-exp-num"), n = null;
+        EXP_NUMS.forEach(function (x) { if (x.id === id) n = x; });
+        if (!n) return;
+        var v = Number(String(t.value).replace(/[^0-9.\-]/g, ""));
+        if (!isFinite(v) || v < 0) v = 0;
+        v = Math.min(n.max, Math.round(v * 10) / 10);
+        st.num[id] = v; t.value = String(v); expCalcSave(); expCalcUpdate();
+      } else if (t.id === "expCalcKills") {
+        var k = Number(t.value);
+        if (!isFinite(k) || k < 0) k = 0;
+        st.kills = Math.min(60000, Math.round(k)); t.value = String(st.kills); expCalcSave(); expCalcUpdate();
+      }
+    });
+    root.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (!t || !(t instanceof Element)) return;
+      var st = expCalcLoad();
+      if (t.id === "expCalcKills") {
+        var k = Number(t.value);
+        if (!isFinite(k) || k < 0) k = 0;
+        st.kills = Math.min(60000, Math.round(k)); expCalcSave(); expCalcUpdate();
+      } else if (t.hasAttribute && t.hasAttribute("data-exp-num")) {
+        var id = t.getAttribute("data-exp-num"), n = null;
+        EXP_NUMS.forEach(function (x) { if (x.id === id) n = x; });
+        if (!n) return;
+        var v = Number(String(t.value).replace(/[^0-9.\-]/g, ""));
+        if (!isFinite(v) || v < 0) v = 0;
+        v = Math.min(n.max, Math.round(v * 10) / 10);
+        st.num[id] = v; expCalcSave(); expCalcUpdate();
+      }
+    });
   }
 
   function sfRefresh() {
@@ -12373,13 +12988,8 @@ function normEquips(arr) {
       btn.addEventListener("click", function () { setView(btn.getAttribute("data-view")); });
     });
 
-    // v50 — 경험치 탭 필터 pills
-    document.querySelectorAll("#expFilters .pill").forEach(function (pill) {
-      pill.addEventListener("click", function () {
-        state.expFilter = pill.getAttribute("data-exp-filter") || "all";
-        renderExpTab();
-      });
-    });
+    // v51 — 경험치 계산기 (토글·부스터·레벨/사냥터/마릿수·직접 입력) 위임 바인딩
+    bindExpCalc();
 
     // v49 — 직업 가이드 (직업군 · 직업 · 서브탭 · 링크 토글 · 6차 더 보기) 클릭 위임
     document.addEventListener("click", jobGuideClick);
@@ -12651,7 +13261,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v50"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v51"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
