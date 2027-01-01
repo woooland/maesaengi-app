@@ -709,7 +709,7 @@ body.modal-open { overflow: hidden; }
 .boss-status-smooth { background: rgba(70,200,220,0.16); color: #b8f0f2; border-color: rgba(70,200,220,0.42); }
 .boss-status-tight { background: rgba(255,138,61,0.2); color: #ffd0a8; border-color: rgba(255,138,61,0.5); }
 .boss-status-unready { background: rgba(150,160,185,0.14); color: #c7cddd; border-color: rgba(150,160,185,0.34); }
-/* v48 — 보스 3구간 트래픽 라이트 (🟢 여유 200%↑ · 🟡 적정·최소컷 100~199% · 🔴 도전·스펙업 필요 100%↓) */
+/* v48.1 — 보스 4구간 트래픽 라이트 (🟢 여유 200~499% · 🟡 적정·최소컷 100~199% · 🔴 도전·스펙업 필요 100%↓ · 💨 순삭 500%↑) */
 .boss-status-easy { background: rgba(75,227,161,0.18); color: #a5f2cf; border-color: rgba(75,227,161,0.42); }
 .boss-status-fit { background: rgba(255,200,87,0.18); color: #ffe08f; border-color: rgba(255,200,87,0.46); }
 .boss-status-need { background: rgba(255,107,129,0.18); color: #ffb3c0; border-color: rgba(255,107,129,0.48); }
@@ -717,6 +717,9 @@ body.modal-open { overflow: hidden; }
 .boss-zone-easy .boss-group-label { color: #9af0c9; }
 .boss-zone-fit .boss-group-label { color: #ffd166; }
 .boss-zone-need .boss-group-label { color: #ff9aa9; }
+/* v48.1 — 💨 순삭(500%↑) 구간: 기본 접힌 1줄 헤더로 두고 펼칠 때만 표시 */
+.boss-group-toggle.boss-group-sweep .boss-group-title > span:nth-child(2) { color: #9af0c9; }
+.boss-group-toggle.boss-group-sweep[aria-expanded="false"] { border: 1px dashed var(--line); background: rgba(255,255,255,0.02); }
 .boss-zone-group.boss-zone-fit { background: rgba(255,200,87,0.05); border: 1px solid rgba(255,200,87,0.26); border-radius: 12px; padding: 8px 6px 9px; }
 .boss-filter-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin: 8px 0 10px; }
 .boss-filter-row .pill { font-size: 10.5px; padding: 4px 8px; min-height: 30px; }
@@ -2267,13 +2270,14 @@ noscript .wrap { padding-top: 40px; }
       <div class="boss-est-banner" id="bossEstBanner" hidden>📐 <span><strong>전투력 기준 추정치 (환산/컨트롤 미반영)</strong> — 실시간 전투력으로 보스별 100% 기준 전투력과 비교한 참고용 배율이에요. 레벨뻥·포스뻥 보정까지 함께 표시해요.</span></div>
       <div class="boss-basis-chip" id="bossBasisChip" hidden></div>
       <div class="boss-legend">
-        <span>타일을 누르면 상세 · 레벨·포스 보정 후 실질 배율 기준 · 🟢 여유 200%↑ · 🟡 적정·최소컷 100~199% · 🔴 도전·스펙업 필요 100%↓</span>
+        <span>타일을 누르면 상세 · 레벨·포스 보정 후 실질 배율 기준 · 🟢 여유 200~499% · 🟡 적정·최소컷 100~199% · 🔴 도전·스펙업 필요 100%↓ · 💨 순삭 500%↑</span>
       </div>
       <div class="boss-filter-row" id="bossTierFilters" role="group" aria-label="배율 구간 필터">
         <button class="pill active" data-btier="all" type="button">전체</button>
-        <button class="pill" data-btier="easy" type="button">🟢 여유</button>
-        <button class="pill" data-btier="fit" type="button">🟡 적정</button>
-        <button class="pill" data-btier="need" type="button">🔴 도전</button>
+        <button class="pill" data-btier="easy" type="button">🟢 여유 200~499%</button>
+        <button class="pill" data-btier="fit" type="button">🟡 적정 100~199%</button>
+        <button class="pill" data-btier="need" type="button">🔴 도전 100%↓</button>
+        <button class="pill" data-btier="sweep" type="button">💨 순삭 500%↑</button>
         <button class="boss-sub-toggle" id="bossShowAllBtn" data-bshow-all type="button" aria-pressed="false">하위 난이도 포함</button>
         <span class="boss-sub-note" id="bossSubNote"></span>
       </div>
@@ -2339,7 +2343,7 @@ noscript .wrap { padding-top: 40px; }
       <span aria-hidden="true">·</span>
       <button type="button" class="foot-link-btn" id="openSettingsFooter">데이터 관리</button>
     </div>
-    <p class="foot-ver">메생이 v48</p>
+    <p class="foot-ver">메생이 v48.1</p>
   </footer>
 </div>
 
@@ -5559,7 +5563,7 @@ function normEquips(arr) {
     exp: { label: "경험치 (%)", color: "#3b82f6", color2: "#93c5fd", fmt: function (v) { return v.toFixed(1) + "%"; }, fmtShort: function (v) { return v.toFixed(1) + "%"; }, fmtDiff: function (d) { return (d >= 0 ? "+" : "") + d.toFixed(2) + "%p"; } }
   };
   var dayNames = ["월", "화", "수", "목", "금", "토", "일"];
-  var state = { metric: "bossCp", weekMon: null, weekUserPicked: false, bossTier: "all", bossShowAll: false, ltTier: 1, bossGroupOpen: { easy: true, fit: true, need: true } };
+  var state = { metric: "bossCp", weekMon: null, weekUserPicked: false, bossTier: "all", bossShowAll: false, ltTier: 1, bossGroupOpen: { easy: true, fit: true, need: true, sweep: false } };
   var historyMap = new Map();
   var growthRowMap = new Map();
   var weekBounds = { min: null, max: null };
@@ -6930,14 +6934,15 @@ function normEquips(arr) {
 
   /* v39.5 — 배율 4단계 체감 라벨 (기준: 레벨·포스 반영 실질 배율)
    *   350%↑ 순삭(초록) · 200~350% 무난(파랑/청록) · 150~200% 빡셈(주황) · <150% 아직 무리(회색) */
-  /* v48 — 보스 3구간 트래픽 라이트: 🟢 여유(200%↑) · 🟡 적정·최소컷(100~199%) · 🔴 도전·스펙업 필요(100%↓) */
+  /* v48.1 — 🟢 여유(200~499%) · 🟡 적정·최소컷(100~199%) · 🔴 도전·스펙업 필요(100%↓) · 💨 순삭(500%↑) 4구간 */
   function bossTierInfo(pct) {
     var p = Number(pct) || 0;
+    if (p >= 500) return { key: "sweep", label: "순삭", tone: "tag-mint", bar: "linear-gradient(90deg, #2fbf85, #7de8c0)" };
     if (p >= 200) return { key: "easy", label: "여유", tone: "tag-mint", bar: "linear-gradient(90deg, #2fbf85, #7de8c0)" };
     if (p >= 100) return { key: "fit", label: "적정 · 최소컷", tone: "tag-gold", bar: "linear-gradient(90deg, #d9a11e, #ffd166)" };
     return { key: "need", label: "스펙업 필요", tone: "tag-red", bar: "linear-gradient(90deg, #d9536a, #ff8b9c)" };
   }
-  function bossZoneKey(eff) { return eff >= 200 ? "easy" : (eff >= 100 ? "fit" : "need"); }
+  function bossZoneKey(eff) { return eff >= 500 ? "sweep" : (eff >= 200 ? "easy" : (eff >= 100 ? "fit" : "need")); }
   var BOSS_DIFF_RANK = { easy: 0, normal: 1, hard: 2, chaos: 3, extreme: 4, champion: 5 };
   function bossDiffRank(name) {
     var k = bossDiffInfo(name).key;
@@ -7198,9 +7203,9 @@ function normEquips(arr) {
         return !hide;
       });
     }
-    var out = { easy: [], fit: [], need: [], hiddenLower: hiddenLower, totalAll: items.length, totalShown: shown.length };
+    var out = { easy: [], sweep: [], fit: [], need: [], hiddenLower: hiddenLower, totalAll: items.length, totalShown: shown.length };
     shown.forEach(function (it) { out[bossZoneKey(it.eff)].push(it); });
-    ["easy", "fit", "need"].forEach(function (k) {
+    ["easy", "sweep", "fit", "need"].forEach(function (k) {
       out[k].sort(function (x, y) { return y.eff - x.eff; });
     });
     return out;
@@ -7405,11 +7410,12 @@ function normEquips(arr) {
       list.innerHTML = '<div class="empty-note">보스 배율 기록이 아직 없어요. 캐릭터·스펙 설정에서 JSON을 가져오거나 샘플 데이터를 불러와 보세요.</div>';
       return;
     }
-    /* v48 — 3구간 트래픽 라이트: 🟢 여유(200%↑) · 🟡 적정·최소컷(100~199%) · 🔴 도전·스펙업 필요(100%↓) */
+    /* v48.1 — 🟢 여유(200~499%) · 🟡 적정·최소컷(100~199%) · 🔴 도전·스펙업 필요(100%↓) · 💨 순삭(500%↑, 기본 접힘 · 맨 아래) */
     var groups = [
-      { key: "easy", label: "🟢 여유 (200%↑)" },
+      { key: "easy", label: "🟢 여유 (200~499%)" },
       { key: "fit", label: "🟡 적정 · 최소컷 (100~199%)" },
-      { key: "need", label: "🔴 도전 / 스펙업 필요 (100%↓)" }
+      { key: "need", label: "🔴 도전 / 스펙업 필요 (100%↓)" },
+      { key: "sweep", label: "💨 순삭 (500%↑)" }
     ];
     groups.forEach(function (g) {
       var allItems = (bossRatios[g.key] || []).slice();
@@ -7418,7 +7424,7 @@ function normEquips(arr) {
       var open = state.bossTier !== "all" ? true : (state.bossGroupOpen[g.key] !== false);
       var head = document.createElement("button");
       head.type = "button";
-      head.className = "boss-group-label boss-group-toggle";
+      head.className = "boss-group-label boss-group-toggle boss-group-" + g.key;
       head.setAttribute("data-boss-group", g.key);
       head.setAttribute("aria-expanded", open ? "true" : "false");
       head.innerHTML = '<span class="boss-group-title"><span class="boss-group-chev" aria-hidden="true">' + (open ? "▾" : "▸") + '</span><span>' + esc(g.label) + '</span><span class="boss-group-hint">' + (open ? "접기" : "펼치기") + '</span></span><span class="boss-group-count">' + items.length + "종</span>";
@@ -10138,6 +10144,7 @@ function normEquips(arr) {
     document.querySelectorAll("#bossTierFilters .pill").forEach(function (pill) {
       pill.addEventListener("click", function () {
         state.bossTier = pill.getAttribute("data-btier") || "all";
+        if (state.bossTier !== "all") state.bossGroupOpen[state.bossTier] = true; // v48.1 — 💨 순삭 필터를 누르면 그 구간을 자동으로 펼침
         renderBosses();
       });
     });
@@ -10385,7 +10392,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v48"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v48-1"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
