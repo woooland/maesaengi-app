@@ -1844,6 +1844,51 @@ textarea {
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* v47 — 새 버전 적용 알림 토스트 (자동 새로고침 대신 '새로고침'을 누를 때만) */
+.sw-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 10px 10px 16px;
+  background: rgba(29, 31, 48, 0.96);
+  border: 1px solid #4a5078;
+  border-radius: 14px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+}
+.sw-toast-text { white-space: nowrap; }
+.sw-toast-btn {
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 138, 61, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 138, 61, 0.18);
+  color: #ffd9b8;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sw-toast-close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
 /* ================================================================
    Responsive (down to 1024px cleanly)
    ================================================================ */
@@ -2515,7 +2560,7 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v46 · PC 와이드 에디션</div>
+        <div class="side-meta-ver">메생이 v47 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -3006,6 +3051,13 @@ textarea {
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<!-- v47 — 새 버전 적용 알림 토스트 (자동 새로고침 없이 '새로고침'을 누를 때만) -->
+<div class="sw-toast" id="swUpdateToast" role="status" aria-live="polite" hidden>
+  <span class="sw-toast-text">새 버전이 적용됐어요</span>
+  <button type="button" class="sw-toast-btn" id="swUpdateReload">새로고침</button>
+  <button type="button" class="sw-toast-close" id="swUpdateClose" aria-label="닫기" title="닫기">×</button>
+</div>
+
 <script>
   /* © 2026 메생이 (woooland) — 무단 복제·재배포 금지 */
 (function () {
@@ -3028,7 +3080,7 @@ textarea {
   var GROWTH_FLOOR_DATE = "2023-12-21";
   var DEFAULT_API_BASE_URL = "https://round-dust-6351.maesaengi.workers.dev";
   var API_DEFAULT_NOTE = "기본 실시간 조회 서버가 이미 연결돼 있어요. 캐릭터 닉네임만 입력하고 '닉네임으로 불러오기'를 누르면 돼요.";
-  var APP_VERSION = "46";
+  var APP_VERSION = "47";
   var TIER_CLASS = { L: "eq-tier-l", U: "eq-tier-u", E: "eq-tier-e", R: "eq-tier-r", N: "" };
   var TIER_NAME = { L: "레전", U: "유닉", E: "에픽", R: "레어", N: "없음" };
   var ALLOWED_TONES = ["tag-gold", "tag-mint", "tag-maple", "tag-sky"];
@@ -11895,21 +11947,45 @@ function normEquips(arr) {
 
   /* ------------------------------------------------------------------ *
    *  PWA service worker (optional; skipped on capacitor:// etc.)
-   *  v45 — SW 교체 중 빈 화면 방지:
+   *  v47 — 재방문 브라우저 구버전 HTML 고착 수정 + 새 버전 알림:
    *    - updateViaCache: "none" + reg.update() 로 새 워커를 백그라운드에서 확인
    *    - 대기 중 워커가 있으면 SKIP_WAITING 메시지 (새 sw.js 는 핵심 HTML 셸을 캐시한 뒤 스스로 활성화)
-   *    - controllerchange 에서 location.reload() 를 하지 않음 — 교체 직후 자동 새로고침이 겹치며
-   *      빈 화면(v44 재현)이 되던 문제 제거. 다음 방문·새로고침 때 network-first 로 최신 HTML 을 바로 받아요.
-   *    - 이전 캐시 정리는 새 SW 의 activate 가 새 셸 준비를 확인한 뒤 직접 합니다
-   *      (구버전 페이지가 새 버전 캐시를 지워 버리지 않도록 페이지 쪽 캐시 정리는 뺐어요)
+   *    - controllerchange 에서 location.reload() 를 하지 않음(v44 빈 화면 재발 방지).
+   *      대신 페이지를 이미 제어하던 워커가 새 워커로 바뀐 '진짜 업그레이드' 때만
+   *      작은 토스트("새 버전이 적용됐어요 · 새로고침")를 띄워 사용자가 누를 때만 새로고침합니다.
+   *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
+   *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v46"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v47"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  var swUpdateToastShown = false;
+
+  function showSwUpdateToast() {
+    if (swUpdateToastShown) return;
+    swUpdateToastShown = true;
+    var box = document.getElementById("swUpdateToast");
+    if (box) box.hidden = false;
+  }
 
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
     var host = location.hostname;
     var allowed = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
     if (!allowed) return;
+    var toastBox = document.getElementById("swUpdateToast");
+    if (toastBox && toastBox.getAttribute("data-bound") !== "1") {
+      toastBox.setAttribute("data-bound", "1");
+      var reloadBtn = document.getElementById("swUpdateReload");
+      var closeBtn = document.getElementById("swUpdateClose");
+      if (reloadBtn) reloadBtn.addEventListener("click", function () { location.reload(); });
+      if (closeBtn) closeBtn.addEventListener("click", function () { toastBox.hidden = true; });
+    }
+    try {
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!swHadControllerAtLoad) return; // 첫 방문 설치는 알림 없음
+        showSwUpdateToast();
+      });
+    } catch (e0) { /* ignore */ }
     function activateWaiting(reg) {
       try { if (reg && reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) { /* ignore */ }
     }
