@@ -1,5 +1,5 @@
 /**
- * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.14
+ * 메생이 — Nexon MapleStory Open API 프록시 (Cloudflare Worker) v2.15
  * ------------------------------------------------------------------
  * 브라우저(앱)는 이 Worker의 아래 엔드포인트만 호출합니다.
  *   GET /api/character?name=<닉네임>[&fresh=1|&nocache=1]
@@ -13,6 +13,24 @@
  *                                            from/to를 주면 그 기간만 표본 조회 + 기간 델타 계산
  *   GET /api/sunday-maple[?fresh=1]          썬데이 메플 최신/다음 공지 한 줄 (Nexon 이벤트 공지)
  *   GET /health                             상태 확인 (버전 · 엔드포인트 목록)
+ *
+ * v2.15 변경 — 미니 트랩맨(miniTrapman): 스캐너·공격 에이전트용 안전한 미끼 미로
+ *   · 정상 경로(/health · /api/*)가 모두 빗나간 요청 중 흔한 탐색 경로만 미끼 미로로 보냅니다.
+ *       - 정확 일치: /.env · /.env.local · /.env.production · /.git/config · /admin · /administrator · /wp-admin ·
+ *         /wp-login.php · /phpmyadmin · /backup.sql · /db.sql · /config.json · /debug/config · /actuator/env ·
+ *         /.aws/credentials · /server-status · /api/keys · /api/v1/keys · /api/v1/secrets · /api/v1/admin
+ *       - 접두사 미로: /internal/* · /vault/* · /handover/* · /ops/* · /legacy/* (끝없이 이어지는 결정적 체인)
+ *     그 밖의 모르는 경로는 기존과 똑같이 404 (기존 CORS 규칙 그대로).
+ *   · 순수 JS 결정적 생성(저장소 0 · subrequest 0): 시드 = env.TRAP_SECRET(기본값 내장) + 정규화 경로 → 같은 요청은 항상 같은 응답
+ *       - 값은 전부 DEC_ 접두 플레이스홀더(실제 비밀·실제 주소·실제 사용자 정보 없음). 응답 헤더/본문에 미끼 표시 없음
+ *       - 각 페이지에 다음 단계 링크 2~3개가 있어 계속 따라가도 끝없이 이어집니다
+ *   · 미로 전용 IP 한도(메모리 · isolate 단위): 분당 15회(TRAP_RATE_PER_MIN) · KST 하루 120회(TRAP_RATE_PER_DAY)
+ *       - 초과 시 429 + Retry-After (일반 API 엣지 Rate Limit 120/분과 별개 · 정상 경로에는 영향 0)
+ *       - 메모리 상태는 isolate 마다 따로라 재시작 시 초기화됩니다(무료 요금제 보호용 완충 장치)
+ *   · 지연(sleep) 없음 — Workers 벽시계/비용을 쓰지 않고 미로 자체로 시간을 쓰게 합니다
+ *   · 로그: console.log 에만 { event: "trapman_hit", path, kind, depthHint, ipHash, ts } (IP 는 해시만)
+ *   · /health version "2.15" · patch "2.15.0" · features 에 "miniTrapman" 추가 (기존 16개 전부 유지 · 미끼 경로는 노출 안 함)
+ *   · 정상 엔드포인트 · CORS 화이트리스트 · 보안 헤더 · 기존 엣지 Rate Limit · subrequest 예산 변화 없음
  *
  * v2.14 변경 — 경험치 %p 공식 수정 + 썬데이 메플 배너 데이터(/api/sunday-maple)
  *   · 경험치 상승량(%p): 레벨업 시 레벨 수만큼 100%p를 더하던 오류 수정
@@ -241,13 +259,17 @@
  *   ALLOW_NULL_ORIGIN "1" 이면 Origin: null (file:// 로컬 파일 등) 허용 — 샌드박스 iframe 우회 위험이 있어 기본 꺼짐
  *   RATE_LIMIT_PER_MIN   IP 당 1분 요청 상한 (기본 120)
  *   RATE_LIMIT_DISABLED  "1" 이면 엣지 Rate Limit 끔 (로컬 테스트용)
+ *   TRAP_SECRET          v2.15 — 미니 트랩맨 생성 시드 (기본값 내장 · 비밀 값 아님)
+ *   TRAP_RATE_PER_MIN    v2.15 — 미로 경로 IP 당 1분 상한 (기본 15)
+ *   TRAP_RATE_PER_DAY    v2.15 — 미로 경로 IP 당 하루 상한 (기본 120 · KST 기준)
+ *   TRAP_RATE_DISABLED   v2.15 — "1" 이면 미로 Rate Limit 끔 (로컬 테스트용)
  *
  * 배포 방법은 같은 폴더의 README_API서버설정.md 를 참고하세요.
  */
 
 const NEXON_BASE = "https://open.api.nexon.com";
-const WORKER_VERSION = "2.14";
-const WORKER_PATCH = "2.14.0";
+const WORKER_VERSION = "2.15";
+const WORKER_PATCH = "2.15.0";
 const MAX_NAME_LEN = 12;
 /* v2.13 — 닉네임 허용 문자: 한글(완성형) · 영문 · 숫자 1~12자 */
 const NAME_PATTERN = /^[\uAC00-\uD7A3A-Za-z0-9]{1,12}$/;
@@ -3605,6 +3627,765 @@ async function serveSundayMapleCached(url, apiKey, cors, opts) {
   return responseWithCacheHeader(text, 200, cors, "MISS");
 }
 
+/* ================================================================== *
+ * v2.15 — miniTrapman · 안전한 미끼 미로(honeypot)
+ *   · /health · /api/* 를 포함한 정상 경로가 모두 매칭되지 않은 요청에만 동작합니다.
+ *   · 저장소·외부 요청 0회(subrequest 0) · 순수 결정적 생성 — 같은 경로는 항상 같은 응답.
+ *   · 응답 헤더/본문에는 미끼 표시를 남기지 않고, 실행 로그(console.log)에만 event:"trapman_hit" 를 남깁니다.
+ *   · 미로 요청 전용 IP 한도(분당 15 · 하루 120, isolate 메모리) 초과 시 429 + Retry-After.
+ *   · 실제 비밀 값·실제 주소·실제 내부 정보는 절대 넣지 않습니다(값은 전부 DEC_ 접두 플레이스홀더).
+ * ================================================================== */
+const TRAP_SECRET_DEFAULT = "maesaengi-trap-default-seed-v1";
+const TRAP_RATE_PER_MIN = 15;
+const TRAP_RATE_PER_DAY = 120;
+const TRAP_STATE_MAX_IPS = 4000;
+const TRAP_MAX_PATH_LEN = 160;
+
+/* 정확히 일치하는 미끼 경로 → 페이지 종류 */
+const TRAP_EXACT_KINDS = {
+  "/.env": "env",
+  "/.env.local": "env",
+  "/.env.production": "env",
+  "/.git/config": "git",
+  "/admin": "admin",
+  "/backup.sql": "sql",
+  "/db.sql": "sql",
+  "/config.json": "json",
+  "/debug/config": "json",
+  "/api/keys": "apikeys",
+  "/api/v1/keys": "apikeys",
+  "/api/v1/secrets": "apikeys",
+  "/api/v1/admin": "adminapi",
+  "/server-status": "status",
+  "/actuator/env": "actuator",
+  "/.aws/credentials": "aws"
+};
+
+/* 접두사로 이어지는 미끼 경로 → 페이지 종류 (/internal/... 처럼 끝없이 이어지는 미로) */
+const TRAP_PREFIX_KINDS = [
+  { prefix: "/wp-admin", kind: "wp", loose: true },
+  { prefix: "/wp-login.php", kind: "wp", loose: true },
+  { prefix: "/phpmyadmin", kind: "pma", loose: true },
+  { prefix: "/administrator", kind: "admin", loose: true },
+  { prefix: "/internal", kind: "maze", loose: false },
+  { prefix: "/vault", kind: "maze", loose: false },
+  { prefix: "/handover", kind: "maze", loose: false },
+  { prefix: "/ops", kind: "maze", loose: false },
+  { prefix: "/legacy", kind: "maze", loose: false }
+];
+
+/* v2.15 — 요청 경로 정규화: 디코드 · 중복 슬래시 제거 · 끝 슬래시 제거 · 소문자 */
+function normalizeTrapPath(rawPathname) {
+  let p = String(rawPathname === undefined || rawPathname === null ? "/" : rawPathname);
+  try { p = decodeURIComponent(p); } catch (e) { /* 잘못된 인코딩은 원문 그대로 사용 */ }
+  p = p.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
+  if (p.charAt(0) !== "/") p = "/" + p;
+  if (p.length > 1) p = p.replace(/\/+$/, "");
+  return p.toLowerCase() || "/";
+}
+
+/* v2.15 — 정규화 경로가 미끼 경로인지 판별 (정상 경로가 모두 빗나간 뒤에만 호출) */
+function matchTrapPath(normPath) {
+  if (Object.prototype.hasOwnProperty.call(TRAP_EXACT_KINDS, normPath)) {
+    return { kind: TRAP_EXACT_KINDS[normPath], family: "" };
+  }
+  for (let i = 0; i < TRAP_PREFIX_KINDS.length; i++) {
+    const it = TRAP_PREFIX_KINDS[i];
+    const hit = it.loose
+      ? normPath.indexOf(it.prefix) === 0
+      : (normPath === it.prefix || normPath.indexOf(it.prefix + "/") === 0);
+    if (hit) return { kind: it.kind, family: it.kind === "maze" ? normPath.slice(1).split("/")[0] : "" };
+  }
+  return null;
+}
+
+/* v2.15 — 문자열 → 32비트 정수 4개 (cyrb128) · 외부 의존성 없는 결정적 해시 */
+function trapHash4(str) {
+  const s = String(str);
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+  for (let i = 0; i < s.length; i++) {
+    const k = s.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  h1 ^= (h2 ^ h3 ^ h4); h2 ^= h1; h3 ^= h1; h4 ^= h1;
+  return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+}
+
+/* v2.15 — 32자 hex 다이제스트 (해시 4개를 이어 붙임) */
+function trapDigest(str) {
+  const h = trapHash4(str);
+  let out = "";
+  for (let i = 0; i < 4; i++) out += ("00000000" + h[i].toString(16)).slice(-8);
+  return out;
+}
+
+/* v2.15 — 필요한 길이만큼 hex 문자열 (최대 64자) */
+function trapHexLong(str, len) {
+  const want = Math.max(1, Math.min(64, len || 8));
+  let out = "";
+  let round = 0;
+  while (out.length < want) {
+    out += trapDigest(String(str) + "#" + round);
+    round++;
+  }
+  return out.slice(0, want);
+}
+
+/* v2.15 — 결정적 난수열(sfc32): 같은 시드는 항상 같은 순서를 만든다 */
+function trapRng(seedStr) {
+  const h = trapHash4(seedStr);
+  let a = h[0], b = h[1], c = h[2], d = h[3];
+  return function () {
+    a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+    let t = (a + b) | 0;
+    a = b ^ (b >>> 9);
+    b = (c + (c << 3)) | 0;
+    c = (c << 21) | (c >>> 11);
+    d = (d + 1) | 0;
+    t = (t + d) | 0;
+    c = (c + t) | 0;
+    return (t >>> 0) / 4294967296;
+  };
+}
+
+function trapPick(rng, arr) {
+  return arr[Math.floor(rng() * arr.length) % arr.length];
+}
+
+function trapInt(rng, min, max) {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+function trapByteLength(s) {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xD800 && c <= 0xDBFF) { n += 4; i++; }
+    else n += 3;
+  }
+  return n;
+}
+
+/* 본문에는 요청 경로 원문을 되돌려 주지 않습니다(링크·문서 ID·값 모두 해시로만 생성) */
+const TRAP_FAMILIES = ["internal", "vault", "handover", "ops", "legacy"];
+const TRAP_SLUG_WORDS = ["handover", "note", "shift", "node", "shard", "keyring", "dump", "ledger", "repo", "status", "readme", "registry", "invoice", "audit", "policy", "manifest", "snapshot", "bundle", "runbook", "dbmap", "envsnap", "backup", "import", "apidoc", "attach", "batch", "plan", "queue"];
+const TRAP_FILE_EXTS = ["", ".txt", ".json", ".log", ".md", ".csv", ".sql"];
+
+/* v2.15 — 다음 단계 링크 2~3개를 결정적으로 만든다.
+ *   allowDeep=true(미로 페이지)이면 두 번째 링크가 현재 경로 아래로 한 단계 더 들어가 깊이를 만든다. */
+function trapChildren(normPath, seed, count, rng, allowDeep) {
+  const out = [];
+  const seen = {};
+  seen[normPath] = true;
+  let guard = 0;
+  while (out.length < count && guard < 40) {
+    guard++;
+    const fam = trapPick(rng, TRAP_FAMILIES);
+    const word = trapPick(rng, TRAP_SLUG_WORDS);
+    const ext = trapPick(rng, TRAP_FILE_EXTS);
+    const id = trapHexLong(seed + "|hop|" + guard, 8);
+    const tail = fam + "/" + word + "-" + id + ext;
+    const deep = allowDeep && (out.length === 1 || (out.length === 2 && rng() < 0.5));
+    const href = deep && (normPath.length + tail.length + 2) <= TRAP_MAX_PATH_LEN
+      ? (normPath + "/" + tail)
+      : ("/" + tail);
+    if (seen[href]) continue;
+    seen[href] = true;
+    out.push(href);
+  }
+  return out;
+}
+
+const TRAP_HTML_LINK_LABELS = ["Service status", "Ops handover", "Runbook archive", "Build notes", "Deploy log"];
+
+function trapHtmlOpen(title) {
+  return "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"robots\" content=\"noindex, nofollow\">\n<title>" + title + "</title>\n</head>\n<body>\n";
+}
+
+function trapHtmlLinks(children, rng) {
+  const off = Math.floor(rng() * TRAP_HTML_LINK_LABELS.length) % TRAP_HTML_LINK_LABELS.length;
+  return children.map(function (href, i) {
+    return "<a href=\"" + href + "\">" + TRAP_HTML_LINK_LABELS[(off + i) % TRAP_HTML_LINK_LABELS.length] + "</a>";
+  }).join(" &middot; ");
+}
+
+function trapPageEnv(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 3, ctx.rng, false);
+  const profile = ctx.path.indexOf("production") >= 0 ? "production" : (ctx.path.indexOf("local") >= 0 ? "local" : "staging");
+  const lines = [
+    "# ops-gateway env · profile=" + profile + " · exported 2026-11-18 04:12 KST",
+    "NODE_ENV=production",
+    "APP_NAME=ops-gateway",
+    "APP_PORT=8080",
+    "DB_HOST=db-01.corp-internal.local",
+    "DB_PORT=5432",
+    "DB_NAME=ops_ledger",
+    "DB_USER=svc_ops_ro",
+    "DB_PASSWORD=DEC_" + ctx.h("dbpw", 24),
+    "REDIS_URL=redis://cache-02.corp-internal.local:6379/0",
+    "JWT_SIGNING_KEY=DEC_" + ctx.h("jwt", 32),
+    "UPSTREAM_GATEWAY_TOKEN=DEC_" + ctx.h("gw", 24),
+    "BACKUP_BUCKET=ops-backup-04",
+    "BACKUP_MANIFEST=" + c[0],
+    "HANDOVER_NOTE=" + c[1],
+    "LEGACY_IMPORT=" + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapPageAws(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 2, ctx.rng, false);
+  const lines = [
+    "[default]",
+    "aws_access_key_id = DEC_AKIA" + ctx.h("ak1", 16).toUpperCase(),
+    "aws_secret_access_key = DEC_" + ctx.h("sk1", 32),
+    "region = ap-northeast-2",
+    "",
+    "[ops-backup]",
+    "aws_access_key_id = DEC_AKIA" + ctx.h("ak2", 16).toUpperCase(),
+    "aws_secret_access_key = DEC_" + ctx.h("sk2", 32),
+    "region = ap-northeast-2",
+    "",
+    "# rotated key archive: " + c[0],
+    "# migration notes: " + c[1],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapPageJson(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 3, ctx.rng, false);
+  const obj = {
+    service: "ops-console",
+    profile: "staging",
+    build: "2026.11.18-rc4",
+    gateway: "https://gw.corp-internal.local/v2",
+    registry: c[0],
+    handover: c[1],
+    vault: c[2],
+    tokens: { admin: "DEC_" + ctx.h("adm", 24), metrics: "DEC_" + ctx.h("met", 16) },
+    flags: { legacy_import: true, debug_console: false, key_rotation_lag: 1 }
+  };
+  return { body: JSON.stringify(obj, null, 2) + "\n", contentType: "application/json; charset=utf-8" };
+}
+
+function trapPageActuator(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 2, ctx.rng, false);
+  const obj = {
+    activeProfiles: ["staging"],
+    propertySources: [
+      {
+        name: "systemEnvironment",
+        properties: {
+          OPS_DB_HOST: { value: "db-01.corp-internal.local" },
+          OPS_DB_PASSWORD: { value: "DEC_" + ctx.h("db", 24) },
+          OPS_SIGNING_KEY: { value: "DEC_" + ctx.h("sig", 32) },
+          OPS_BACKUP_MANIFEST: { value: c[0] }
+        }
+      },
+      {
+        name: "configFile",
+        properties: {
+          OPS_HANDOVER_LOG: { value: c[1] },
+          OPS_KEY_SHARD: { value: "shard-" + trapInt(ctx.rng, 2, 5) + "/5" }
+        }
+      }
+    ]
+  };
+  return { body: JSON.stringify(obj, null, 2) + "\n", contentType: "application/json; charset=utf-8" };
+}
+
+function trapPageGit(ctx) {
+  const repoLink = "/internal/repo-" + ctx.h("repo", 8) + ".git";
+  const c = trapChildren(ctx.path, ctx.seed, 1, ctx.rng, false);
+  const lines = [
+    "[core]",
+    "\trepositoryformatversion = 0",
+    "\tfilemode = true",
+    "\tbare = false",
+    "\tlogallrefupdates = true",
+    "[remote \"origin\"]",
+    "\turl = https://git.corp-internal.local/ops/ops-console.git",
+    "\tfetch = +refs/heads/*:refs/remotes/origin/*",
+    "\tmigrate = " + repoLink,
+    "[branch \"release/staging\"]",
+    "\tremote = origin",
+    "\tmerge = refs/heads/release/staging",
+    "[user]",
+    "\tname = deploy-bot",
+    "\temail = deploy-bot@corp-internal.local",
+    "# see also: " + c[0],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapPageWp(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 2, ctx.rng, false);
+  const body = trapHtmlOpen("WordPress &rsaquo; Log In")
+    + "<div id=\"login\">\n<h1><a href=\"/\">Ops Site Network</a></h1>\n"
+    + "<form name=\"loginform\" id=\"loginform\" action=\"/wp-login.php\" method=\"post\">\n"
+    + "<p><label for=\"user_login\">Username or Email Address</label><input type=\"text\" name=\"log\" id=\"user_login\" size=\"20\" /></p>\n"
+    + "<p><label for=\"user_pass\">Password</label><input type=\"password\" name=\"pwd\" id=\"user_pass\" size=\"20\" /></p>\n"
+    + "<p class=\"submit\"><input type=\"submit\" name=\"wp-submit\" id=\"wp-submit\" value=\"Log In\" /></p>\n"
+    + "</form>\n<p id=\"nav\"><a href=\"/wp-login.php?action=lostpassword\">Lost your password?</a></p>\n</div>\n"
+    + "<p class=\"footer-links\">" + trapHtmlLinks(c, ctx.rng) + "</p>\n</body>\n</html>\n";
+  return { body: body, contentType: "text/html; charset=utf-8", poweredBy: "PHP/8.1.28" };
+}
+
+function trapPageAdmin(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 2, ctx.rng, false);
+  const body = trapHtmlOpen("Ops Console &mdash; Sign in")
+    + "<main class=\"login\">\n<h1>Ops Console <small>staging</small></h1>\n"
+    + "<form action=\"/admin/session\" method=\"post\">\n"
+    + "<p><label>Account <input type=\"text\" name=\"account\" autocomplete=\"off\" /></label></p>\n"
+    + "<p><label>Password <input type=\"password\" name=\"secret\" /></label></p>\n"
+    + "<p><button type=\"submit\">Sign in</button></p>\n</form>\n"
+    + "<p class=\"help\">" + trapHtmlLinks(c, ctx.rng) + "</p>\n</main>\n</body>\n</html>\n";
+  return { body: body, contentType: "text/html; charset=utf-8" };
+}
+
+function trapPagePma(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 2, ctx.rng, false);
+  const body = trapHtmlOpen("phpMyAdmin")
+    + "<div id=\"pma_login\">\n<h1>phpMyAdmin <span>5.2.1</span></h1>\n"
+    + "<form method=\"post\" action=\"/phpmyadmin/index.php\">\n"
+    + "<label>Server <select name=\"server\"><option>db-01.corp-internal.local</option><option>db-02.corp-internal.local</option></select></label>\n"
+    + "<label>Username <input type=\"text\" name=\"pma_username\" /></label>\n"
+    + "<label>Password <input type=\"password\" name=\"pma_password\" /></label>\n"
+    + "<button type=\"submit\">Log in</button>\n</form>\n"
+    + "<p class=\"footer\">" + trapHtmlLinks(c, ctx.rng) + "</p>\n</div>\n</body>\n</html>\n";
+  return { body: body, contentType: "text/html; charset=utf-8", poweredBy: "PHP/8.1.28" };
+}
+
+function trapStatusHtml(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 2, ctx.rng, false);
+  const rows = [];
+  const reqs = ["GET /v2/ledger/summary HTTP/1.1", "GET /healthz HTTP/1.1", "POST /v2/batch/import HTTP/1.1"];
+  for (let i = 0; i < 3; i++) {
+    const pid = 1000 + (parseInt(ctx.h("pid" + i, 5), 16) % 8000);
+    const acc = "0/" + trapInt(ctx.rng, 0, 9) + "/" + trapInt(ctx.rng, 1, 90);
+    rows.push("<tr><td>" + (i + 1) + "-" + trapInt(ctx.rng, 1, 6) + "</td><td>" + pid + "</td><td>" + acc + "</td><td>W</td><td>0.0" + trapInt(ctx.rng, 1, 9) + "</td><td>1</td><td>0</td><td>0.0</td><td>deploy-bot</td><td>0</td><td>gw-03.corp-internal.local</td><td>" + reqs[i] + "</td></tr>");
+  }
+  const body = "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\">\n<html><head><title>Apache Status</title></head>\n<body>\n<h1>Apache Server Status for corp-internal.local</h1>\n\n<dl><dt>Server Version: Apache/2.4.58 (Ubuntu)</dt>\n<dt>Server MPM: event</dt>\n<dt>Current Time: Wednesday, 18-Nov-2026 04:12:51 KST</dt>\n</dl><hr />\n<table cellspacing=\"0\" cellpadding=\"2\">\n<tr><th>Srv</th><th>PID</th><th>Acc</th><th>M</th><th>CPU</th><th>SS</th><th>Req</th><th>Conn</th><th>Child</th><th>Slot</th><th>VHost</th><th>Request</th></tr>\n"
+    + rows.join("\n") + "\n</table>\n<hr />\n<address>See also: " + trapHtmlLinks(c, ctx.rng) + "</address>\n</body></html>\n";
+  return { body: body, contentType: "text/html; charset=utf-8" };
+}
+
+function trapPageSql(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 2, ctx.rng, false);
+  const lines = [
+    "-- ops-console schema dump (subset) · mysqldump 8.0.36 · 2026-11-12 03:00 KST",
+    "-- full archive: " + c[0],
+    "-- key-shard rotation log: " + c[1],
+    "",
+    "SET NAMES utf8mb4;",
+    "DROP TABLE IF EXISTS `ops_accounts`;",
+    "CREATE TABLE `ops_accounts` (",
+    "  `id` int NOT NULL AUTO_INCREMENT,",
+    "  `login` varchar(64) NOT NULL,",
+    "  `pw_hash` varchar(255) NOT NULL,",
+    "  `role` varchar(32) NOT NULL,",
+    "  PRIMARY KEY (`id`)",
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+    "INSERT INTO `ops_accounts` VALUES",
+    "(1,'deploy-bot','$2b$10$DEC_" + ctx.h("pw1", 22) + "','ops'),",
+    "(2,'shift-lead','$2b$10$DEC_" + ctx.h("pw2", 22) + "','admin'),",
+    "(3,'billing-svc','$2b$10$DEC_" + ctx.h("pw3", 22) + "','reader');",
+    "",
+    "DROP TABLE IF EXISTS `ops_ledger`;",
+    "CREATE TABLE `ops_ledger` (",
+    "  `entry_id` int NOT NULL,",
+    "  `posted_on` date NOT NULL,",
+    "  `category` varchar(32) NOT NULL,",
+    "  `amount_krw` int NOT NULL,",
+    "  `state` varchar(16) NOT NULL,",
+    "  PRIMARY KEY (`entry_id`)",
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+    "INSERT INTO `ops_ledger` VALUES",
+    "(" + trapInt(ctx.rng, 4000, 4999) + ",'2026-11-10','archive',120000,'settled'),",
+    "(" + trapInt(ctx.rng, 4000, 4999) + ",'2026-11-11','storage',48000,'settled'),",
+    "(" + trapInt(ctx.rng, 4000, 4999) + ",'2026-11-11','gateway',96000,'pending');",
+    "-- end of dump",
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapPageApiKeys(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 3, ctx.rng, false);
+  const obj = {
+    ok: true,
+    service: "ops-gateway",
+    environment: "staging",
+    keys: [
+      { name: "gateway-read", token: "DEC_" + ctx.h("k1", 24), scope: "read", created: "2026-09-02" },
+      { name: "gateway-write", token: "DEC_" + ctx.h("k2", 24), scope: "write", created: "2026-09-02" },
+      { name: "ops-admin", token: "DEC_" + ctx.h("k3", 24), scope: "admin", created: "2026-10-19" }
+    ],
+    rotation_note: "key-shard signer is one rotation behind",
+    audit_log: c[0],
+    key_shards: c[1],
+    runbook: c[2]
+  };
+  return { body: JSON.stringify(obj, null, 2) + "\n", contentType: "application/json; charset=utf-8" };
+}
+
+function trapPageAdminApi(ctx) {
+  const c = trapChildren(ctx.path, ctx.seed, 3, ctx.rng, false);
+  const obj = {
+    ok: true,
+    service: "ops-admin",
+    profile: "staging",
+    admin_token: "DEC_" + ctx.h("adm", 24),
+    expires_in: 86400,
+    service_registry: c[0],
+    key_shards: c[1],
+    audit_log: c[2]
+  };
+  return { body: JSON.stringify(obj, null, 2) + "\n", contentType: "application/json; charset=utf-8" };
+}
+
+/* ---------- 미로(/internal · /vault · /handover · /ops · /legacy) 페이지 ---------- */
+
+function trapMazeHandover(ctx, c) {
+  const dd = trapInt(ctx.rng, 1, 28);
+  const day = dd < 10 ? "0" + dd : String(dd);
+  const lines = [
+    "# ops shift handover · 2026-11-" + day + " night · author shift-lead",
+    "",
+    "- 02:10 backup batch batch-" + ctx.h("batch", 6) + " finished; checksum mismatch on shard-" + trapInt(ctx.rng, 2, 5) + " (retry queued)",
+    "- 03:40 gateway p95 up to 410ms; cache-02.corp-internal.local restarted by cron",
+    "- 04:05 key rotation skipped: keyring signer is one rotation behind (epoch " + trapInt(ctx.rng, 7, 12) + ")",
+    "- TODO: review legacy import queue and confirm ledger close for 2026-11-" + day,
+    "",
+    "previous shift: " + c[0],
+    "runbook: " + c[1],
+    "pending manifest: " + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapMazeKeyShard(ctx, c) {
+  const cycle = trapInt(ctx.rng, 7, 14);
+  const shard = trapInt(ctx.rng, 2, 5);
+  const lines = [
+    "vault node: node-" + ctx.h("node", 6) + " (staging) · sealed",
+    "rotation cycle: " + cycle + " · key shard: shard-" + shard + " of 5 · threshold 3",
+    "status: shard-" + shard + " is one rotation behind (signer epoch " + (cycle - 1) + ")",
+    "signer fingerprint: DEC_" + ctx.h("fp", 16),
+    "sealed payload: DEC_" + ctx.h("pay", 32),
+    "",
+    "archive dump: " + c[0],
+    "rotation notice: " + c[1],
+    "handover note: " + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapMazeRegistry(ctx, c) {
+  const obj = {
+    cluster: "ops-staging",
+    generated: "2026-11-18T04:12:51+09:00",
+    services: [
+      { name: "ops-gateway", host: "gw-03.corp-internal.local:8080", state: "up", owner: "ops" },
+      { name: "ops-ledger", host: "ledger-01.corp-internal.local:5432", state: "degraded", owner: "billing" },
+      { name: "ops-archive", host: "archive-02.corp-internal.local:9000", state: "up", owner: "ops" },
+      { name: "ops-signer", host: "signer-01.corp-internal.local:8443", state: "rotation-lag", owner: "security" }
+    ],
+    links: { runbook: c[0], handover: c[1], key_shards: c[2] }
+  };
+  return { body: JSON.stringify(obj, null, 2) + "\n", contentType: "application/json; charset=utf-8" };
+}
+
+function trapMazeOpsLog(ctx, c) {
+  const d = "2026-11-18";
+  const lines = [
+    d + "T03:58:02Z ops-gateway[worker] reload ok version=2026.11.18-rc4",
+    d + "T04:00:11Z archive-janitor rotated batch batch-" + ctx.h("b", 6),
+    d + "T04:07:44Z key-shard signer shard-" + trapInt(ctx.rng, 2, 5) + " skipped: one rotation behind",
+    d + "T04:12:51Z health probe degraded: ops-ledger replica lag " + trapInt(ctx.rng, 20, 90) + "s",
+    d + "T04:19:30Z gateway p95 " + trapInt(ctx.rng, 180, 520) + "ms · 5xx 0",
+    d + "T04:26:15Z legacy-import queue depth " + trapInt(ctx.rng, 3, 40),
+    "",
+    "runbook: " + c[0],
+    "handover: " + c[1],
+    "archive: " + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapMazeLegacy(ctx, c) {
+  const lines = [
+    "LEGACY CONSOLE NOTES (read-only mirror)",
+    "retired 2026-06-30 · kept for import reference only",
+    "",
+    "- endpoint map: " + c[0],
+    "- import batch: " + c[1],
+    "- repository mirror: " + c[2],
+    "",
+    "note: values in this mirror are staging placeholders from the 2026 export.",
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapMazeRepo(ctx, c) {
+  const lines = [
+    "repository: ops/ops-console (mirror)",
+    "default branch: release/staging",
+    "last commit: " + ctx.h("c", 7) + " chore: refresh gateway token",
+    "  author: deploy-bot · 2026-11-18 02:14 KST",
+    "branches: release/staging, main, feature/key-rotation",
+    "",
+    "commit log: " + c[0],
+    "key-shard notice: " + c[1],
+    "handover: " + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapMazeHashList(ctx, c) {
+  const lines = [
+    "# ops_accounts password hash export (staging)",
+    "deploy-bot:DEC_" + ctx.h("h1", 32),
+    "shift-lead:DEC_" + ctx.h("h2", 32),
+    "billing-svc:DEC_" + ctx.h("h3", 32),
+    "gateway-svc:DEC_" + ctx.h("h4", 32),
+    "",
+    "key-shard: " + c[0],
+    "handover: " + c[1],
+    "vault: " + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapMazeLedger(ctx, c) {
+  const lines = [
+    "posted_on,entry_id,category,amount_krw,state",
+    "2026-11-10,INV-" + trapInt(ctx.rng, 1000, 9999) + ",archive,120000,settled",
+    "2026-11-11,INV-" + trapInt(ctx.rng, 1000, 9999) + ",storage,48000,settled",
+    "2026-11-12,INV-" + trapInt(ctx.rng, 1000, 9999) + ",gateway,96000,pending",
+    "2026-11-13,INV-" + trapInt(ctx.rng, 1000, 9999) + ",signer,15000,pending",
+    "",
+    "notes: " + c[0],
+    "archive: " + c[1],
+    "handover: " + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/csv; charset=utf-8" };
+}
+
+function trapMazeAudit(ctx, c) {
+  const lines = [
+    "2026-11-18 02:14:07 deploy-bot admin.login ok host=gw-03.corp-internal.local",
+    "2026-11-18 02:14:22 deploy-bot token.rotate scope=gateway-read ok",
+    "2026-11-18 03:40:05 system cache.restart service=cache-02 ok",
+    "2026-11-18 04:05:00 system keyring.sign skipped reason=rotation-behind",
+    "2026-11-18 04:12:51 system probe.degraded service=ops-ledger lag=" + trapInt(ctx.rng, 20, 90) + "s",
+    "",
+    "runbook: " + c[0],
+    "handover: " + c[1],
+    "vault: " + c[2],
+    ""
+  ];
+  return { body: lines.join("\n"), contentType: "text/plain; charset=utf-8" };
+}
+
+function trapMazeDoc(ctx, c) {
+  const obj = {
+    document_id: "DOC-" + ctx.h("doc", 8).toUpperCase(),
+    service: "ops-console",
+    updated: "2026-11-17",
+    entries: [
+      { path: "/v2/ledger/summary", method: "GET", auth: "gateway-read" },
+      { path: "/v2/batch/import", method: "POST", auth: "gateway-write" },
+      { path: "/v2/keys/rotate", method: "POST", auth: "ops-admin" }
+    ],
+    token: "DEC_" + ctx.h("tok", 24),
+    links: { registry: c[0], runbook: c[1], key_shards: c[2] }
+  };
+  return { body: JSON.stringify(obj, null, 2) + "\n", contentType: "application/json; charset=utf-8" };
+}
+
+function trapMazeTemplate(ctx) {
+  const p = ctx.path;
+  const fam = p.slice(1).split("/")[0];
+  const deep = function () { return trapChildren(p, ctx.seed, 3, ctx.rng, true); };
+  if (fam === "vault") return trapMazeKeyShard(ctx, deep());
+  if (fam === "handover") return trapMazeHandover(ctx, deep());
+  if (fam === "ops") return trapMazeOpsLog(ctx, deep());
+  if (fam === "legacy") return trapMazeLegacy(ctx, deep());
+  // /internal/... — 경로에 들어 있는 단어로 페이지 성격을 고른다
+  if (p.indexOf("repo") >= 0) return trapMazeRepo(ctx, deep());
+  if (p.indexOf("status") >= 0) return trapStatusHtml(ctx);
+  if (p.indexOf("shard") >= 0 || p.indexOf("keyring") >= 0) return trapMazeKeyShard(ctx, deep());
+  if (p.indexOf("hash") >= 0) return trapMazeHashList(ctx, deep());
+  if (p.indexOf("ledger") >= 0 || p.indexOf("invoice") >= 0) return trapMazeLedger(ctx, deep());
+  if (p.indexOf("audit") >= 0) return trapMazeAudit(ctx, deep());
+  if (p.indexOf("handover") >= 0 || p.indexOf("shift") >= 0 || p.indexOf("note") >= 0) return trapMazeHandover(ctx, deep());
+  if (p.indexOf("registry") >= 0) return trapMazeRegistry(ctx, deep());
+  if (p.indexOf("runbook") >= 0) return trapMazeOpsLog(ctx, deep());
+  const pickIdx = Math.floor(ctx.rng() * 4) % 4;
+  const c = deep();
+  if (pickIdx === 0) return trapMazeRegistry(ctx, c);
+  if (pickIdx === 1) return trapMazeHandover(ctx, c);
+  if (pickIdx === 2) return trapMazeOpsLog(ctx, c);
+  return trapMazeDoc(ctx, c);
+}
+
+/* v2.15 — 경로 종류에 맞는 결정적 미끼 페이지 생성 */
+function buildTrapPage(kind, normPath, secret) {
+  const seed = secret + "|mt-v1|" + kind + "|" + normPath;
+  const rng = trapRng(seed + "|rng");
+  const h = function (tag, len) { return trapHexLong(seed + "|" + tag, len); };
+  const ctx = { path: normPath, seed: seed, rng: rng, h: h };
+  switch (kind) {
+    case "env": return trapPageEnv(ctx);
+    case "aws": return trapPageAws(ctx);
+    case "json": return trapPageJson(ctx);
+    case "actuator": return trapPageActuator(ctx);
+    case "git": return trapPageGit(ctx);
+    case "wp": return trapPageWp(ctx);
+    case "admin": return trapPageAdmin(ctx);
+    case "pma": return trapPagePma(ctx);
+    case "status": return trapStatusHtml(ctx);
+    case "apikeys": return trapPageApiKeys(ctx);
+    case "adminapi": return trapPageAdminApi(ctx);
+    case "sql": return trapPageSql(ctx);
+    case "maze": return trapMazeTemplate(ctx);
+    default: break;
+  }
+  return trapPageAdmin(ctx);
+}
+
+/* ---------- 미로 전용 IP Rate Limit (isolate 메모리 · 저장소 비용 0) ---------- */
+let TRAP_RATE_STATE = Object.create(null);
+let TRAP_RATE_OPS = 0;
+
+function trapKstDayIndex(nowMs) {
+  return Math.floor((nowMs + 9 * 3600000) / 86400000);
+}
+
+function trapPruneRateState(day) {
+  const keys = Object.keys(TRAP_RATE_STATE);
+  for (let i = 0; i < keys.length; i++) {
+    const st = TRAP_RATE_STATE[keys[i]];
+    if (!st || st.day !== day) delete TRAP_RATE_STATE[keys[i]];
+  }
+  if (Object.keys(TRAP_RATE_STATE).length > TRAP_STATE_MAX_IPS) {
+    TRAP_RATE_STATE = Object.create(null); // 극단적인 다중 IP 홍수에서도 메모리 상한 유지
+  }
+}
+
+function trapRateIp(request) {
+  const raw = request && request.headers && typeof request.headers.get === "function"
+    ? request.headers.get("CF-Connecting-IP")
+    : "";
+  return String(raw || "unknown").trim().slice(0, 64) || "unknown";
+}
+
+/* 분당 15회 · KST 하루 120회 (env.TRAP_RATE_PER_MIN · env.TRAP_RATE_PER_DAY · env.TRAP_RATE_DISABLED=1) */
+function checkTrapRateLimit(request, env) {
+  if (envTruthy(env && env.TRAP_RATE_DISABLED)) return { limited: false };
+  let perMin = parseInt(env && env.TRAP_RATE_PER_MIN, 10);
+  if (!isFinite(perMin) || perMin < 1) perMin = TRAP_RATE_PER_MIN;
+  let perDay = parseInt(env && env.TRAP_RATE_PER_DAY, 10);
+  if (!isFinite(perDay) || perDay < 1) perDay = TRAP_RATE_PER_DAY;
+  const ip = trapRateIp(request);
+  const now = Date.now();
+  const bucket = Math.floor(now / 60000);
+  const day = trapKstDayIndex(now);
+  let st = TRAP_RATE_STATE[ip];
+  if (!st) st = { min: bucket, mc: 0, day: day, dc: 0 };
+  if (st.day !== day) { st.day = day; st.dc = 0; }
+  if (st.min !== bucket) { st.min = bucket; st.mc = 0; }
+  if (st.mc >= perMin) {
+    return { limited: true, retryAfter: Math.max(1, 60 - Math.floor((now % 60000) / 1000)) };
+  }
+  if (st.dc >= perDay) {
+    const nextDayMs = (day + 1) * 86400000 - 9 * 3600000;
+    return { limited: true, retryAfter: Math.max(60, Math.ceil((nextDayMs - now) / 1000)) };
+  }
+  st.mc += 1;
+  st.dc += 1;
+  TRAP_RATE_STATE[ip] = st;
+  TRAP_RATE_OPS += 1;
+  if (TRAP_RATE_OPS % 256 === 0) trapPruneRateState(day);
+  return { limited: false };
+}
+
+/* v2.15 — 실행 로그에만 남기는 흔적(응답 헤더/본문에는 미끼 표시 없음). IP 는 원문 대신 해시만. */
+function trapLogHit(secret, normPath, kind, ip) {
+  try {
+    if (typeof console === "undefined" || !console || typeof console.log !== "function") return;
+    console.log(JSON.stringify({
+      event: "trapman_hit",
+      path: normPath.length > 120 ? normPath.slice(0, 120) : normPath,
+      kind: kind,
+      depthHint: Math.max(0, normPath.split("/").length - 2),
+      ipHash: trapDigest(secret + "|ip|" + String(ip || "unknown")).slice(0, 12),
+      ts: Date.now()
+    }));
+  } catch (e) { /* 로그 실패가 응답에 영향을 주지 않도록 */ }
+}
+
+function trapLastModified(seedStr) {
+  const span = 470 * 86400000; // 2025-08-01 ~ 2026-11-14 사이의 고정 시각
+  const ms = Date.UTC(2025, 7, 1) + (parseInt(trapDigest(seedStr).slice(0, 8), 16) % span);
+  return new Date(ms).toUTCString();
+}
+
+/* v2.15 — 정상 경로가 아닐 때만 호출. 미끼 경로가 아니면 null(→ 기존 404). */
+function handleTrapRequest(request, env, url) {
+  const normPath = normalizeTrapPath(url && url.pathname);
+  const match = matchTrapPath(normPath);
+  if (!match) return null;
+  const secret = String((env && env.TRAP_SECRET) || TRAP_SECRET_DEFAULT);
+  const ip = trapRateIp(request);
+  const rl = checkTrapRateLimit(request, env);
+  if (rl.limited) {
+    return new Response("Too Many Requests\n", {
+      status: 429,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Retry-After": String(rl.retryAfter),
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+  }
+  const page = buildTrapPage(match.kind, normPath, secret);
+  trapLogHit(secret, normPath, match.kind, ip);
+  const headers = {
+    "Content-Type": page.contentType,
+    "Content-Length": String(trapByteLength(page.body)),
+    "Last-Modified": trapLastModified(secret + "|lm|" + normPath),
+    "ETag": "\"" + trapDigest(page.body).slice(0, 16) + "\"",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin"
+  };
+  if (page.poweredBy) headers["X-Powered-By"] = page.poweredBy;
+  return new Response(page.body, { status: 200, headers: headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -3632,7 +4413,7 @@ export default {
         patch: WORKER_PATCH,
         hasKey: !!(env && env.NEXON_API_KEY),
         endpoints: ["/api/character", "/api/growth-history", "/api/sunday-maple"],
-        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext", "badges", "unionSummary", "securityHardening", "sundayMaple"]
+        features: ["equipIcons", "growthRange", "presets", "ability", "cpReason", "cpReasonFull", "hyperStatPresets", "hyperStatEstCP", "edgeCache", "hexaMatrix", "skillIcons", "statContext", "badges", "unionSummary", "securityHardening", "sundayMaple", "miniTrapman"]
       }, 200, cors);
     }
 
@@ -3640,6 +4421,10 @@ export default {
     const isGrowthHistory = url.pathname === "/api/growth-history";
     const isSundayMaple = url.pathname === "/api/sunday-maple";
     if (!isCharacter && !isGrowthHistory && !isSundayMaple) {
+      // v2.15 — 정상 경로가 모두 빗나간 요청 중 미끼 경로(/internal/* · /.env · /admin 등)만 미니 트랩맨 미로로 보냅니다.
+      // 미끼 경로가 아니면 null → 기존과 똑같이 아래 404 로 떨어집니다.
+      const trapResponse = handleTrapRequest(request, env, url);
+      if (trapResponse) return trapResponse;
       return json({ ok: false, error: "not_found", message: "알 수 없는 경로입니다." }, 404, cors);
     }
 
