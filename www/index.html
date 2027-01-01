@@ -2043,7 +2043,7 @@ noscript .wrap { padding-top: 40px; }
 }
 @keyframes hexaTipUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-/* v49.1 — 📘 직업 가이드 (전 직업 48종 · 공식 일러스트 · data/job-guide-48.js 지연 로드) · v49.2 — 링크 스킬 공식 이름 · 6차 순서 ↗ HEXA 로드맵 이동
+/* v49.1 — 📘 직업 가이드 (전 직업 48종 · 공식 일러스트 · data/job-guide-48.js 지연 로드) · v49.2 — 링크 스킬 공식 이름 · 6차 순서 ↗ HEXA 로드맵 이동 · v49.3 — 공식 스킬 아이콘 · 연무장 딜점유율 · 코어 사용률 배지
    PC 3단: 좌 프로필(일러스트·무기·어빌리티) | 중앙 탭 콘텐츠 | 우 직업 선택(썸네일) */
 .jg-loading-card { text-align: center; padding: 30px 16px !important; }
 .jg-loading-ico { display: block; font-size: 26px; margin-bottom: 6px; }
@@ -2103,6 +2103,15 @@ noscript .wrap { padding-top: 40px; }
 .jg-pill.is-required::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: var(--maple); }
 .jg-pill.is-common { border-color: rgba(108,184,255,0.34); color: #d5e8ff; }
 .jg-pill.is-common .jg-rank { background: linear-gradient(135deg, var(--sky), #d7ecff); }
+.jg-pill .jg-ico { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 6px; display: block; background: rgba(255,255,255,0.07); }
+.jg-pill.is-required::before { display: none; }
+.jg-pill-txt { min-width: 0; }
+.jg-pct { flex: 0 0 auto; margin-left: 1px; font-style: normal; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; padding: 4px 6px; border-radius: 7px; background: rgba(255,208,92,0.13); border: 1px solid rgba(255,208,92,0.30); color: #ffe09a; white-space: nowrap; }
+.jg-pct.is-adopt { background: rgba(108,184,255,0.13); border-color: rgba(108,184,255,0.32); color: #cfe6ff; }
+.jg-spec-ico { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 6px; display: block; background: rgba(255,255,255,0.07); }
+.jg-spec-top { flex-wrap: wrap; row-gap: 4px; }
+.jg-spec-top .jg-pct { margin-left: auto; }
+.jg-src-note { margin-top: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.45; word-break: keep-all; }
 
 .jg-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .jg-spec { display: flex; flex-direction: column; gap: 3px; min-width: 0; background: rgba(14,16,26,0.46); border: 1px solid rgba(167,139,250,0.34); border-radius: 10px; padding: 8px 10px; }
@@ -2180,6 +2189,9 @@ noscript .wrap { padding-top: 40px; }
 .jg-groups { gap: 3px; }
 
 .jg-pill { font-size: 12px; padding: 5px 9px; }
+.jg-pill .jg-ico { width: 22px; height: 22px; }
+.jg-spec-ico { width: 24px; height: 24px; }
+.jg-pct { font-size: 10.5px; padding: 3px 5px; }
 .jg-specs { gap: 5px; }
 .jg-spec { padding: 7px 8px; }
 .jg-link-grid { gap: 5px; }
@@ -2475,7 +2487,7 @@ noscript .wrap { padding-top: 40px; }
     <div id="hexaRoadmap"></div>
   </section>
 
-  <!-- 직업 가이드 Panel (v49.2 — 전 직업 48종 + 공식 일러스트 + 공식 링크 스킬 이름 · 열 때만 지연 렌더) -->
+  <!-- 직업 가이드 Panel (v49.3 — 전 직업 48종 + 공식 일러스트 + 공식 스킬 아이콘 · 딜점유율 · 열 때만 지연 렌더) -->
   <section class="panel" id="panel-jobguide">
     <div id="jobGuideRoot"></div>
   </section>
@@ -2498,7 +2510,7 @@ noscript .wrap { padding-top: 40px; }
       <span aria-hidden="true">·</span>
       <button type="button" class="foot-link-btn" id="openSettingsFooter">데이터 관리</button>
     </div>
-    <p class="foot-ver">메생이 v49.2</p>
+    <p class="foot-ver">메생이 v49.3</p>
   </footer>
 </div>
 
@@ -10552,7 +10564,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v49-2"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v49-3"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
@@ -10752,9 +10764,46 @@ function normEquips(arr) {
     if (!jobGuideState.group || data.groups.indexOf(jobGuideState.group) < 0) jobGuideState.group = k ? data.jobs[k].group : data.groups[0];
     return k;
   }
-  function jgPill(text, cls, title, rank) {
+  function jgSkillIconUrl(name) {
+    var m = (window.JOB_GUIDE_DATA && window.JOB_GUIDE_DATA.skillIcons) || {}, f = m[name];
+    if (!f) return "";
+    return (jobGuideIsPc() ? "../img/skills/" : "img/skills/") + encodeURIComponent(f);
+  }
+  function jgPctText(p) {
+    var v = Number(p.v || 0);
+    if (p.k === "pick" && p.s === "cg") return Math.round(v) + "%";
+    return (Math.round(v * 10) / 10).toFixed(1) + "%";
+  }
+  function jgPctRaw(p) {
+    var v = Number(p.v || 0);
+    if (p.k === "pick" && p.s === "cg") return Math.round(v) + "%";
+    if (p.k === "dps") return (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, "") + "%";
+    return v.toFixed(1) + "%";
+  }
+  function jgPctTitle(p) {
+    if (p.k === "dps") {
+      if (p.s === "hexa") return "연무장 딜점유율 " + jgPctRaw(p) + (p.n ? " · " + p.n : "") + " · 기준: 핑크빈 연무장 전투분석·HEXA 효율 데이터 (2026-12-28)";
+      return "연무장 딜점유율 " + jgPctRaw(p) + (p.n ? " · " + p.n : "") + " · 기준: 핑크빈.gg 연무장 시즌7 전투분석 (2026-12-26)";
+    }
+    if (p.k === "pet") return "펫 버프 사용률 " + jgPctRaw(p) + (p.n ? " · " + p.n : "") + " · 메이플레이 Lv.260+ (2026-12-29)";
+    if (p.k === "pick") {
+      if (p.s === "mp") return "특수 코어 채택률 " + jgPctRaw(p) + " · 메이플레이 Lv.260+ (2026-12-29)";
+      return "특수 코어 보유율 " + jgPctRaw(p) + (p.n ? " (" + p.n + ")" : "") + " · 츄츄지지 5차/6차 스킬 통계 (2027-01-02 조회)";
+    }
+    return jgPctRaw(p);
+  }
+  function jgPctBadge(j, name) {
+    var p = j && j.coreV && j.coreV.pct && j.coreV.pct[name];
+    if (!p) return "";
+    var pre = p.k === "pet" ? "펫 " : (p.k === "pick" ? "채택 " : "");
+    var cls = p.k === "dps" ? "jg-pct" : "jg-pct is-adopt";
+    return '<em class="' + cls + '" title="' + esc(jgPctTitle(p)) + '">' + esc(pre + jgPctText(p)) + '</em>';
+  }
+  function jgPill(j, text, cls, title, rank) {
+    var ico = jgSkillIconUrl(text), pct = jgPctBadge(j, text);
     return '<span class="jg-pill' + (cls ? ' ' + cls : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' +
-      (rank ? '<b class="jg-rank">' + rank + '</b>' : '') + esc(text) + '</span>';
+      (ico ? '<img class="jg-ico" src="' + esc(ico) + '" alt="" width="24" height="24" loading="lazy" decoding="async">' : '') +
+      (rank ? '<b class="jg-rank">' + rank + '</b>' : '') + '<span class="jg-pill-txt">' + esc(text) + '</span>' + pct + '</span>';
   }
   function jgAbHtml(text, tip, no, isDrop) {
     return '<div class="jg-ab' + (isDrop ? ' is-drop' : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' +
@@ -10826,26 +10875,30 @@ function normEquips(arr) {
   }
   function jgCoreHtml(j) {
     var c = j.coreV, h = "", i;
-    h += '<div class="jg-sec"><div class="jg-sec-title">5차 스킬 코어 <span class="jg-sec-em">직업 스킬 · 투자 우선순위</span></div><div class="jg-pills">';
-    for (i = 0; i < c.skillOrder.length; i++) h += jgPill(c.skillOrder[i], "", "5차 직업 스킬 코어 우선순위 " + (i + 1) + "순위", i + 1);
+    h += '<div class="jg-sec"><div class="jg-sec-title">5차 스킬 코어 <span class="jg-sec-em">직업 스킬 · 우선순위 · 연무장 딜점유율</span></div><div class="jg-pills">';
+    for (i = 0; i < c.skillOrder.length; i++) h += jgPill(j, c.skillOrder[i], "", "5차 직업 스킬 코어 우선순위 " + (i + 1) + "순위", i + 1);
     h += '</div></div>';
-    h += '<div class="jg-sec"><div class="jg-sec-title">5차 강화 코어 <span class="jg-sec-em">필수 · 6차 마스터리와 같은 4종</span></div><div class="jg-pills">';
-    for (i = 0; i < c.enhanceCore.length; i++) h += jgPill(c.enhanceCore[i], "is-required", "필수 강화 코어");
+    h += '<div class="jg-sec"><div class="jg-sec-title">5차 강화 코어 <span class="jg-sec-em">필수 4종 · 연무장 딜점유율</span></div><div class="jg-pills">';
+    for (i = 0; i < c.enhanceCore.length; i++) h += jgPill(j, c.enhanceCore[i], "is-required", "필수 강화 코어 · 6차 마스터리와 같은 4종");
     h += '</div></div>';
-    h += '<div class="jg-sec"><div class="jg-sec-title">공용 코어 <span class="jg-sec-em">사냥·보스 공통 순서</span></div><div class="jg-pills">';
-    for (i = 0; i < c.commonCore.length; i++) h += jgPill(c.commonCore[i], "is-common", "공용 코어 " + (i + 1) + "순위", i + 1);
+    h += '<div class="jg-sec"><div class="jg-sec-title">공용 코어 <span class="jg-sec-em">공통 순서 · 딜점유율 / 펫버프 사용률</span></div><div class="jg-pills">';
+    for (i = 0; i < c.commonCore.length; i++) h += jgPill(j, c.commonCore[i], "is-common", "공용 코어 " + (i + 1) + "순위", i + 1);
     h += '</div></div>';
-    h += '<div class="jg-sec"><div class="jg-sec-title">특수 코어 <span class="jg-sec-em">보스 · 사냥</span></div><div class="jg-specs">';
+    h += '<div class="jg-sec"><div class="jg-sec-title">특수 코어 <span class="jg-sec-em">보스 · 사냥 · 특수 코어 채택률</span></div><div class="jg-specs">';
     for (i = 0; i < c.specialCore.length; i++) {
       var tip = (c.specialTip && c.specialTip[i]) || "";
       var ix = tip.indexOf(" · ");
       var tag = ix > 0 ? tip.slice(0, ix) : "";
       var desc = ix > 0 ? tip.slice(ix + 3) : tip;
       var tcls = tag === "보스" ? "is-boss" : (tag === "사냥" ? "is-hunt" : "is-etc");
-      h += '<div class="jg-spec"><div class="jg-spec-top">' + (tag ? '<span class="jg-spec-tag ' + tcls + '">' + esc(tag) + '</span>' : '') +
-        '<b>' + esc(c.specialCore[i]) + '</b></div>' + (desc ? '<em>' + esc(desc) + '</em>' : '') + '</div>';
+      var nm = c.specialCore[i], sico = jgSkillIconUrl(nm), spct = jgPctBadge(j, nm);
+      h += '<div class="jg-spec"><div class="jg-spec-top">' +
+        (sico ? '<img class="jg-spec-ico" src="' + esc(sico) + '" alt="" width="26" height="26" loading="lazy" decoding="async">' : '') +
+        (tag ? '<span class="jg-spec-tag ' + tcls + '">' + esc(tag) + '</span>' : '') +
+        '<b>' + esc(nm) + '</b>' + spct + '</div>' + (desc ? '<em>' + esc(desc) + '</em>' : '') + '</div>';
     }
     h += '</div></div>';
+    h += '<div class="jg-src-note">% = 연무장 딜점유율 (2026-12-28) · 펫 = 펫 버프 사용률 · 채택 = 특수 코어 채택률 · 항목별 툴팁에 기준</div>';
     return h;
   }
   function jgAbilityHtml(j) {
