@@ -2493,7 +2493,7 @@ textarea {
 .hexa-notice-sub { font-size: 12.5px; }
 .hexa-tip { width: min(320px, calc(100vw - 16px)); }
 
-/* v49.1 — 📘 직업 가이드 (전 직업 48종 · 공식 일러스트 · data/job-guide-48.js 지연 로드)
+/* v49.1 — 📘 직업 가이드 (전 직업 48종 · 공식 일러스트 · data/job-guide-48.js 지연 로드) · v49.2 — 링크 스킬 공식 이름 · 6차 순서 ↗ HEXA 로드맵 이동
    PC 3단: 좌 프로필(일러스트·무기·어빌리티) | 중앙 탭 콘텐츠 | 우 직업 선택(썸네일) */
 .jg-loading-card { text-align: center; padding: 30px 16px !important; }
 .jg-loading-ico { display: block; font-size: 26px; margin-bottom: 6px; }
@@ -2537,6 +2537,9 @@ textarea {
 .jg-subtab { appearance: none; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 11px 2px 10px; font-family: inherit; font-size: 13.5px; font-weight: 800; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .jg-subtab:hover { color: #fff; }
 .jg-subtab.is-on { color: #fff; border-bottom-color: var(--maple); }
+.jg-subtab-jump { color: #ffc99d; }
+.jg-subtab-jump:hover { color: #fff; }
+.jg-jump-arrow { display: inline-block; font-size: 11px; opacity: 0.92; }
 
 .jg-sec { padding: 0 0 15px; }
 .jg-sec + .jg-sec { padding-top: 15px; border-top: 1px solid var(--line-soft); }
@@ -2570,35 +2573,12 @@ textarea {
 .jg-link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .jg-link { display: flex; align-items: center; gap: 8px; min-width: 0; background: rgba(14,16,26,0.42); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; }
 .jg-link-no { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 7px; font-size: 10px; font-weight: 900; color: #cfc4ff; background: rgba(143,123,255,0.18); border: 1px solid rgba(143,123,255,0.34); }
-.jg-link-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.jg-link b { font-size: 12.5px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jg-link-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jg-link b { font-size: 12.5px; font-weight: 800; line-height: 1.25; color: #fff; word-break: keep-all; overflow-wrap: anywhere; }
 .jg-link em { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.3; word-break: keep-all; }
 
-/* 6차 순서 */
-.jg-hexa-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.jg-hexa-title { margin: 0; font-size: 15px; font-weight: 800; color: #fff; }
-.jg-hexa-badge { font-size: 10.5px; font-weight: 800; color: #cfe6ff; background: rgba(108,184,255,0.14); border: 1px solid rgba(108,184,255,0.38); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
-.jg-hexa-sub { margin: 6px 0 10px; font-size: 11.5px; color: var(--muted); word-break: keep-all; }
-.jg-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.jg-step { display: flex; align-items: center; gap: 8px; background: rgba(14,16,26,0.42); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-width: 0; }
-.jg-step-no { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 900; color: #1a1c2d; background: linear-gradient(135deg, var(--gold), #ffe6a8); }
-.jg-step-main { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
-.jg-step-name { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jg-step-cat { flex: 0 0 auto; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
-.jg-step-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
-.jg-step-lv { font-size: 12px; font-weight: 800; color: #ffe6a8; white-space: nowrap; }
-.jg-step-eff { font-size: 10px; color: var(--muted); white-space: nowrap; }
 .jg-more { appearance: none; display: block; width: 100%; margin-top: 8px; font-family: inherit; font-size: 12px; font-weight: 800; padding: 9px 10px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: #dfe3ff; cursor: pointer; }
 .jg-more:hover { border-color: var(--sky); color: #fff; }
-.jg-hexa-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 11px; color: var(--muted); }
-.jg-hexa-foot span { word-break: keep-all; }
-.jg-goto-hexa { appearance: none; font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255,138,61,0.45); background: rgba(255,138,61,0.14); color: #ffd9b8; cursor: pointer; white-space: nowrap; }
-.jg-cat-skill { background: rgba(143,123,255,0.22); color: #cfc4ff; }
-.jg-cat-skill3 { background: rgba(167,139,250,0.22); color: #d9ccff; }
-.jg-cat-mastery { background: rgba(255,138,61,0.22); color: #ffd0a8; }
-.jg-cat-boost { background: rgba(108,184,255,0.22); color: #cfe6ff; }
-.jg-cat-common { background: rgba(75,227,161,0.2); color: #a5f2cf; }
-.jg-cat-jobcommon { background: rgba(255,200,87,0.2); color: #ffe6a8; }
 
 /* 우측 직업 선택 (썸네일 2열) */
 .jg-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -2756,7 +2736,7 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v49.1 · PC 와이드 에디션</div>
+        <div class="side-meta-ver">메생이 v49.2 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -3123,7 +3103,7 @@ textarea {
       </section>
 
       <!-- ======================================================
-           View — 직업 가이드 (v49.1 — 전 직업 48종 + 공식 일러스트)
+           View — 직업 가이드 (v49.2 — 전 직업 48종 + 공식 일러스트 + 공식 링크 스킬 이름)
            ====================================================== -->
       <section class="view" id="view-jobguide" data-view-panel="jobguide" hidden>
         <header class="view-head">
@@ -12346,7 +12326,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v49-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v49-2"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
@@ -12471,16 +12451,17 @@ function normEquips(arr) {
   function jobGuideOpenHexa() { setView("hexa"); }
 
   /* ================================================================== *
-   *  v49.1 — 📘 직업 가이드 (전 직업 48종 · 공식 일러스트 · PC 3단 / 모바일 1열)
+   *  v49.2 — 📘 직업 가이드 (링크 스킬 = 공식 링크 스킬 이름 · '6차 순서 ↗' → HEXA 로드맵 바로 이동 · PC 3단 / 모바일 1열)
    *   · 데이터: data/job-guide-48.js 를 직업 가이드 탭을 열 때만 지연 로드 (첫 화면 영향 없음)
    *   · 일러스트: img/jobs/{key}.webp (메인) · img/jobs/t/{key}.webp (썸네일) — 탭을 열 때만 loading="lazy" 로 불러옴
-   *   · 6차 순서: data/hexa-eff-48.js 를 hexaEffPlan(조각당 보스 딜 효율 엔진) 그대로 사용 — 6차 데이터 중복 없음
+   *   · 링크 스킬 카드: 큰 제목 = KMS 공식 링크 스킬 이름(data 의 name) · 작은 줄 = 핵심 효과 + 가진 직업(군)
+   *   · 6차 순서 ↗: 탭 안 중복 패널 없이 기존 HEXA 로드맵 뷰(setView("hexa"))로 바로 이동 — 엔진은 HEXA 로드맵 탭 그대로
    *   · 직업 자동 선택: 검색한 캐릭터의 직업 → 해당 직업 가이드 / 다른 직업은 오른쪽(모바일: 접이식)에서 선택
    *   · PC: 좌 프로필(일러스트·무기·어빌리티) / 중앙(스킬·코강 | 링크 스킬 | 6차 순서) / 우 직업 선택(썸네일)
    *   · 모바일: 상단 썸네일 헤더 + 4개 서브탭(스킬·코강 | 어빌리티 | 링크 스킬 | 6차 순서) + 접이식 직업 선택
    * ================================================================== */
-  var jobGuideState = { jobKey: null, group: null, subtab: "core", linkTab: "hunting", switcherOpen: false, hexaShow: 10, charSig: "" };
-  var jobGuideLoading = false, jobGuideWaiters = [], jobGuideLoadFailed = false, jgHexaBusy = false;
+  var jobGuideState = { jobKey: null, group: null, subtab: "core", linkTab: "hunting", switcherOpen: false, charSig: "" };
+  var jobGuideLoading = false, jobGuideWaiters = [], jobGuideLoadFailed = false;
 
   function jobGuideIsPc() { return /\/pc(\/|$)/.test(location.pathname); }
   function jobGuideReady() { return !!(window.JOB_GUIDE_DATA && window.JOB_GUIDE_DATA.jobs); }
@@ -12534,7 +12515,6 @@ function normEquips(arr) {
       jobGuideState.jobKey = jobGuideJobFor((typeof DATA !== "undefined" && DATA && DATA.character) ? DATA.character.job : "");
       jobGuideState.subtab = "core";
       jobGuideState.linkTab = "hunting";
-      jobGuideState.hexaShow = 10;
       jobGuideState.switcherOpen = false;
       jobGuideState.group = jobGuideState.jobKey ? data.jobs[jobGuideState.jobKey].group : data.groups[0];
     }
@@ -12554,7 +12534,12 @@ function normEquips(arr) {
   function jgTabsHtml(tabs, sub) {
     var h = '<div class="jg-subtabs" role="tablist" aria-label="직업 가이드 내용">';
     for (var i = 0; i < tabs.length; i++) {
-      h += '<button type="button" class="jg-subtab' + (sub === tabs[i][0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (sub === tabs[i][0] ? 'true' : 'false') + '" data-jg-tab="' + tabs[i][0] + '">' + tabs[i][1] + '</button>';
+      if (tabs[i][0] === "hexa") {
+        // v49.2 — 6차 순서는 탭 안 중복 패널 대신 기존 HEXA 로드맵 뷰로 바로 이동
+        h += '<button type="button" class="jg-subtab jg-subtab-jump" role="tab" aria-selected="false" data-jg-tab="hexa" title="HEXA 로드맵으로 바로 이동" aria-label="6차 순서 — HEXA 로드맵으로 바로 이동">' + tabs[i][1] + ' <span class="jg-jump-arrow" aria-hidden="true">↗</span></button>';
+      } else {
+        h += '<button type="button" class="jg-subtab' + (sub === tabs[i][0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (sub === tabs[i][0] ? 'true' : 'false') + '" data-jg-tab="' + tabs[i][0] + '">' + tabs[i][1] + '</button>';
+      }
     }
     h += '</div>';
     return h;
@@ -12653,49 +12638,12 @@ function normEquips(arr) {
       '<button type="button" class="jg-link-btn' + (tab === "boss" ? ' is-on' : '') + '" data-jg-link="boss" aria-pressed="' + (tab === "boss" ? 'true' : 'false') + '">보스</button></div></div>';
     h += '<div class="jg-link-grid">';
     for (i = 0; i < list.length; i++) {
-      h += '<div class="jg-link" title="' + esc(list[i].effect || '') + '"><span class="jg-link-no">' + (i + 1) + '</span><span class="jg-link-txt"><b>' + esc(list[i].label) + '</b><em>' + esc(list[i].short || '') + '</em></span></div>';
+      var it = list[i], nm = it.name || String(it.effect || '').split(' · ')[0] || it.label;
+      var sub = it.short || '';
+      if (it.label && it.label !== nm) sub += (sub ? ' · ' : '') + it.label;
+      h += '<div class="jg-link" title="' + esc(it.effect || '') + '"><span class="jg-link-no">' + (i + 1) + '</span><span class="jg-link-txt"><b class="jg-link-name">' + esc(nm) + '</b><em>' + esc(sub) + '</em></span></div>';
     }
     h += '</div></div>';
-    return h;
-  }
-  function jgHexaHtml(data, key) {
-    var j = data.jobs[key], h;
-    if (!hexaEffReady()) {
-      if (typeof hexaEffLoadFailed !== "undefined" && hexaEffLoadFailed) {
-        return '<div class="jg-loading-inline"><span class="jg-loading-ico" aria-hidden="true">🧮</span><strong class="jg-loading-title">6차 강화 순서를 불러오지 못했어요</strong><p class="jg-loading-sub">잠시 후 다시 불러와 주세요.</p><button type="button" class="jg-more" data-jg-hexa-retry>다시 불러오기</button></div>';
-      }
-      return '<div class="jg-loading-inline"><span class="jg-loading-ico" aria-hidden="true">🧮</span><strong class="jg-loading-title">6차 강화 순서를 불러오는 중…</strong><p class="jg-loading-sub">hexa-eff-48.js · 잠시만 기다려 주세요.</p></div>';
-    }
-    var effData = window.HEXA_EFF_DATA, jd = effData && effData.jobs ? effData.jobs[key] : null;
-    if (!jd) return '<div class="jg-loading-inline"><strong class="jg-loading-title">이 직업의 6차 데이터가 없어요</strong></div>';
-    var effJob = { key: key, data: jd };
-    var plan = hexaEffPlan([], effJob);
-    var nodes = (plan && plan.nodes) ? plan.nodes : [];
-    var total = nodes.length;
-    var show = Math.min(jobGuideState.hexaShow || 10, total);
-    h = '<div class="jg-sec jg-hexa-sec">';
-    h += '<div class="jg-hexa-head"><h3 class="jg-hexa-title">' + esc(j.label) + ' 6차 강화 순서</h3><span class="jg-hexa-badge">🧮 조각당 보스 딜 효율 최적화 · ' + esc(String((effData.meta && effData.meta.patchDate) || "1.2.422")) + '</span></div>';
-    h += '<p class="jg-hexa-sub">표준 전분 기준 · 모든 코어 0레벨에서 시작하는 추천 순서예요. (' + esc(String(jd.basis || "")) + ')</p>';
-    h += '<ol class="jg-steps">';
-    for (var i = 0; i < show; i++) {
-      var nd = nodes[i], e = nd.entry || {};
-      var name = String(e.name || "").split("/")[0].trim() || String(e.name || "");
-      var meta = (typeof HEXA_CAT_META !== "undefined" && HEXA_CAT_META[e.type]) ? HEXA_CAT_META[e.type] : null;
-      var delta = e.eff && isFinite(e.eff.delta) ? Number(e.eff.delta) : 0;
-      var eff = e.eff && isFinite(e.eff.eff) ? Number(e.eff.eff) : 0;
-      h += '<li class="jg-step"><span class="jg-step-no">' + (i + 1) + '</span>' +
-        '<div class="jg-step-main"><b class="jg-step-name">' + esc(name) + '</b>' +
-        (meta ? '<span class="jg-step-cat jg-cat-' + esc(String(e.type || "skill")) + '">' + esc(meta.label) + '</span>' : '') + '</div>' +
-        '<div class="jg-step-side"><span class="jg-step-lv">Lv.' + esc(String(e.from)) + '→' + esc(String(e.to)) + '</span>' +
-        '<span class="jg-step-eff">+' + delta.toFixed(2) + '% · ' + eff.toFixed(3) + '%/조각</span></div></li>';
-    }
-    h += '</ol>';
-    if (show < total) {
-      var moreN = Math.min(10, total - show);
-      h += '<button type="button" class="jg-more" data-jg-hexa-more>다음 스텝 더 보기 (+' + moreN + '개) · 남은 ' + (total - show) + '스텝</button>';
-    }
-    h += '<div class="jg-hexa-foot"><span>모든 코어 0레벨 기준 · 내 캐릭터 레벨 기준 1레벨 단위 순서는 HEXA 로드맵 탭에서 볼 수 있어요.</span>' +
-      '<button type="button" class="jg-goto-hexa" data-jg-open-hexa>HEXA 로드맵 열기 ›</button></div></div>';
     return h;
   }
   function renderJobGuide() {
@@ -12715,8 +12663,8 @@ function normEquips(arr) {
     var mineKey = jobGuideMineKey();
     var isPc = jobGuideIsPc();
     var sub = jobGuideState.subtab;
-    if (isPc) { if (sub !== "core" && sub !== "link" && sub !== "hexa") sub = "core"; }
-    else { if (sub !== "core" && sub !== "ability" && sub !== "link" && sub !== "hexa") sub = "core"; }
+    if (isPc) { if (sub !== "core" && sub !== "link") sub = "core"; }
+    else { if (sub !== "core" && sub !== "ability" && sub !== "link") sub = "core"; }
     jobGuideState.subtab = sub;
     var h = '<div class="jg-layout">';
     if (!key) {
@@ -12739,8 +12687,7 @@ function normEquips(arr) {
       h += '<aside class="card jg-profile" aria-label="' + esc(j.label) + ' 프로필">' + jgProfileHtml(data, key, mineKey) + '</aside>';
       h += '<section class="card jg-center">' + jgTabsHtml([["core", "스킬 · 코강"], ["link", "링크 스킬"], ["hexa", "6차 순서"]], sub) + '<div class="jg-body" id="jgBody">';
       if (sub === "core") h += jgCoreHtml(j);
-      else if (sub === "link") h += jgLinkHtml(j);
-      else h += jgHexaHtml(data, key);
+      else h += jgLinkHtml(j);
       h += '</div></section>';
       h += '<aside class="card jg-side" id="jgSwitcher" aria-label="직업 선택">' + jgSwitcherHtml(data, key, jobGuideState.group, mineKey) + '</aside>';
     } else {
@@ -12749,18 +12696,14 @@ function normEquips(arr) {
       h += '<section class="card jg-body" id="jgBody">';
       if (sub === "core") h += jgCoreHtml(j);
       else if (sub === "ability") h += jgAbilityHtml(j);
-      else if (sub === "link") h += jgLinkHtml(j);
-      else h += jgHexaHtml(data, key);
+      else h += jgLinkHtml(j);
       h += '</section>';
     }
     h += '</div>';
     root.innerHTML = h;
-    if (sub === "hexa" && !hexaEffReady() && !(typeof hexaEffLoadFailed !== "undefined" && hexaEffLoadFailed)) {
-      if (!jgHexaBusy) { jgHexaBusy = true; hexaEffLoad(function () { jgHexaBusy = false; renderJobGuide(); }); }
-    }
   }
   function jobGuideClick(ev) {
-    var t = ev.target instanceof Element ? ev.target.closest("[data-jg-group],[data-jg-job],[data-jg-tab],[data-jg-link],[data-jg-hexa-more],[data-jg-toggle-switcher],[data-jg-retry],[data-jg-open-hexa],[data-jg-hexa-retry]") : null;
+    var t = ev.target instanceof Element ? ev.target.closest("[data-jg-group],[data-jg-job],[data-jg-tab],[data-jg-link],[data-jg-toggle-switcher],[data-jg-retry]") : null;
     if (!t) return;
     if (t.hasAttribute("data-jg-group")) {
       jobGuideState.group = t.getAttribute("data-jg-group");
@@ -12769,23 +12712,17 @@ function normEquips(arr) {
       if (jobGuideReady() && window.JOB_GUIDE_DATA.jobs[k]) {
         jobGuideState.jobKey = k;
         jobGuideState.group = window.JOB_GUIDE_DATA.jobs[k].group;
-        jobGuideState.hexaShow = 10;
         jobGuideState.switcherOpen = false;
       }
     } else if (t.hasAttribute("data-jg-tab")) {
+      if (t.getAttribute("data-jg-tab") === "hexa") { jobGuideOpenHexa(); return; }
       jobGuideState.subtab = t.getAttribute("data-jg-tab");
     } else if (t.hasAttribute("data-jg-link")) {
       jobGuideState.linkTab = t.getAttribute("data-jg-link") === "boss" ? "boss" : "hunting";
-    } else if (t.hasAttribute("data-jg-hexa-more")) {
-      jobGuideState.hexaShow = (jobGuideState.hexaShow || 10) + 10;
     } else if (t.hasAttribute("data-jg-toggle-switcher")) {
       jobGuideState.switcherOpen = !jobGuideState.switcherOpen;
     } else if (t.hasAttribute("data-jg-retry")) {
       jobGuideLoadFailed = false; jobGuideLoading = false; renderJobGuide(); return;
-    } else if (t.hasAttribute("data-jg-hexa-retry")) {
-      hexaEffLoadFailed = false; hexaEffLoad(function () { renderJobGuide(); }); return;
-    } else if (t.hasAttribute("data-jg-open-hexa")) {
-      jobGuideOpenHexa(); return;
     }
     renderJobGuide();
   }
