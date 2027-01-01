@@ -1,5 +1,6 @@
-/* 메생이 PWA 오프라인 셸 서비스 워커 (v47)
+/* 메생이 PWA 오프라인 셸 서비스 워커 (v48)
  * - 앱 셸(HTML/CSS/JS/아이콘/보스 이미지/픽셀 폰트)을 캐시해 오프라인에서도 화면이 열리게 합니다.
+ * - v48 — 한계 수련 · 경험치 효율 카드(PC·모바일) + 강화 시뮬레이터 공식 기댓값 요약 박스(PC) · 셸 버전만 v48로 올림(로이 변동 없음)
  * - v47 — 재방문 브라우저의 구버전 HTML 고착 버그 수정:
  *     · HTML 요청(내비게이션 · / · /index.html · /pc/ · /pc/index.html · *.html)은 항상 network-first.
  *       fetch 에 cache:"no-store" 를 줘서 HTTP 캐시의 낡은 HTML 을 받지 않고, 2.8초 안에 응답이 없을 때만 캐시로 폴백합니다.
@@ -20,7 +21,7 @@
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  *   (HTML 안의 SW_SHELL_CACHE 도 함께 맞춰 주세요)
  */
-const CACHE_NAME = "maesaengi-shell-v47";
+const CACHE_NAME = "maesaengi-shell-v48";
 
 /* 느린 회선에서 멈추지 않도록 하는 시간 상한 (밀리초) */
 const INSTALL_CORE_TIMEOUT_MS = 3500;   // 핵심 HTML 1개 (index.html · pc/index.html)

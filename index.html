@@ -444,6 +444,28 @@ body.modal-open { overflow: hidden; }
 
 .panel { display: none; margin-top: 6px; }
 .panel.active { display: block; }
+/* v48 — 🌿 한계 수련 · 경험치 효율 카드 (Lv. 기준 자동) */
+.exp-guide-card { border-color: rgba(75,227,161,0.34); }
+.exp-guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.exp-guide-card .card-title { font-size: 14px; }
+.exp-guide-tag { font-size: 10px; font-weight: 800; color: #a8e6c4; background: rgba(75,227,161,0.12); border: 1px solid rgba(75,227,161,0.36); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.lt-tiers { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.lt-tier-btn { appearance: none; font-family: inherit; font-size: 11px; font-weight: 800; padding: 5px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: #cfd5ef; cursor: pointer; white-space: nowrap; }
+.lt-tier-btn em { font-style: normal; color: var(--muted); font-weight: 700; margin-left: 3px; }
+.lt-tier-btn.is-on { background: rgba(75,227,161,0.18); border-color: var(--mint); color: #eafff5; }
+.lt-tier-btn.is-on em { color: #9ff0cf; }
+.lt-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.lt-fact { background: rgba(10,12,22,0.42); border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px; min-width: 0; }
+.lt-fact span { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-fact strong { display: block; font-size: 14px; font-weight: 900; color: #fff; letter-spacing: -0.01em; white-space: nowrap; }
+.lt-fact.is-key strong { color: var(--mint); }
+.lt-note { margin-top: 6px; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+.lt-unlock { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; }
+.lt-unlock-main { font-size: 14px; font-weight: 800; color: #fff; }
+.lt-unlock-main strong { color: var(--mint); font-size: 17px; font-weight: 900; }
+.lt-unlock-sub { font-size: 11px; color: var(--muted); }
+.lt-tip { margin-top: 7px; font-size: 11.5px; color: #dbe0f6; line-height: 1.55; }
+.lt-tip-k { display: inline-block; font-size: 10px; font-weight: 800; color: #ffd9bd; background: rgba(255,138,61,0.16); border: 1px solid rgba(255,138,61,0.4); border-radius: 999px; padding: 1px 7px; margin-right: 4px; white-space: nowrap; }
 
 /* Section Card */
 .card {
@@ -618,6 +640,7 @@ body.modal-open { overflow: hidden; }
 .tag-maple { background: rgba(255,138,61,0.22); color: var(--maple); }
 .tag-sky { background: rgba(108,184,255,0.18); color: var(--sky); }
 .tag-gray { background: rgba(150,160,185,0.16); color: #c7cddd; }
+.tag-red { background: rgba(255,107,129,0.18); color: #ff9aa9; }
 
 /* Boss Gauge Cards */
 .boss-legend {
@@ -686,6 +709,20 @@ body.modal-open { overflow: hidden; }
 .boss-status-smooth { background: rgba(70,200,220,0.16); color: #b8f0f2; border-color: rgba(70,200,220,0.42); }
 .boss-status-tight { background: rgba(255,138,61,0.2); color: #ffd0a8; border-color: rgba(255,138,61,0.5); }
 .boss-status-unready { background: rgba(150,160,185,0.14); color: #c7cddd; border-color: rgba(150,160,185,0.34); }
+/* v48 — 보스 3구간 트래픽 라이트 (🟢 여유 200%↑ · 🟡 적정·최소컷 100~199% · 🔴 도전·스펙업 필요 100%↓) */
+.boss-status-easy { background: rgba(75,227,161,0.18); color: #a5f2cf; border-color: rgba(75,227,161,0.42); }
+.boss-status-fit { background: rgba(255,200,87,0.18); color: #ffe08f; border-color: rgba(255,200,87,0.46); }
+.boss-status-need { background: rgba(255,107,129,0.18); color: #ffb3c0; border-color: rgba(255,107,129,0.48); }
+.boss-next-goal { font-size: 8px; font-weight: 800; color: #ffb3c0; line-height: 1.15; text-align: center; white-space: normal; word-break: keep-all; }
+.boss-zone-easy .boss-group-label { color: #9af0c9; }
+.boss-zone-fit .boss-group-label { color: #ffd166; }
+.boss-zone-need .boss-group-label { color: #ff9aa9; }
+.boss-zone-group.boss-zone-fit { background: rgba(255,200,87,0.05); border: 1px solid rgba(255,200,87,0.26); border-radius: 12px; padding: 8px 6px 9px; }
+.boss-filter-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin: 8px 0 10px; }
+.boss-filter-row .pill { font-size: 10.5px; padding: 4px 8px; min-height: 30px; }
+.boss-sub-toggle { appearance: none; margin-left: auto; font-family: inherit; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; min-height: 30px; }
+.boss-sub-toggle.is-on { border-style: solid; border-color: var(--sky); background: rgba(108,184,255,0.16); color: #cfe6ff; }
+.boss-sub-note { font-size: 10px; color: var(--muted); white-space: nowrap; width: 100%; }
 .boss-need { font-size: 8px; color: #7d84a8; white-space: nowrap; line-height: 1.2; }
 .boss-eff { font-size: 11.5px; font-weight: 800; color: #fff; white-space: nowrap; line-height: 1.15; letter-spacing: -0.01em; }
 .boss-eff-bar { display: block; width: 88%; height: 3px; box-sizing: border-box; border-radius: 999px; background: #10121e; border: 1px solid #353958; overflow: hidden; margin-top: 1px; }
@@ -1817,8 +1854,8 @@ noscript .wrap { padding-top: 40px; }
 
 
 /* v36 — HEXA 시각적 노드 로드맵 */
-.tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.tab-btn { font-size: 12px; padding: 0 2px; }
+.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tab-btn { font-size: 10.5px; padding: 0 1px; line-height: 1.18; white-space: normal; word-break: keep-all; }
 .hexa-mobile-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 2px 10px; }
 .hexa-mobile-title strong { font-size: 16px; color: #fff; }
 .hexa-mobile-title span { font-size: 11px; color: var(--muted); }
@@ -2124,40 +2161,15 @@ noscript .wrap { padding-top: 40px; }
   <section class="stat-grid" id="statGrid"></section>
 
   <nav class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="overview" role="tab" type="button">성장 요약</button>
+    <button class="tab-btn" data-tab="equips" role="tab" type="button">장착 장비</button>
+    <button class="tab-btn" data-tab="hexa" role="tab" type="button">HEXA 로드맵</button>
     <button class="tab-btn" data-tab="bosses" role="tab" type="button">보스 배율</button>
-    <button class="tab-btn" data-tab="history" role="tab" type="button">성장 기록</button>
-    <button class="tab-btn" data-tab="hexa" role="tab" type="button">HEXA</button>
+    <button class="tab-btn active" data-tab="overview" role="tab" type="button">한눈에 보기</button>
+    <button class="tab-btn" data-tab="history" role="tab" type="button">성장 타임라인</button>
   </nav>
 
-  <!-- Overview Panel -->
-  <section class="panel active" id="panel-overview">
-    <div class="card">
-      <div class="card-head">
-        <h2 class="card-title pixel">주간 성장 그래프</h2>
-        <span class="card-note" id="chartNote">보스 전투력 (만)</span>
-      </div>
-      <div class="chart-pills" id="chartPills">
-        <button class="pill active" data-metric="bossCp" type="button">전투력</button>
-        <button class="pill" data-metric="exp" type="button">경험치 %</button>
-      </div>
-      <div class="week-nav">
-        <button class="week-nav-btn" id="prevWeekBtn" type="button" aria-label="이전 주">‹</button>
-        <div class="week-label pixel" id="weekLabel">-</div>
-        <button class="week-nav-btn" id="nextWeekBtn" type="button" aria-label="다음 주">›</button>
-      </div>
-      <div class="chart-wrap" id="chartWrap"></div>
-      <div class="week-summary" id="weekSummary"></div>
-    </div>
-
-    <div class="card" id="hlCard" hidden>
-      <div class="card-head">
-        <h2 class="card-title pixel">오늘의 핵심 성장</h2>
-        <span class="card-note">어제 대비</span>
-      </div>
-      <div class="hl-list" id="hlList"></div>
-    </div>
-
+  <!-- Equips Panel (v48 — 메뉴 1순위 장착 장비) -->
+  <section class="panel" id="panel-equips">
     <div class="card">
       <div class="card-head">
         <h2 class="card-title pixel">장착 장비 분석</h2>
@@ -2206,6 +2218,45 @@ noscript .wrap { padding-top: 40px; }
     </div>
   </section>
 
+  <!-- Overview Panel -->
+  <section class="panel active" id="panel-overview">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title pixel">주간 성장 그래프</h2>
+        <span class="card-note" id="chartNote">보스 전투력 (만)</span>
+      </div>
+      <div class="chart-pills" id="chartPills">
+        <button class="pill active" data-metric="bossCp" type="button">전투력</button>
+        <button class="pill" data-metric="exp" type="button">경험치 %</button>
+      </div>
+      <div class="week-nav">
+        <button class="week-nav-btn" id="prevWeekBtn" type="button" aria-label="이전 주">‹</button>
+        <div class="week-label pixel" id="weekLabel">-</div>
+        <button class="week-nav-btn" id="nextWeekBtn" type="button" aria-label="다음 주">›</button>
+      </div>
+      <div class="chart-wrap" id="chartWrap"></div>
+      <div class="week-summary" id="weekSummary"></div>
+    </div>
+
+    <!-- v48 — 🌿 한계 수련 · 경험치 효율 (Lv.260+ 표시 · Lv.290+ 단계별 계산) -->
+    <section class="card exp-guide-card" id="expGuideCard" hidden>
+      <div class="exp-guide-head">
+        <h2 class="card-title pixel">🌿 한계 수련 · 경험치 효율</h2>
+        <span class="exp-guide-tag" id="expGuideTag">KMS 1.2.422</span>
+      </div>
+      <div id="expGuideBody"></div>
+    </section>
+
+    <div class="card" id="hlCard" hidden>
+      <div class="card-head">
+        <h2 class="card-title pixel">오늘의 핵심 성장</h2>
+        <span class="card-note">어제 대비</span>
+      </div>
+      <div class="hl-list" id="hlList"></div>
+    </div>
+
+  </section>
+
   <!-- Bosses Panel -->
   <section class="panel" id="panel-bosses">
     <div class="card">
@@ -2216,7 +2267,15 @@ noscript .wrap { padding-top: 40px; }
       <div class="boss-est-banner" id="bossEstBanner" hidden>📐 <span><strong>전투력 기준 추정치 (환산/컨트롤 미반영)</strong> — 실시간 전투력으로 보스별 100% 기준 전투력과 비교한 참고용 배율이에요. 레벨뻥·포스뻥 보정까지 함께 표시해요.</span></div>
       <div class="boss-basis-chip" id="bossBasisChip" hidden></div>
       <div class="boss-legend">
-        <span>타일을 누르면 상세 · 레벨·포스 보정 후 실질 배율 기준 · 350%↑ 순삭 · 200~350% 무난 · 150~200% 빡셈 · &lt;150% 아직 무리</span>
+        <span>타일을 누르면 상세 · 레벨·포스 보정 후 실질 배율 기준 · 🟢 여유 200%↑ · 🟡 적정·최소컷 100~199% · 🔴 도전·스펙업 필요 100%↓</span>
+      </div>
+      <div class="boss-filter-row" id="bossTierFilters" role="group" aria-label="배율 구간 필터">
+        <button class="pill active" data-btier="all" type="button">전체</button>
+        <button class="pill" data-btier="easy" type="button">🟢 여유</button>
+        <button class="pill" data-btier="fit" type="button">🟡 적정</button>
+        <button class="pill" data-btier="need" type="button">🔴 도전</button>
+        <button class="boss-sub-toggle" id="bossShowAllBtn" data-bshow-all type="button" aria-pressed="false">하위 난이도 포함</button>
+        <span class="boss-sub-note" id="bossSubNote"></span>
       </div>
       <div id="bossList"></div>
     </div>
@@ -2280,7 +2339,7 @@ noscript .wrap { padding-top: 40px; }
       <span aria-hidden="true">·</span>
       <button type="button" class="foot-link-btn" id="openSettingsFooter">데이터 관리</button>
     </div>
-    <p class="foot-ver">메생이 v47</p>
+    <p class="foot-ver">메생이 v48</p>
   </footer>
 </div>
 
@@ -5500,7 +5559,7 @@ function normEquips(arr) {
     exp: { label: "경험치 (%)", color: "#3b82f6", color2: "#93c5fd", fmt: function (v) { return v.toFixed(1) + "%"; }, fmtShort: function (v) { return v.toFixed(1) + "%"; }, fmtDiff: function (d) { return (d >= 0 ? "+" : "") + d.toFixed(2) + "%p"; } }
   };
   var dayNames = ["월", "화", "수", "목", "금", "토", "일"];
-  var state = { metric: "bossCp", weekMon: null, weekUserPicked: false, bossGroupOpen: { graduated: false, next: false } };
+  var state = { metric: "bossCp", weekMon: null, weekUserPicked: false, bossTier: "all", bossShowAll: false, ltTier: 1, bossGroupOpen: { easy: true, fit: true, need: true } };
   var historyMap = new Map();
   var growthRowMap = new Map();
   var weekBounds = { min: null, max: null };
@@ -6871,13 +6930,20 @@ function normEquips(arr) {
 
   /* v39.5 — 배율 4단계 체감 라벨 (기준: 레벨·포스 반영 실질 배율)
    *   350%↑ 순삭(초록) · 200~350% 무난(파랑/청록) · 150~200% 빡셈(주황) · <150% 아직 무리(회색) */
+  /* v48 — 보스 3구간 트래픽 라이트: 🟢 여유(200%↑) · 🟡 적정·최소컷(100~199%) · 🔴 도전·스펙업 필요(100%↓) */
   function bossTierInfo(pct) {
     var p = Number(pct) || 0;
-    if (p >= 350) return { key: "sweep", label: "순삭", tone: "tag-mint", bar: "linear-gradient(90deg, #2fbf85, #7de8c0)" };
-    if (p >= 200) return { key: "smooth", label: "무난", tone: "tag-sky", bar: "linear-gradient(90deg, #2f86d9, #45d6cf)" };
-    if (p >= 150) return { key: "tight", label: "빡셈", tone: "tag-maple", bar: "linear-gradient(90deg, #ff7a3d, #ffc857)" };
-    return { key: "unready", label: "아직 무리", tone: "tag-gray", bar: "linear-gradient(90deg, #6b7288, #9aa3b8)" };
+    if (p >= 200) return { key: "easy", label: "여유", tone: "tag-mint", bar: "linear-gradient(90deg, #2fbf85, #7de8c0)" };
+    if (p >= 100) return { key: "fit", label: "적정 · 최소컷", tone: "tag-gold", bar: "linear-gradient(90deg, #d9a11e, #ffd166)" };
+    return { key: "need", label: "스펙업 필요", tone: "tag-red", bar: "linear-gradient(90deg, #d9536a, #ff8b9c)" };
   }
+  function bossZoneKey(eff) { return eff >= 200 ? "easy" : (eff >= 100 ? "fit" : "need"); }
+  var BOSS_DIFF_RANK = { easy: 0, normal: 1, hard: 2, chaos: 3, extreme: 4, champion: 5 };
+  function bossDiffRank(name) {
+    var k = bossDiffInfo(name).key;
+    return Object.prototype.hasOwnProperty.call(BOSS_DIFF_RANK, k) ? BOSS_DIFF_RANK[k] : 0;
+  }
+  function bossBaseName(name) { return String(name || "").replace(/^(익스트림|카오스|하드|노멀|이지)\s+/, ""); }
 
   /* ================================================================== *
    *  v20 — KMS 보스 레벨뻥(레벨 차이 보정) · 포스뻥(아케인/어센틱포스 보정)
@@ -7117,18 +7183,28 @@ function normEquips(arr) {
   }
   function bossEffGroups() {
     var ratios = displayBossRatios() || {};
-    var out = { active: [], graduated: [], next: [] };
-    [].concat(ratios.active || [], ratios.graduated || [], ratios.next || []).forEach(function (b) {
-      var eff = bossEffOf(b);
-      var key = eff >= 350 ? "graduated" : (eff >= 150 ? "active" : "next");
-      out[key].push({ b: b, eff: eff });
+    var all = [].concat(ratios.active || [], ratios.graduated || [], ratios.next || []);
+    var items = all.map(function (b) {
+      return { b: b, eff: bossEffOf(b), base: bossBaseName(b.name), rank: bossDiffRank(b.name) };
     });
-    ["active", "graduated", "next"].forEach(function (k) {
+    /* v48 — 하위 난이도 자동 숨김: 같은 보스의 더 높은 난이도가 이미 여유(>=200%)면 이 난이도는 숨김.
+     *   '하위 난이도 포함' 토글(state.bossShowAll)을 켜면 전부 표시 */
+    var hiddenLower = 0;
+    var shown = items;
+    if (!state.bossShowAll) {
+      shown = items.filter(function (it) {
+        var hide = items.some(function (o) { return o.base === it.base && o.rank > it.rank && o.eff >= 200; });
+        if (hide) hiddenLower++;
+        return !hide;
+      });
+    }
+    var out = { easy: [], fit: [], need: [], hiddenLower: hiddenLower, totalAll: items.length, totalShown: shown.length };
+    shown.forEach(function (it) { out[bossZoneKey(it.eff)].push(it); });
+    ["easy", "fit", "need"].forEach(function (k) {
       out[k].sort(function (x, y) { return y.eff - x.eff; });
     });
     return out;
   }
-
     /* v38.2 — 보스 타일: 난이도 리본(EASY/NORMAL/HARD/CHAOS/EXTREME) + 얼굴 이미지 */
   function bossDiffInfo(name) {
     var n = String(name || "");
@@ -7163,6 +7239,8 @@ function normEquips(arr) {
     var eff = isFinite(info.effPct) ? Number(info.effPct) : (Number(b.pct) || 0);
     var tier = bossTierInfo(eff);
     var cpNeed = (b.cpNeed !== undefined && b.cpNeed !== null) ? b.cpNeed : (b.cp || 0);
+    var cpNow = (b.cpNow > 0) ? Number(b.cpNow) : 0;
+    if (!(cpNow > 0) && cpNeed > 0) cpNow = cpNeed * (Number(b.pct) || 0) / 100;
     var diff = bossDiffInfo(b.name);
     var effText = eff >= 999 ? "999%+" : fmtPct1(eff);
     var barW = clamp((eff / 400) * 100, 0, 100).toFixed(1);
@@ -7170,7 +7248,13 @@ function normEquips(arr) {
     var warnLv = !!(info.level && info.level.state === "short");
     var warnF = !!(info.force && info.force.state === "short");
     var aria = b.name + " " + diff.label + " · 실질 배율 " + effText + " · " + tier.label;
-    return '<article class="boss-card" tabindex="0" aria-label="' + esc(aria) + '">' +
+    /* v48 — 🔴 도전/스펙업 필요 구간: 100% 기준 전투력까지 부족한 전투력 */
+    var goalHtml = "";
+    if (eff < 100 && cpNeed > 0 && cpNow > 0) {
+      var extra = Math.max(0, cpNeed - cpNow);
+      goalHtml = '<span class="boss-next-goal" title="100% 기준 전투력까지 부족한 전투력">다음 목표 +' + esc(fmtMan(extra)) + "</span>";
+    }
+    return '<article class="boss-card boss-zone-card boss-zone-' + tier.key + '" tabindex="0" aria-label="' + esc(aria) + '">' +
       '<div class="boss-face-wrap">' +
         (imgSrc ? '<img class="boss-face" src="' + esc(imgSrc) + '" alt="" loading="lazy" decoding="async" />' : '<div class="boss-face boss-face-none" aria-hidden="true"></div>') +
         (warnLv ? '<span class="boss-warn boss-warn-lv" title="레벨 부족" aria-label="레벨 부족">LV</span>' : "") +
@@ -7183,11 +7267,11 @@ function normEquips(arr) {
         (cpNeed > 0 ? '<span class="boss-need">기준 ' + esc(fmtMan(cpNeed)) + "</span>" : "") +
         '<span class="boss-eff pixel">' + esc(effText) + "</span>" +
         '<span class="boss-eff-bar" aria-hidden="true"><span class="boss-eff-fill" style="width:' + barW + "%;background:" + tier.bar + '"></span></span>' +
+        goalHtml +
       "</div>" +
       bossTipHtml(b, info, ctx, tier) +
       "</article>";
   }
-
   /* v29 — 보스 상세 툴팁(다크 글래스 팝오버): PC 호버·키보드 포커스 / 모바일·미니앱 탭 토글 */
   var BOSS_TIP = { el: null, anchor: null, source: "" };
   function hideBossTip() {
@@ -7296,46 +7380,49 @@ function normEquips(arr) {
 
   function renderBosses() {
     hideBossTip();
+    document.querySelectorAll("#bossTierFilters .pill").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-btier") === state.bossTier);
+    });
     var list = el("bossList");
     list.innerHTML = "";
     var estBanner = el("bossEstBanner");
     if (estBanner) estBanner.hidden = !hasEstimatedBosses();
     if (typeof updateBossBasisChip === "function") updateBossBasisChip();
     var bossRatios = bossEffGroups();
-    var total = bossRatios.active.length + bossRatios.graduated.length + bossRatios.next.length;
+    var total = bossRatios.totalShown;
+    var showAllBtn = el("bossShowAllBtn");
+    if (showAllBtn) {
+      showAllBtn.classList.toggle("is-on", !!state.bossShowAll);
+      showAllBtn.setAttribute("aria-pressed", state.bossShowAll ? "true" : "false");
+    }
+    var subNote = el("bossSubNote");
+    if (subNote) {
+      subNote.textContent = bossRatios.hiddenLower > 0
+        ? ("하위 난이도 " + bossRatios.hiddenLower + "종 숨김 · " + bossRatios.totalShown + "/" + bossRatios.totalAll + "종")
+        : (bossRatios.totalShown + "종");
+    }
     if (!total) {
       list.innerHTML = '<div class="empty-note">보스 배율 기록이 아직 없어요. 캐릭터·스펙 설정에서 JSON을 가져오거나 샘플 데이터를 불러와 보세요.</div>';
       return;
     }
+    /* v48 — 3구간 트래픽 라이트: 🟢 여유(200%↑) · 🟡 적정·최소컷(100~199%) · 🔴 도전·스펙업 필요(100%↓) */
     var groups = [
-      { key: "active", label: "주력 공략 150~350%" },
-      { key: "graduated", label: "순삭 · 졸업 350%+" },
-      { key: "next", label: "도전 준비 <150%" }
+      { key: "easy", label: "🟢 여유 (200%↑)" },
+      { key: "fit", label: "🟡 적정 · 최소컷 (100~199%)" },
+      { key: "need", label: "🔴 도전 / 스펙업 필요 (100%↓)" }
     ];
     groups.forEach(function (g) {
-      /* v39.5 — 구간·정렬 모두 실질 배율(레벨·포스 보정 후) 기준 · bossEffGroups 가 이미 내림차순 정렬 */
-      var items = (bossRatios[g.key] || []).slice();
-      var collapsible = g.key !== "active";
-      var open = !collapsible || !!state.bossGroupOpen[g.key];
-      var head = document.createElement(collapsible ? "button" : "div");
-      if (collapsible) {
-        head.type = "button";
-        head.className = "boss-group-label boss-group-toggle";
-        head.setAttribute("data-boss-group", g.key);
-        head.setAttribute("aria-expanded", open ? "true" : "false");
-        head.innerHTML = '<span class="boss-group-title"><span class="boss-group-chev" aria-hidden="true">' + (open ? "▾" : "▸") + '</span><span>' + esc(g.label) + '</span><span class="boss-group-hint">' + (open ? "접기" : "펼치기") + '</span></span><span class="boss-group-count">' + items.length + "종</span>";
-      } else {
-        head.className = "boss-group-label boss-group-static";
-        head.innerHTML = '<span class="boss-group-title"><span>' + esc(g.label) + '</span></span><span class="boss-group-count">' + items.length + "종</span>";
-      }
+      var allItems = (bossRatios[g.key] || []).slice();
+      var items = (state.bossTier === "all" || state.bossTier === g.key) ? allItems : [];
+      if (!items.length) return;
+      var open = state.bossTier !== "all" ? true : (state.bossGroupOpen[g.key] !== false);
+      var head = document.createElement("button");
+      head.type = "button";
+      head.className = "boss-group-label boss-group-toggle";
+      head.setAttribute("data-boss-group", g.key);
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+      head.innerHTML = '<span class="boss-group-title"><span class="boss-group-chev" aria-hidden="true">' + (open ? "▾" : "▸") + '</span><span>' + esc(g.label) + '</span><span class="boss-group-hint">' + (open ? "접기" : "펼치기") + '</span></span><span class="boss-group-count">' + items.length + "종</span>";
       list.appendChild(head);
-      if (!items.length) {
-        var note = document.createElement("div");
-        note.className = "empty-note small";
-        note.textContent = "이 구간에 기록된 보스가 없어요.";
-        list.appendChild(note);
-        return;
-      }
       if (!open) return;
       var wrap = document.createElement("div");
       wrap.className = "boss-grid";
@@ -8986,11 +9073,82 @@ function normEquips(arr) {
     }
   }
 
+  /* ------------------------------------------------------------------ *
+   *  v48 — 🌿 한계 수련 · 경험치 효율 (KMS 1.2.422 · 2026.12.17 공식 수치 · PC와 동일)
+   *  · 1~7단계: 최종뎀 감소 45/60/70/75/80/85/90% · 경험치 1.5/1.7/1.9/2.05/2.2/2.35/2.5배
+   *  · 전 단계 9,000마리 · Lv.290+ · 에리온의 동력석 1개 (레벨 범위 100마리 처치 시 월드당 하루 1개, 0시 초기화)
+   *  · 원킬 배수 = 100 ÷ (100 − 최종뎀 감소%) · 분전 처치율 = 100 ÷ 경험치 배율 (공식 단계표에서 파생)
+   * ------------------------------------------------------------------ */
+  var LT_TIERS = [
+    { tier: 1, dmg: 45, exp: 1.5 },
+    { tier: 2, dmg: 60, exp: 1.7 },
+    { tier: 3, dmg: 70, exp: 1.9 },
+    { tier: 4, dmg: 75, exp: 2.05 },
+    { tier: 5, dmg: 80, exp: 2.2 },
+    { tier: 6, dmg: 85, exp: 2.35 },
+    { tier: 7, dmg: 90, exp: 2.5 }
+  ];
+  function ltTierOf(t) {
+    var want = Number(t) || 1, hit = LT_TIERS[0];
+    LT_TIERS.forEach(function (x) { if (x.tier === want) hit = x; });
+    return hit;
+  }
+  function ltOneShotMul(t) { return 100 / (100 - t.dmg); }
+  function ltBreakEven(t) { return 100 / t.exp; }
+  function ltFmtMul(v) { return (v >= 10 ? v.toFixed(1) : v.toFixed(2).replace(/\.?0+$/, "")) + "×"; }
+  function ltEpicDungeon(level) {
+    if (level >= 290) return "아우룸 레기스";
+    if (level >= 280) return "악몽선경";
+    if (level >= 270) return "앵글러 컴퍼니";
+    if (level >= 260) return "하이마운틴";
+    return "";
+  }
+  function ltTipHtml(level) {
+    var parts = ["일일 몬스터파크"];
+    if (new Date().getDay() === 0) parts.unshift("일요일 몬스터파크 경험치 1.5배");
+    parts.push("에픽 던전 ‘" + ltEpicDungeon(level) + "’ 주 3회(목 0시 초기화)");
+    return '<div class="lt-tip"><span class="lt-tip-k">오늘의 경험치 한 줄</span>' + esc(parts.join(" → ")) + " → 남는 시간 사냥</div>";
+  }
+  function expGuideBodyHtml(level) {
+    if (level >= 290) {
+      var t = ltTierOf(state.ltTier);
+      var tiersHtml = LT_TIERS.map(function (x) {
+        var on = x.tier === t.tier;
+        return '<button type="button" class="lt-tier-btn' + (on ? " is-on" : "") + '" data-lt-tier="' + x.tier + '" aria-pressed="' + (on ? "true" : "false") + '">' + x.tier + '단계<em>' + x.exp + "×</em></button>";
+      }).join("");
+      return '<div class="lt-tiers" role="group" aria-label="한계 수련 단계">' + tiersHtml + '</div>' +
+        '<div class="lt-facts">' +
+          '<div class="lt-fact is-key" title="최종 데미지 ' + t.dmg + '% 감소 상태에서 같은 몬스터를 한 방에 잡으려면 필요한 데미지 = 지금의 ' + ltFmtMul(ltOneShotMul(t)) + '"><span>원킬 배수</span><strong>' + ltFmtMul(ltOneShotMul(t)) + '</strong></div>' +
+          '<div class="lt-fact"><span>경험치</span><strong>' + t.exp + '배</strong></div>' +
+          '<div class="lt-fact"><span>최종뎀</span><strong>−' + t.dmg + '%</strong></div>' +
+          '<div class="lt-fact" title="수련 없이 잡는 속도의 ' + Math.round(ltBreakEven(t)) + '% 이상으로 잡으면 시간당 경험치가 분전 이상 (룬·버닝 경험치 제외)"><span>분전 처치율</span><strong>' + Math.round(ltBreakEven(t)) + '%</strong></div>' +
+        '</div>' +
+        '<div class="lt-note">전 단계 9,000마리 · Lv.290+ · 에리온의 동력석 1개(레벨 범위 100마리 처치 시 월드당 하루 1개, 0시 초기화) · 룬·버닝 필드 경험치는 배율 제외</div>' +
+        ltTipHtml(level);
+    }
+    var dday = 290 - level;
+    return '<div class="lt-unlock" title="Lv.290을 달성하면 한계 수련이 열려요">' +
+        '<span class="lt-unlock-main">Lv.290 한계 수련 해금까지 <strong>D-' + dday + '</strong></span>' +
+        '<span class="lt-unlock-sub">지금 Lv.' + level + ' · 해금 후 9,000마리 · 경험치 1.5~2.5배 · 최종뎀 −45~90%</span>' +
+      '</div>' + ltTipHtml(level);
+  }
+  function renderExpGuide() {
+    var card = el("expGuideCard");
+    if (!card) return;
+    var lv = (DATA && DATA.character) ? Math.round(toNum(DATA.character.level, 0)) : 0;
+    var body = el("expGuideBody"), tag = el("expGuideTag");
+    if (!(lv >= 260) || !body) { card.hidden = true; if (body) body.innerHTML = ""; return; }
+    card.hidden = false;
+    if (tag) tag.textContent = lv >= 290 ? "KMS 1.2.422 · 해금" : "KMS 1.2.422 · D-" + (290 - lv);
+    body.innerHTML = expGuideBodyHtml(lv);
+  }
+
   function renderAll() {
     computeHistoryIndex();
     renderHero();
     renderStats();
     renderHighlights();
+    renderExpGuide();
     renderEquips();
     renderBosses();
     renderHistory();
@@ -9976,6 +10134,21 @@ function normEquips(arr) {
       });
     }
 
+    // v48 — 보스 3구간 필터 · 하위 난이도 포함 토글
+    document.querySelectorAll("#bossTierFilters .pill").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        state.bossTier = pill.getAttribute("data-btier") || "all";
+        renderBosses();
+      });
+    });
+    var bossShowAllBtnEl = el("bossShowAllBtn");
+    if (bossShowAllBtnEl) {
+      bossShowAllBtnEl.addEventListener("click", function () {
+        state.bossShowAll = !state.bossShowAll;
+        renderBosses();
+      });
+    }
+
     // Chart metric pills
     document.querySelectorAll("#chartPills .pill").forEach(function (pill) {
       pill.addEventListener("click", function () { renderChart(pill.getAttribute("data-metric")); });
@@ -10164,6 +10337,8 @@ function normEquips(arr) {
       if (!(t instanceof Element)) return;
       if (t.closest("[data-open-settings]")) { openSettings(false); return; }
       if (t.closest("[data-load-sample]")) { loadSample(); return; }
+      var ltBtn = t.closest("[data-lt-tier]");
+      if (ltBtn) { state.ltTier = Number(ltBtn.getAttribute("data-lt-tier")) || 1; renderExpGuide(); return; }
       var closer = t.closest("[data-close-modal]");
       if (closer) { closeModal(closer.closest(".modal-backdrop")); }
     });
@@ -10210,7 +10385,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v47"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v48"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
