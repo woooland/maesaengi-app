@@ -1857,7 +1857,7 @@ noscript .wrap { padding-top: 40px; }
 
 
 /* v36 — HEXA 시각적 노드 로드맵 */
-.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tab-btn { font-size: 10.5px; padding: 0 1px; line-height: 1.18; white-space: normal; word-break: keep-all; }
 .hexa-mobile-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 2px 10px; }
 .hexa-mobile-title strong { font-size: 16px; color: #fff; }
@@ -2042,6 +2042,111 @@ noscript .wrap { padding-top: 40px; }
   .hexa-tip.is-open { animation: hexaTipUp .16s ease-out; }
 }
 @keyframes hexaTipUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* v49 — 📘 직업 가이드 (전 직업 48종 · data/job-guide-48.js 지연 로드) */
+.jg-loading-card { text-align: center; padding: 30px 16px !important; }
+.jg-loading-ico { display: block; font-size: 26px; margin-bottom: 6px; }
+.jg-loading-title { display: block; font-size: 14.5px; font-weight: 800; color: #fff; word-break: keep-all; }
+.jg-loading-sub { margin: 6px auto 0; max-width: 480px; font-size: 12px; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+.jg-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "head side" "body side"; gap: 0 16px; align-items: start; }
+.jg-head-card { grid-area: head; padding: 16px 18px 12px; }
+.jg-side { grid-area: side; align-self: start; position: sticky; top: 14px; padding: 14px 14px 16px; margin-top: 0; }
+#jgBody { grid-area: body; min-width: 0; }
+.jg-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.jg-side-head b { font-size: 14px; font-weight: 800; color: #fff; }
+.jg-side-head span { font-size: 11px; color: var(--muted); }
+.jg-groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+.jg-group { appearance: none; border: 1px solid var(--line); background: var(--bg-elev); color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 6px 0; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.jg-group:hover { color: #fff; border-color: rgba(255,138,61,0.5); }
+.jg-group.is-on { background: linear-gradient(135deg, var(--maple), var(--maple-deep)); border-color: transparent; color: #fff; }
+.jg-class-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.jg-class { appearance: none; display: block; width: 100%; border: 1px solid var(--line); background: rgba(14,16,26,0.42); color: #dfe3ff; font-family: inherit; font-size: 12px; font-weight: 700; padding: 8px 8px; border-radius: 10px; cursor: pointer; text-align: left; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jg-class:hover { border-color: rgba(255,138,61,0.55); color: #fff; }
+.jg-class.is-on { border-color: var(--maple); background: rgba(255,138,61,0.16); color: #fff; }
+.jg-class.is-mine:not(.is-on) { border-color: rgba(75,227,161,0.45); color: #c9ffe8; }
+.jg-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.jg-job-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jg-job-name { margin: 0; font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.01em; line-height: 1.25; }
+.jg-group-badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(167,139,250,0.16); border: 1px solid rgba(167,139,250,0.44); color: #d9ccff; white-space: nowrap; }
+.jg-mine-badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(75,227,161,0.14); border: 1px solid rgba(75,227,161,0.42); color: #a5f2cf; white-space: nowrap; }
+.jg-weapon-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.jg-weapon { display: inline-flex; align-items: baseline; gap: 5px; font-size: 12px; background: rgba(10,12,22,0.42); border: 1px solid var(--line); border-radius: 10px; padding: 4px 9px; white-space: nowrap; }
+.jg-weapon em { font-style: normal; font-size: 10.5px; color: var(--muted-2); font-weight: 700; }
+.jg-weapon b { font-weight: 800; color: #fff; }
+.jg-subtabs { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+.jg-subtab { appearance: none; font-family: inherit; font-size: 12.5px; font-weight: 800; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.jg-subtab:hover { color: #fff; border-color: rgba(255,138,61,0.5); }
+.jg-subtab.is-on { background: linear-gradient(135deg, var(--maple), var(--maple-deep)); border-color: transparent; color: #fff; }
+.jg-card { margin-top: 12px; padding: 16px 18px; }
+.jg-sec { padding: 0 0 14px; }
+.jg-sec + .jg-sec { padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.jg-sec:last-child { padding-bottom: 0; }
+.jg-sec-title { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin: 0 0 9px; font-size: 14px; font-weight: 800; color: #fff; }
+.jg-sec-em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
+.jg-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.jg-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: #e8ebff; background: rgba(14,16,26,0.46); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; white-space: nowrap; min-width: 0; }
+.jg-pill .jg-rank { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; font-size: 10px; font-weight: 900; color: #1a1c2d; background: linear-gradient(135deg, var(--gold), #ffe6a8); }
+.jg-pill.is-required { border-color: rgba(255,138,61,0.42); color: #ffe1c4; }
+.jg-pill.is-common { border-color: rgba(108,184,255,0.34); color: #d5e8ff; }
+.jg-pill.is-special { border-color: rgba(167,139,250,0.42); color: #e3d9ff; }
+.jg-ab-list { display: grid; gap: 6px; }
+.jg-ab { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #eef0ff; background: rgba(14,16,26,0.42); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.jg-ab-no { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 50%; font-size: 10.5px; font-weight: 900; color: #1a1c2d; background: linear-gradient(135deg, var(--maple), var(--gold)); }
+.jg-ab-text { min-width: 0; word-break: keep-all; }
+.jg-link-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
+.jg-link-head .jg-sec-title { margin: 0; }
+.jg-link-toggle { display: inline-flex; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
+.jg-link-btn { appearance: none; border: 0; background: transparent; color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 4px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.jg-link-btn.is-on { background: linear-gradient(135deg, var(--maple), var(--maple-deep)); color: #fff; }
+.jg-link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.jg-link { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; background: rgba(14,16,26,0.42); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; }
+.jg-link b { font-size: 12.5px; font-weight: 800; color: #fff; white-space: nowrap; flex: 0 0 auto; }
+.jg-link em { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted); text-align: right; line-height: 1.3; word-break: keep-all; }
+.jg-hexa-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jg-hexa-title { margin: 0; font-size: 15px; font-weight: 800; color: #fff; }
+.jg-hexa-badge { font-size: 10.5px; font-weight: 800; color: #cfe6ff; background: rgba(108,184,255,0.14); border: 1px solid rgba(108,184,255,0.38); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.jg-hexa-sub { margin: 6px 0 10px; font-size: 11.5px; color: var(--muted); word-break: keep-all; }
+.jg-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.jg-step { display: flex; align-items: center; gap: 8px; background: rgba(14,16,26,0.42); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-width: 0; }
+.jg-step-no { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 900; color: #1a1c2d; background: linear-gradient(135deg, var(--gold), #ffe6a8); }
+.jg-step-main { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
+.jg-step-name { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jg-step-cat { flex: 0 0 auto; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+.jg-step-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.jg-step-lv { font-size: 12px; font-weight: 800; color: #ffe6a8; white-space: nowrap; }
+.jg-step-eff { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.jg-more { appearance: none; display: block; width: 100%; margin-top: 8px; font-family: inherit; font-size: 12px; font-weight: 800; padding: 9px 10px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: #dfe3ff; cursor: pointer; }
+.jg-more:hover { border-color: var(--sky); color: #fff; }
+.jg-hexa-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 11px; color: var(--muted); }
+.jg-hexa-foot span { word-break: keep-all; }
+.jg-goto-hexa { appearance: none; font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255,138,61,0.45); background: rgba(255,138,61,0.14); color: #ffd9b8; cursor: pointer; white-space: nowrap; }
+.jg-mobile-pick { display: none; }
+.jg-cat-skill { background: rgba(143,123,255,0.22); color: #cfc4ff; }
+.jg-cat-skill3 { background: rgba(167,139,250,0.22); color: #d9ccff; }
+.jg-cat-mastery { background: rgba(255,138,61,0.22); color: #ffd0a8; }
+.jg-cat-boost { background: rgba(108,184,255,0.22); color: #cfe6ff; }
+.jg-cat-common { background: rgba(75,227,161,0.2); color: #a5f2cf; }
+.jg-cat-jobcommon { background: rgba(255,200,87,0.2); color: #ffe6a8; }
+
+/* v49 — 직업 가이드 모바일 (390px): 직업 선택 접이식 + 1열 */
+.jg-main { display: block; }
+.jg-side { display: none; position: static; margin-top: 10px; }
+.jg-side.is-open { display: block; }
+.jg-head-card { padding: 13px 14px 10px; }
+.jg-card { padding: 13px 14px; }
+.jg-job-name { font-size: 19px; }
+.jg-mobile-pick { display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto; appearance: none; font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,138,61,0.45); background: rgba(255,138,61,0.14); color: #ffd9b8; cursor: pointer; white-space: nowrap; }
+.jg-subtabs { margin-top: 11px; gap: 5px; }
+.jg-subtab { font-size: 12px; padding: 7px 12px; }
+.jg-class-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jg-link { flex-direction: column; align-items: flex-start; gap: 1px; }
+.jg-link em { text-align: left; }
+.jg-pill { font-size: 12px; padding: 5px 9px; }
+.jg-ab { font-size: 12.5px; padding: 7px 9px; }
+.jg-step { padding: 6px 8px; gap: 6px; }
+.jg-step-name { font-size: 12.5px; }
+.jg-step-eff { font-size: 9.5px; }
+
 </style>
 <script>
 /* v39.4 — 픽셀 폰트(Galmuri11)는 첫 화면 load 이후에 등록해 첫 로드가 폰트를 기다리지 않게 해요.
@@ -2166,6 +2271,7 @@ noscript .wrap { padding-top: 40px; }
   <nav class="tabs" role="tablist">
     <button class="tab-btn" data-tab="equips" role="tab" type="button">장착 장비</button>
     <button class="tab-btn" data-tab="hexa" role="tab" type="button">HEXA 로드맵</button>
+    <button class="tab-btn" data-tab="jobguide" role="tab" type="button">직업 가이드</button>
     <button class="tab-btn" data-tab="bosses" role="tab" type="button">보스 배율</button>
     <button class="tab-btn active" data-tab="overview" role="tab" type="button">한눈에 보기</button>
     <button class="tab-btn" data-tab="history" role="tab" type="button">성장 타임라인</button>
@@ -2325,6 +2431,11 @@ noscript .wrap { padding-top: 40px; }
     <div id="hexaRoadmap"></div>
   </section>
 
+  <!-- 직업 가이드 Panel (v49 — 전 직업 48종 · 열 때만 지연 렌더) -->
+  <section class="panel" id="panel-jobguide">
+    <div id="jobGuideRoot"></div>
+  </section>
+
   <div class="actions">
     <button class="action-link primary" id="openSettingsAction" type="button">캐릭터·스펙 설정</button>
     <button class="action-link" id="openBackupAction" type="button">백업 내보내기 · 가져오기</button>
@@ -2343,7 +2454,7 @@ noscript .wrap { padding-top: 40px; }
       <span aria-hidden="true">·</span>
       <button type="button" class="foot-link-btn" id="openSettingsFooter">데이터 관리</button>
     </div>
-    <p class="foot-ver">메생이 v48.1</p>
+    <p class="foot-ver">메생이 v49</p>
   </footer>
 </div>
 
@@ -9164,6 +9275,8 @@ function normEquips(arr) {
     // v36 — HEXA 탭은 실제로 열려 있을 때만 갱신 (초기 로딩 영향 없음)
     var activeTabBtn = document.querySelector(".tab-btn.active");
     if (activeTabBtn && activeTabBtn.getAttribute("data-tab") === "hexa") renderHexaView();
+    // v49 — 직업 가이드도 열려 있을 때만 갱신
+    if (activeTabBtn && activeTabBtn.getAttribute("data-tab") === "jobguide") renderJobGuide();
   }
 
   /* ------------------------------------------------------------------ *
@@ -10095,6 +10208,8 @@ function normEquips(arr) {
    *  Events
    * ------------------------------------------------------------------ */
   function bindEvents() {
+    // v49 — 직업 가이드 (직업군 · 직업 · 서브탭 · 링크 토글 · 6차 더 보기) 클릭 위임
+    document.addEventListener("click", jobGuideClick);
     if (el("refreshBtn")) el("refreshBtn").addEventListener("click", refreshCurrent);
     if (el("saveCardTop")) el("saveCardTop").addEventListener("click", saveSummaryCard);
 
@@ -10123,6 +10238,7 @@ function normEquips(arr) {
         document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
         document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("active", p.id === "panel-" + target); });
         if (target === "hexa") renderHexaView();
+        if (target === "jobguide") renderJobGuide();
         scheduleScrollRemote();
       });
     });
@@ -10392,7 +10508,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v48-1"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v49"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
@@ -10512,6 +10628,266 @@ function normEquips(arr) {
           });
       })
       .catch(function () { hide(); }); // 오프라인 · 응답 없음 등 → 조용히 숨김
+  }
+
+  function jobGuideOpenHexa() {
+    var b = document.querySelector('.tab-btn[data-tab="hexa"]');
+    if (b) b.click();
+  }
+
+  /* ================================================================== *
+   *  v49 — 📘 직업 가이드 (전 직업 48종 · PC · 모바일 동일 로직)
+   *   · 데이터: data/job-guide-48.js 를 직업 가이드 탭을 열 때만 지연 로드 (첫 화면 영향 없음)
+   *   · 6차 순서: data/hexa-eff-48.js 를 hexaEffPlan(조각당 보스 딜 효율 엔진) 그대로 사용 — 6차 데이터 중복 없음
+   *   · 직업 자동 선택: 검색한 캐릭터의 직업 → 해당 직업 가이드 / 다른 직업은 오른쪽(모바일: 접이식)에서 선택
+   * ================================================================== */
+  var jobGuideState = { jobKey: null, group: null, subtab: "core", linkTab: "hunting", switcherOpen: false, hexaShow: 10, charSig: "" };
+  var jobGuideLoading = false, jobGuideWaiters = [], jobGuideLoadFailed = false, jgHexaBusy = false;
+
+  function jobGuideReady() { return !!(window.JOB_GUIDE_DATA && window.JOB_GUIDE_DATA.jobs); }
+  function jobGuideDataUrl() { return /\/pc(\/|$)/.test(location.pathname) ? "../data/job-guide-48.js" : "data/job-guide-48.js"; }
+  function jobGuideLoad(cb) {
+    if (jobGuideReady()) { if (typeof cb === "function") cb(true); return; }
+    if (typeof cb === "function") jobGuideWaiters.push(cb);
+    if (jobGuideLoading) return;
+    jobGuideLoading = true;
+    var s = document.createElement("script");
+    s.src = jobGuideDataUrl(); s.async = true;
+    var finish = function (ok) {
+      jobGuideLoading = false;
+      if (!(ok && jobGuideReady())) jobGuideLoadFailed = true;
+      var q = jobGuideWaiters.slice(); jobGuideWaiters = [];
+      for (var i = 0; i < q.length; i++) { try { q[i](jobGuideReady()); } catch (e) { /* ignore */ } }
+    };
+    s.onload = function () { finish(true); };
+    s.onerror = function () { finish(false); };
+    document.head.appendChild(s);
+  }
+  function jgNorm(s) { return String(s === null || s === undefined ? "" : s).replace(/\s+/g, "").toLowerCase(); }
+  function jobGuideJobFor(jobName) {
+    if (!jobGuideReady()) return null;
+    var data = window.JOB_GUIDE_DATA, jobs = data.jobs, keys = data.order || Object.keys(jobs);
+    var j = jgNorm(jobName), i, a, al, na, best = null, bestLen = 0;
+    if (!j) return null;
+    for (i = 0; i < keys.length; i++) {
+      al = jobs[keys[i]].match || [jobs[keys[i]].label];
+      for (a = 0; a < al.length; a++) if (j === jgNorm(al[a])) return keys[i];
+    }
+    for (i = 0; i < keys.length; i++) {
+      al = jobs[keys[i]].match || [jobs[keys[i]].label];
+      for (a = 0; a < al.length; a++) {
+        na = jgNorm(al[a]);
+        if (na.length >= 2 && j.indexOf(na) >= 0 && na.length > bestLen) { best = keys[i]; bestLen = na.length; }
+      }
+    }
+    return best;
+  }
+  function jobGuideCharSig() {
+    return (typeof DATA !== "undefined" && DATA && DATA.character) ? String(DATA.character.name || "") + "|" + String(DATA.character.job || "") : "";
+  }
+  function jobGuideMineKey() { return jobGuideJobFor((typeof DATA !== "undefined" && DATA && DATA.character) ? DATA.character.job : ""); }
+  function jobGuideEnsureJob() {
+    var data = window.JOB_GUIDE_DATA, sig = jobGuideCharSig();
+    if (!data) return null;
+    if (jobGuideState.charSig !== sig) {
+      jobGuideState.charSig = sig;
+      jobGuideState.jobKey = jobGuideJobFor((typeof DATA !== "undefined" && DATA && DATA.character) ? DATA.character.job : "");
+      jobGuideState.subtab = "core";
+      jobGuideState.linkTab = "hunting";
+      jobGuideState.hexaShow = 10;
+      jobGuideState.switcherOpen = false;
+      jobGuideState.group = jobGuideState.jobKey ? data.jobs[jobGuideState.jobKey].group : data.groups[0];
+    }
+    var k = jobGuideState.jobKey;
+    if (k && !data.jobs[k]) { k = null; jobGuideState.jobKey = null; }
+    if (!jobGuideState.group || data.groups.indexOf(jobGuideState.group) < 0) jobGuideState.group = k ? data.jobs[k].group : data.groups[0];
+    return k;
+  }
+  function jgPill(text, cls, title, rank) {
+    return '<span class="jg-pill' + (cls ? ' ' + cls : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' +
+      (rank ? '<b class="jg-rank">' + rank + '</b>' : '') + esc(text) + '</span>';
+  }
+  function jgSwitcherHtml(data, curKey, curGroup, mineKey) {
+    var jobs = data.jobs, groups = data.groups, keys = data.order || Object.keys(jobs), h = "", g, i, k, j, n = 0;
+    h += '<div class="jg-side-head"><b>직업 선택</b><span>전 직업 ' + keys.length + '종</span></div>';
+    h += '<div class="jg-groups" role="group" aria-label="직업군">';
+    for (g = 0; g < groups.length; g++) {
+      h += '<button type="button" class="jg-group' + (groups[g] === curGroup ? ' is-on' : '') + '" data-jg-group="' + esc(groups[g]) + '">' + esc(groups[g]) + '</button>';
+    }
+    h += '</div><div class="jg-class-grid" role="group" aria-label="' + esc(String(curGroup || "")) + ' 직업">';
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i]; j = jobs[k];
+      if (!j || j.group !== curGroup) continue;
+      n++;
+      h += '<button type="button" class="jg-class' + (k === curKey ? ' is-on' : '') + (k === mineKey && k !== curKey ? ' is-mine' : '') + '" data-jg-job="' + esc(k) + '"' + (k === curKey ? ' aria-current="true"' : '') + '>' + esc(j.label) + '</button>';
+    }
+    if (!n) h += '<span class="jg-sec-em">이 직업군에 직업이 없어요.</span>';
+    h += '</div>';
+    return h;
+  }
+  function jgHeadHtml(data, key, mineKey) {
+    var j = data.jobs[key], h = "";
+    var tabs = [["core", "스킬 · 코강"], ["ability", "어빌리티 · 링크"], ["hexa", "6차 순서"]];
+    var sub = jobGuideState.subtab;
+    h += '<div class="jg-head-row"><div><div class="jg-job-line"><h3 class="jg-job-name pixel">' + esc(j.label) + '</h3>' +
+      '<span class="jg-group-badge">' + esc(j.group) + '</span>' +
+      (key === mineKey ? '<span class="jg-mine-badge">내 캐릭터 직업</span>' : '') + '</div>' +
+      '<div class="jg-weapon-row"><span class="jg-weapon"><em>주무기</em><b>' + esc(j.weapon) + '</b></span>' +
+      '<span class="jg-weapon"><em>보조무기</em><b>' + esc(j.subWeapon) + '</b></span></div></div>' +
+      '<button type="button" class="jg-mobile-pick" data-jg-toggle-switcher aria-expanded="' + (jobGuideState.switcherOpen ? 'true' : 'false') + '">직업 변경 ▾</button></div>';
+    h += '<div class="jg-subtabs" role="tablist" aria-label="직업 가이드 내용">';
+    for (var i = 0; i < tabs.length; i++) {
+      h += '<button type="button" class="jg-subtab' + (sub === tabs[i][0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (sub === tabs[i][0] ? 'true' : 'false') + '" data-jg-tab="' + tabs[i][0] + '">' + tabs[i][1] + '</button>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function jgCoreHtml(j) {
+    var c = j.coreV, h = '<section class="card jg-card">', i;
+    h += '<div class="jg-sec"><div class="jg-sec-title">5차 스킬 코어 <span class="jg-sec-em">직업 코어 · 투자 우선순위</span></div><div class="jg-pills">';
+    for (i = 0; i < c.skillOrder.length; i++) h += jgPill(c.skillOrder[i], '', "5차 직업 스킬 코어 우선순위 " + (i + 1) + "순위", i + 1);
+    h += '</div></div>';
+    h += '<div class="jg-sec"><div class="jg-sec-title">5차 강화 코어 <span class="jg-sec-em">필수 · 6차 마스터리와 같은 4종</span></div><div class="jg-pills">';
+    for (i = 0; i < c.enhanceCore.length; i++) h += jgPill(c.enhanceCore[i], 'is-required', '필수 강화 코어');
+    h += '</div></div>';
+    h += '<div class="jg-sec"><div class="jg-sec-title">공용 코어 <span class="jg-sec-em">사냥·보스 공통 순서</span></div><div class="jg-pills">';
+    for (i = 0; i < c.commonCore.length; i++) h += jgPill(c.commonCore[i], 'is-common', '공용 코어');
+    h += '</div></div>';
+    h += '<div class="jg-sec"><div class="jg-sec-title">특수 코어 <span class="jg-sec-em">보스 · 사냥</span></div><div class="jg-pills">';
+    for (i = 0; i < c.specialCore.length; i++) h += jgPill(c.specialCore[i], 'is-special', (c.specialTip && c.specialTip[i]) || '특수 코어');
+    h += '</div></div></section>';
+    return h;
+  }
+  function jgAbilityHtml(j) {
+    var a = j.ability, l = j.linkSkill, h = '<section class="card jg-card">', i;
+    h += '<div class="jg-sec"><div class="jg-sec-title">보스 어빌리티 <span class="jg-sec-em">1번째 줄 레전드리 · 2·3번째 줄 유니크</span></div><div class="jg-ab-list">';
+    for (i = 0; i < a.boss.length; i++) h += '<div class="jg-ab" title="' + esc((a.bossTip && a.bossTip[i]) || '') + '"><span class="jg-ab-no">' + (i + 1) + '</span><span class="jg-ab-text">' + esc(a.boss[i]) + '</span></div>';
+    h += '</div></div>';
+    h += '<div class="jg-sec"><div class="jg-sec-title">사냥(드메) 어빌리티 <span class="jg-sec-em">메획 · 아획 · 일몹뎀</span></div><div class="jg-ab-list">';
+    for (i = 0; i < a.drop.length; i++) h += '<div class="jg-ab" title="' + esc((a.dropTip && a.dropTip[i]) || '') + '"><span class="jg-ab-no">' + (i + 1) + '</span><span class="jg-ab-text">' + esc(a.drop[i]) + '</span></div>';
+    h += '</div></div>';
+    var tab = jobGuideState.linkTab === "boss" ? "boss" : "hunting";
+    var list = l[tab] || (l.hunting || []);
+    h += '<div class="jg-sec"><div class="jg-link-head"><div class="jg-sec-title">링크 스킬 <span class="jg-sec-em">' + (tab === "boss" ? "보스" : "사냥") + ' ' + list.length + '칸 세팅</span></div>' +
+      '<div class="jg-link-toggle" role="group" aria-label="링크 스킬 세팅">' +
+      '<button type="button" class="jg-link-btn' + (tab === "hunting" ? ' is-on' : '') + '" data-jg-link="hunting" aria-pressed="' + (tab === "hunting" ? 'true' : 'false') + '">사냥</button>' +
+      '<button type="button" class="jg-link-btn' + (tab === "boss" ? ' is-on' : '') + '" data-jg-link="boss" aria-pressed="' + (tab === "boss" ? 'true' : 'false') + '">보스</button></div></div>';
+    h += '<div class="jg-link-grid">';
+    for (i = 0; i < list.length; i++) {
+      h += '<div class="jg-link" title="' + esc(list[i].effect || '') + '"><b>' + esc(list[i].label) + '</b><em>' + esc(list[i].short || '') + '</em></div>';
+    }
+    h += '</div></div></section>';
+    return h;
+  }
+  function jgHexaHtml(data, key) {
+    var j = data.jobs[key], h;
+    if (!hexaEffReady()) {
+      if (typeof hexaEffLoadFailed !== "undefined" && hexaEffLoadFailed) {
+        return '<section class="card jg-card jg-loading-card"><span class="jg-loading-ico" aria-hidden="true">🧮</span><strong class="jg-loading-title">6차 강화 순서를 불러오지 못했어요</strong><p class="jg-loading-sub">잠시 후 다시 불러와 주세요.</p><button type="button" class="jg-more" data-jg-hexa-retry>다시 불러오기</button></section>';
+      }
+      return '<section class="card jg-card jg-loading-card"><span class="jg-loading-ico" aria-hidden="true">🧮</span><strong class="jg-loading-title">6차 강화 순서를 불러오는 중…</strong><p class="jg-loading-sub">hexa-eff-48.js · 잠시만 기다려 주세요.</p></section>';
+    }
+    var effData = window.HEXA_EFF_DATA, jd = effData && effData.jobs ? effData.jobs[key] : null;
+    if (!jd) return '<section class="card jg-card jg-loading-card"><strong class="jg-loading-title">이 직업의 6차 데이터가 없어요</strong></section>';
+    var effJob = { key: key, data: jd };
+    var plan = hexaEffPlan([], effJob);
+    var nodes = (plan && plan.nodes) ? plan.nodes : [];
+    var total = nodes.length;
+    var show = Math.min(jobGuideState.hexaShow || 10, total);
+    h = '<section class="card jg-card">';
+    h += '<div class="jg-hexa-head"><h3 class="jg-hexa-title">' + esc(j.label) + ' 6차 강화 순서</h3><span class="jg-hexa-badge">🧮 조각당 보스 딜 효율 최적화 · ' + esc(String((effData.meta && effData.meta.patchDate) || "1.2.422")) + '</span></div>';
+    h += '<p class="jg-hexa-sub">표준 전분 기준 · 모든 코어 0레벨에서 시작하는 추천 순서예요. (' + esc(String(jd.basis || "")) + ')</p>';
+    h += '<ol class="jg-steps">';
+    for (var i = 0; i < show; i++) {
+      var nd = nodes[i], e = nd.entry || {};
+      var name = String(e.name || "").split("/")[0].trim() || String(e.name || "");
+      var meta = (typeof HEXA_CAT_META !== "undefined" && HEXA_CAT_META[e.type]) ? HEXA_CAT_META[e.type] : null;
+      var delta = e.eff && isFinite(e.eff.delta) ? Number(e.eff.delta) : 0;
+      var eff = e.eff && isFinite(e.eff.eff) ? Number(e.eff.eff) : 0;
+      h += '<li class="jg-step"><span class="jg-step-no">' + (i + 1) + '</span>' +
+        '<div class="jg-step-main"><b class="jg-step-name">' + esc(name) + '</b>' +
+        (meta ? '<span class="jg-step-cat jg-cat-' + esc(String(e.type || "skill")) + '">' + esc(meta.label) + '</span>' : '') + '</div>' +
+        '<div class="jg-step-side"><span class="jg-step-lv">Lv.' + esc(String(e.from)) + '→' + esc(String(e.to)) + '</span>' +
+        '<span class="jg-step-eff">+' + delta.toFixed(2) + '% · ' + eff.toFixed(3) + '%/조각</span></div></li>';
+    }
+    h += '</ol>';
+    if (show < total) {
+      var moreN = Math.min(10, total - show);
+      h += '<button type="button" class="jg-more" data-jg-hexa-more>다음 스텝 더 보기 (+' + moreN + '개) · 남은 ' + (total - show) + '스텝</button>';
+    }
+    h += '<div class="jg-hexa-foot"><span>모든 코어 0레벨 기준 · 내 캐릭터 레벨 기준 1레벨 단위 순서는 HEXA 로드맵 탭에서 볼 수 있어요.</span>' +
+      '<button type="button" class="jg-goto-hexa" data-jg-open-hexa>HEXA 로드맵 열기 ›</button></div></section>';
+    return h;
+  }
+  function renderJobGuide() {
+    var root = el("jobGuideRoot");
+    if (!root) return;
+    if (!jobGuideReady()) {
+      if (jobGuideLoadFailed) {
+        root.innerHTML = '<section class="card jg-card jg-loading-card"><span class="jg-loading-ico" aria-hidden="true">📘</span><strong class="jg-loading-title">직업 가이드를 불러오지 못했어요</strong><p class="jg-loading-sub">잠시 후 다시 불러와 주세요.</p><button type="button" class="jg-more" data-jg-retry>다시 불러오기</button></section>';
+        return;
+      }
+      root.innerHTML = '<section class="card jg-loading-card"><span class="jg-loading-ico" aria-hidden="true">📘</span><strong class="jg-loading-title">직업 가이드를 불러오는 중…</strong><p class="jg-loading-sub">무기 · 어빌리티 · 5차 코강 · 링크 스킬 · 6차 순서</p></section>';
+      jobGuideLoad(function () { renderJobGuide(); });
+      return;
+    }
+    var data = window.JOB_GUIDE_DATA, jobs = data.jobs;
+    var key = jobGuideEnsureJob();
+    var mineKey = jobGuideMineKey();
+    var sub = jobGuideState.subtab;
+    if (sub !== "core" && sub !== "ability" && sub !== "hexa") sub = "core";
+    var h = '<div class="jg-layout"><div class="jg-main">';
+    if (!key) {
+      h += '<section class="card jg-head-card"><div class="jg-head-row"><div><div class="jg-job-line"><h3 class="jg-job-name pixel">직업 가이드</h3><span class="jg-group-badge">전 직업 48종</span></div>' +
+        '<div class="jg-weapon-row"><span class="jg-weapon"><b>검색한 캐릭터의 직업을 찾지 못했어요. 직업을 골라 주세요.</b></span></div></div>' +
+        '<button type="button" class="jg-mobile-pick" data-jg-toggle-switcher aria-expanded="' + (jobGuideState.switcherOpen ? 'true' : 'false') + '">직업 선택 ▾</button></div></section>';
+      h += '<aside class="card jg-side' + (jobGuideState.switcherOpen ? ' is-open' : '') + '" id="jgSwitcher" aria-label="직업 선택">' + jgSwitcherHtml(data, null, jobGuideState.group, mineKey) + '</aside>';
+      h += '</div></div>';
+      root.innerHTML = h;
+      return;
+    }
+    var j = jobs[key];
+    h += '<section class="card jg-head-card">' + jgHeadHtml(data, key, mineKey) + '</section>';
+    h += '<aside class="card jg-side' + (jobGuideState.switcherOpen ? ' is-open' : '') + '" id="jgSwitcher" aria-label="직업 선택">' + jgSwitcherHtml(data, key, jobGuideState.group, mineKey) + '</aside>';
+    h += '<div id="jgBody">';
+    if (sub === "core") h += jgCoreHtml(j);
+    else if (sub === "ability") h += jgAbilityHtml(j);
+    else h += jgHexaHtml(data, key);
+    h += '</div></div></div>';
+    root.innerHTML = h;
+    if (sub === "hexa" && !hexaEffReady() && !(typeof hexaEffLoadFailed !== "undefined" && hexaEffLoadFailed)) {
+      if (!jgHexaBusy) { jgHexaBusy = true; hexaEffLoad(function () { jgHexaBusy = false; renderJobGuide(); }); }
+    }
+  }
+  function jobGuideClick(ev) {
+    var t = ev.target instanceof Element ? ev.target.closest("[data-jg-group],[data-jg-job],[data-jg-tab],[data-jg-link],[data-jg-hexa-more],[data-jg-toggle-switcher],[data-jg-retry],[data-jg-open-hexa],[data-jg-hexa-retry]") : null;
+    if (!t) return;
+    if (t.hasAttribute("data-jg-group")) {
+      jobGuideState.group = t.getAttribute("data-jg-group");
+    } else if (t.hasAttribute("data-jg-job")) {
+      var k = t.getAttribute("data-jg-job");
+      if (jobGuideReady() && window.JOB_GUIDE_DATA.jobs[k]) {
+        jobGuideState.jobKey = k;
+        jobGuideState.group = window.JOB_GUIDE_DATA.jobs[k].group;
+        jobGuideState.hexaShow = 10;
+        jobGuideState.switcherOpen = false;
+      }
+    } else if (t.hasAttribute("data-jg-tab")) {
+      jobGuideState.subtab = t.getAttribute("data-jg-tab");
+    } else if (t.hasAttribute("data-jg-link")) {
+      jobGuideState.linkTab = t.getAttribute("data-jg-link") === "boss" ? "boss" : "hunting";
+    } else if (t.hasAttribute("data-jg-hexa-more")) {
+      jobGuideState.hexaShow = (jobGuideState.hexaShow || 10) + 10;
+    } else if (t.hasAttribute("data-jg-toggle-switcher")) {
+      jobGuideState.switcherOpen = !jobGuideState.switcherOpen;
+    } else if (t.hasAttribute("data-jg-retry")) {
+      jobGuideLoadFailed = false; jobGuideLoading = false; renderJobGuide(); return;
+    } else if (t.hasAttribute("data-jg-hexa-retry")) {
+      hexaEffLoadFailed = false; hexaEffLoad(function () { renderJobGuide(); }); return;
+    } else if (t.hasAttribute("data-jg-open-hexa")) {
+      jobGuideOpenHexa(); return;
+    }
+    renderJobGuide();
   }
 
   /* ------------------------------------------------------------------ *
