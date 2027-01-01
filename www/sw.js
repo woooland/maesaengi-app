@@ -1,5 +1,6 @@
-/* 메생이 PWA 오프라인 셸 서비스 워커 (v49.3)
+/* 메생이 PWA 오프라인 셸 서비스 워커 (v49.4)
  * - 앱 셸(HTML/CSS/JS/아이콘/보스 이미지/픽셀 폰트)을 캐시해 오프라인에서도 화면이 열리게 합니다.
+ * - v49.4 — 📘 직업 가이드 어빌리티: 줄임말(보공·상추뎀·벞지·크확·재사용·패시브·메획·아획·일몹뎀) → KMS 인게임 풀네임 48직업 288줄 · 긴 문구 줄바꿈·'또는' 구분
  * - v49.3 — 📘 직업 가이드 스킬·코강: 넥슨 공식 스킬 아이콘 404종(img/skills/*.png · loading=lazy 로 그때 캐시) · 연무장 딜점유율 XX.X% · 공용/특수 코어 사용률 배지
  * - v49.2 — 📘 직업 가이드 링크 스킬 카드 = 공식 KMS 링크 스킬 이름(data/job-guide-48.js 의 name) · '6차 순서 ↗' 서브탭은 기존 HEXA 로드맵으로 바로 이동
  * - v49.1 — 📘 직업 가이드 48직업 공식 일러스트(img/jobs/*.webp · t/*.webp) 추가 · 이미지와 data/job-guide-48.js 는
@@ -29,7 +30,7 @@
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  *   (HTML 안의 SW_SHELL_CACHE 도 함께 맞춰 주세요)
  */
-const CACHE_NAME = "maesaengi-shell-v49-3";
+const CACHE_NAME = "maesaengi-shell-v49-4";
 
 /* 느린 회선에서 멈추지 않도록 하는 시간 상한 (밀리초) */
 const INSTALL_CORE_TIMEOUT_MS = 3500;   // 핵심 HTML 1개 (index.html · pc/index.html)
