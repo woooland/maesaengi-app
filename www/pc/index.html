@@ -621,16 +621,24 @@ button { font-family: inherit; }
   font-size: 10px;
   color: #525a7c;
 }
-/* v52 — 사이드바 QR (성장 타임라인 아래 · 작은 흰 카드) */
+/* v52 — 사이드바 QR (성장 타임라인 아래 · 작은 흰 카드) · v53: 누르면 확대 모달 */
 .side-qr {
+  appearance: none;
+  -webkit-appearance: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   align-self: center;
   margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
   text-decoration: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .side-qr-box {
   display: block;
@@ -652,6 +660,15 @@ button { font-family: inherit; }
 .side-qr:hover .side-qr-box { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36); }
 .side-qr:hover .side-qr-label { color: #dfe3ff; }
 .side-qr:focus-visible { outline: 2px solid var(--maple); outline-offset: 4px; border-radius: 14px; }
+/* v53 — 누를 때 꾹 눌렸다가 통! 튀어 오르는 탭 효과 */
+.side-qr:active .side-qr-box { transform: scale(0.9); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); transition: transform 0.06s ease, box-shadow 0.06s ease; }
+.side-qr:active .side-qr-label { color: #ffe6a8; }
+.side-qr.is-pop .side-qr-box { animation: qrTapPop 0.46s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+@keyframes qrTapPop {
+  0% { transform: scale(0.88); }
+  55% { transform: scale(1.09) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
 
 .main { margin-left: var(--sidebar-w); min-width: 0; transition: margin-left 0.26s ease; }
 .main-inner {
@@ -2434,6 +2451,121 @@ textarea {
   word-break: keep-all;
 }
 
+/* ================================================================
+   v53 — 📱 QR 확대 모달 (사이드바 QR 클릭 → 크게 보기 · 스프링 오픈 + 파티클)
+   ================================================================ */
+.qr-backdrop {
+  z-index: 82;
+  padding: 20px;
+  background: rgba(5,6,12,0.72);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.qr-backdrop:not([hidden]) { animation: qrBackdropIn 0.24s ease both; }
+@keyframes qrBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+.qr-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 20px 18px;
+  border-radius: 26px;
+  background: #fff;
+  color: #23263a;
+  box-shadow: 0 30px 90px rgba(0,0,0,0.62), 0 0 0 1px rgba(255,255,255,0.35), 0 0 44px rgba(255,170,70,0.22);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.qr-card:focus { outline: none; }
+/* 탄성 스프링: 살짝 기울어졌다(-5°) 튕겨 오르며 정자세(scale 1 · rotate 0)로 안착 */
+.qr-card.is-pop { animation: qrCardSpring 0.62s cubic-bezier(0.2, 1.25, 0.3, 1) both; }
+@keyframes qrCardSpring {
+  0% { transform: scale(0.7) rotate(-5deg); opacity: 0; }
+  42% { transform: scale(1.06) rotate(2.4deg); opacity: 1; }
+  64% { transform: scale(0.975) rotate(-1deg); }
+  82% { transform: scale(1.015) rotate(0.4deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.qr-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #d8dcef;
+  background: #f4f5fb;
+  color: #3c4160;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.qr-close:hover { background: #ffe9cf; border-color: #ffb25c; color: #b4550a; }
+.qr-close:focus-visible { outline: 2px solid #ff8a3d; outline-offset: 2px; }
+.qr-paper {
+  display: block;
+  background: #fff;
+  border-radius: 14px;
+  line-height: 0;
+}
+.qr-zoom-img {
+  display: block;
+  width: min(340px, 68vw);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.qr-caption { margin: 2px 0 0; text-align: center; font-size: 15px; font-weight: 800; line-height: 1.4; color: #23263a; word-break: keep-all; }
+.qr-url { margin: 0; font-size: 12px; font-weight: 700; color: #7b809c; letter-spacing: 0.1px; }
+.qr-done {
+  appearance: none;
+  -webkit-appearance: none;
+  margin-top: 2px;
+  min-width: 108px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #ffc98a;
+  background: linear-gradient(180deg, #fff3e2, #ffe6c7);
+  color: #8a4a0d;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qr-done:hover { border-color: #ff9f3d; background: linear-gradient(180deg, #ffe9cf, #ffd9ad); }
+.qr-done:focus-visible { outline: 2px solid #ff8a3d; outline-offset: 2px; }
+/* 파티클 버스트 — 카드 바깥(뷰포트 중앙 기준)에서만 팡! 카드 스프링 변형의 영향을 받지 않고 QR 흰 영역은 절대 가리지 않음 · pointer-events none */
+.qr-burst { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; overflow: visible; }
+.qr-burst[hidden] { display: none; }
+.qr-burst span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  line-height: 1;
+  will-change: transform, opacity;
+  animation: qrBurstFly var(--dur, 0.8s) cubic-bezier(0.16, 0.84, 0.36, 1) var(--delay, 0s) both;
+}
+.qr-burst .qr-burst-emoji { font-size: var(--fs, 18px); }
+.qr-burst .qr-burst-dot { display: block; width: var(--ds, 7px); height: var(--ds, 7px); border-radius: 50%; background: var(--c, #ffb347); box-shadow: 0 0 6px rgba(255, 170, 70, 0.55); }
+@keyframes qrBurstFly {
+  0% { transform: translate(calc(-50% + var(--x0)), calc(-50% + var(--y0))) scale(0.5) rotate(0deg); opacity: 0; }
+  18% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--x1)), calc(-50% + var(--y1))) scale(var(--s1, 1)) rotate(var(--rot, 90deg)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qr-backdrop:not([hidden]) { animation: none; }
+  .qr-card.is-pop { animation: none; }
+  .side-qr.is-pop .side-qr-box { animation: none; }
+  .qr-burst { display: none; }
+}
+
 
 /* v36 — HEXA 시각적 노드 로드맵 (PC) */
 /* v36 — HEXA 시각적 노드 로드맵 */
@@ -2916,11 +3048,11 @@ textarea {
       <button class="nav-item" data-view="timeline" type="button"><span class="nav-ico" aria-hidden="true">🌱</span><span>성장 타임라인</span></button>
     </nav>
 
-    <!-- v52 — 📱 메생이 두들 QR (성장 타임라인 아래 · 휴대폰으로 찍어 메생이 열기) -->
-    <a class="side-qr" id="sideQr" href="./" title="휴대폰으로 QR을 찍으면 메생이가 열려요" aria-label="QR 코드 — 휴대폰으로 찍어 메생이 열기">
+    <!-- v53 — 📱 메생이 두들 QR (성장 타임라인 아래 · 누르면 크게 보기 모달) -->
+    <button class="side-qr" id="sideQr" type="button" title="QR 코드를 크게 보기" aria-label="QR 코드를 크게 보기" aria-haspopup="dialog" aria-controls="qrZoomModal">
       <span class="side-qr-box"><img src="../img/maesaengi-qr.webp" alt="메생이 두들 QR 코드" width="104" height="104" decoding="async" /></span>
       <span class="side-qr-label">QR로 열기</span>
-    </a>
+    </button>
 
     <div class="side-util">
       <button class="util-link" id="openSettingsSide" type="button"><span aria-hidden="true">⚙️</span> 설정 / 서버 / 백업</button>
@@ -2932,7 +3064,7 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v52 · PC 와이드 에디션</div>
+        <div class="side-meta-ver">메생이 v53 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -3511,6 +3643,20 @@ textarea {
     </div>
     <p class="egg-caption pixel" id="maesaengiEggCaption">진짜 매생이를 찾았어요!</p>
   </div>
+</div>
+
+<!-- v53 — 사이드바 QR 클릭 → QR 확대 모달 (스프링 오픈 + 단풍·반짝이 파티클) -->
+<div class="modal-backdrop qr-backdrop" id="qrZoomModal" hidden>
+  <div class="qr-card" id="qrZoomCard" role="dialog" aria-modal="true" aria-labelledby="qrZoomCaption" aria-describedby="qrZoomUrl" tabindex="-1">
+    <button type="button" class="qr-close" id="qrZoomClose" aria-label="QR 크게 보기 닫기" data-close-modal>✕</button>
+    <div class="qr-paper">
+      <img class="qr-zoom-img" id="qrZoomImg" src="../img/maesaengi-qr.webp" alt="메생이 두들 QR 코드 (woooland.github.io/maesaengi-app)" width="340" height="340" decoding="async" draggable="false" />
+    </div>
+    <p class="qr-caption" id="qrZoomCaption">휴대폰 카메라로 찍어 주세요</p>
+    <p class="qr-url" id="qrZoomUrl">woooland.github.io/maesaengi-app</p>
+    <button type="button" class="qr-done" id="qrZoomDone" data-close-modal>닫기</button>
+  </div>
+  <div class="qr-burst" id="qrBurst" aria-hidden="true"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -11981,6 +12127,7 @@ function normEquips(arr) {
     if (!document.querySelector(".modal-backdrop:not([hidden])")) {
       document.body.classList.remove("modal-open");
     }
+    if (modal.id === "qrZoomModal") closeQrZoomExtras();
   }
 
   /* v31 — 이스터에그: 빈 검색을 한 번 세고, 연속 14번째에 진짜 매생이 모달을 연다. */
@@ -12012,6 +12159,105 @@ function normEquips(arr) {
     var modal = el("maesaengiEggModal");
     if (modal) closeModal(modal);
     emptySearchStreak = 0;
+  }
+
+  /* v53 — 사이드바 QR 클릭 → QR 확대 모달 (스프링 오픈 + 단풍·반짝이 파티클) */
+  var qrZoomOpener = null;
+  var qrOpenTimer = 0;
+  var qrBurstTimer = 0;
+  var qrPopTimer = 0;
+  var QR_BURST_EMOJI = ["🍁", "✨", "🍁", "✨", "🍁", "✨"];
+  function qrPrefersReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
+  }
+  function clearQrBurst() {
+    if (qrBurstTimer) { window.clearTimeout(qrBurstTimer); qrBurstTimer = 0; }
+    var burst = el("qrBurst");
+    if (burst) { while (burst.firstChild) burst.removeChild(burst.firstChild); }
+  }
+  function spawnQrBurst() {
+    var burst = el("qrBurst");
+    var card = el("qrZoomCard");
+    if (!burst || !card) return;
+    clearQrBurst();
+    burst.hidden = false;
+    if (qrPrefersReducedMotion()) { burst.hidden = true; return; }
+    var W = card.offsetWidth || 360, H = card.offsetHeight || 420; // 레이아웃 크기(스프링 변형 영향 없음) — 파티클은 카드 가장자리 바깥에서만 터짐
+    var OFF = 20;
+    var COLORS = ["#ffb347", "#ff8a3d", "#ffd166", "#ff6b4a", "#ffc46b"];
+    var N = 12;
+    for (var i = 0; i < N; i++) {
+      // 카드 네 가장자리 바깥에서만 팡! (위·오른쪽·아래·왼쪽 × 3개) → QR 흰 영역은 절대 가리지 않음
+      var side = i % 4;
+      var k = Math.floor(i / 4);
+      var frac = (k - 1) * 0.28 + (Math.random() - 0.5) * 0.08;
+      var nx = 0, ny = 0, x0 = 0, y0 = 0;
+      if (side === 0) { nx = 0; ny = -1; x0 = frac * (W / 2 - 30); y0 = -(H / 2 + OFF); }
+      else if (side === 1) { nx = 1; ny = 0; x0 = W / 2 + OFF; y0 = frac * (H / 2 - 60); }
+      else if (side === 2) { nx = 0; ny = 1; x0 = frac * (W / 2 - 30); y0 = H / 2 + OFF; }
+      else { nx = -1; ny = 0; x0 = -(W / 2 + OFF); y0 = frac * (H / 2 - 60); }
+      var dist = 44 + Math.random() * 40;
+      var tangent = (Math.random() - 0.5) * 22;
+      var x1 = x0 + nx * dist + (ny !== 0 ? tangent : 0);
+      var y1 = y0 + ny * dist + (nx !== 0 ? tangent : 0) - (ny > 0 ? 4 : 8);
+      var sp = document.createElement("span");
+      if (i % 2 === 0) {
+        sp.className = "qr-burst-emoji";
+        sp.textContent = QR_BURST_EMOJI[(i / 2) % QR_BURST_EMOJI.length];
+        sp.style.setProperty("--fs", (16 + Math.round(Math.random() * 8)) + "px");
+      } else {
+        sp.className = "qr-burst-dot";
+        sp.style.setProperty("--ds", (5 + Math.round(Math.random() * 5)) + "px");
+        sp.style.setProperty("--c", COLORS[i % COLORS.length]);
+      }
+      sp.style.setProperty("--x0", x0.toFixed(1) + "px");
+      sp.style.setProperty("--y0", y0.toFixed(1) + "px");
+      sp.style.setProperty("--x1", x1.toFixed(1) + "px");
+      sp.style.setProperty("--y1", y1.toFixed(1) + "px");
+      sp.style.setProperty("--rot", Math.round((Math.random() - 0.5) * 220) + "deg");
+      sp.style.setProperty("--s1", (0.75 + Math.random() * 0.5).toFixed(2));
+      sp.style.setProperty("--dur", (0.68 + Math.random() * 0.2).toFixed(2) + "s");
+      sp.style.setProperty("--delay", (Math.random() * 0.07).toFixed(2) + "s");
+      burst.appendChild(sp);
+    }
+    qrBurstTimer = window.setTimeout(function () { qrBurstTimer = 0; clearQrBurst(); }, 1150);
+  }
+  function openQrZoom() {
+    var modal = el("qrZoomModal");
+    if (!modal || !modal.hidden) return;
+    var active = document.activeElement;
+    qrZoomOpener = (active && active !== document.body && active.focus) ? active : el("sideQr");
+    openModal(modal);
+    var card = el("qrZoomCard");
+    if (card) {
+      card.classList.remove("is-pop");
+      void card.offsetWidth;
+      card.classList.add("is-pop");
+    }
+    spawnQrBurst();
+  }
+  function closeQrZoomExtras() {
+    clearQrBurst();
+    var card = el("qrZoomCard");
+    if (card) card.classList.remove("is-pop");
+    var opener = qrZoomOpener;
+    qrZoomOpener = null;
+    if (opener && typeof opener.focus === "function" && document.contains(opener)) {
+      try { opener.focus({ preventScroll: true }); } catch (e) { try { opener.focus(); } catch (e2) { /* ignore */ } }
+    }
+  }
+  function tapQrButton() {
+    var btn = el("sideQr");
+    if (btn) {
+      btn.classList.remove("is-pop");
+      void btn.offsetWidth;
+      btn.classList.add("is-pop");
+      if (qrPopTimer) window.clearTimeout(qrPopTimer);
+      qrPopTimer = window.setTimeout(function () { qrPopTimer = 0; btn.classList.remove("is-pop"); }, 520);
+    }
+    if (qrOpenTimer) window.clearTimeout(qrOpenTimer);
+    if (qrPrefersReducedMotion()) { qrOpenTimer = 0; openQrZoom(); return; }
+    qrOpenTimer = window.setTimeout(function () { qrOpenTimer = 0; openQrZoom(); }, 110);
   }
 
   function setImportStatus(msg, isError) {
@@ -13007,6 +13253,14 @@ function normEquips(arr) {
 
     // v31 — 이스터에그 모달 닫기(✕ · 바깥 클릭 · Esc는 공통 모달 처리) + 닉네임 입력 시 연속 카운터 초기화
     on("maesaengiEggClose", "click", closeMaesaengiEgg);
+    // v53 — 사이드바 QR 클릭 → 확대 모달 · 스프링 애니메이션 끝나면 클래스 제거(정자세 scale1 rotate0)
+    on("sideQr", "click", tapQrButton);
+    var qrZoomCardEl = el("qrZoomCard");
+    if (qrZoomCardEl) {
+      qrZoomCardEl.addEventListener("animationend", function (ev) {
+        if (ev.target === qrZoomCardEl && ev.animationName === "qrCardSpring") qrZoomCardEl.classList.remove("is-pop");
+      });
+    }
     var eggModal = el("maesaengiEggModal");
     if (eggModal) {
       eggModal.addEventListener("click", function (ev) {
@@ -13298,7 +13552,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v52"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v53"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 

@@ -1,4 +1,5 @@
-/* 메생이 PWA 오프라인 셸 서비스 워커 (v52)
+/* 메생이 PWA 오프라인 셸 서비스 워커 (v53)
+ * - v53 — 📱 PC 사이드바 QR 클릭 → QR 확대 모달(원본 340px · 스프링·기울기 오픈 + 단풍/반짝이 파티클 12개 · 배경/×/닫기/Esc 닫기 · 포커스 복귀) · 셸 버전만 v53으로 올림(로직 동일)
  * - v52 — 📱 PC 사이드바 QR(두들 QR · img/maesaengi-qr.webp · 성장 타임라인 아래 흰 카드 104px) 추가 · 셸 버전만 v52로 올림(로직 동일)
  * - 앱 셸(HTML/CSS/JS/아이콘/보스 이미지/픽셀 폰트)을 캐시해 오프라인에서도 화면이 열리게 합니다.
  * - v51 — 🧮 경험치 토글 계산기: 도핑 토글 합산(localStorage) · 도핑/소비형 부스터 구별 · 아이템 상세설명 · 대표 사냥터 28곳·마릿수·1시간/부스터 1회 예상 경험치 · 아이콘 4종 추가(img/exp · loading=lazy 로 그때 캐시)
@@ -34,7 +35,7 @@
  * - www/ 안의 파일을 바꾼 뒤 배포할 때는 아래 CACHE_NAME의 버전을 올려 주세요.
  *   (HTML 안의 SW_SHELL_CACHE 도 함께 맞춰 주세요)
  */
-const CACHE_NAME = "maesaengi-shell-v52";
+const CACHE_NAME = "maesaengi-shell-v53";
 
 /* 느린 회선에서 멈추지 않도록 하는 시간 상한 (밀리초) */
 const INSTALL_CORE_TIMEOUT_MS = 3500;   // 핵심 HTML 1개 (index.html · pc/index.html)
