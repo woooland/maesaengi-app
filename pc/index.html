@@ -621,6 +621,37 @@ button { font-family: inherit; }
   font-size: 10px;
   color: #525a7c;
 }
+/* v52 — 사이드바 QR (성장 타임라인 아래 · 작은 흰 카드) */
+.side-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin-top: 2px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.side-qr-box {
+  display: block;
+  width: 116px;
+  padding: 6px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  line-height: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.side-qr-box img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.side-qr-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #8f96b9;
+  letter-spacing: 0.2px;
+}
+.side-qr:hover .side-qr-box { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36); }
+.side-qr:hover .side-qr-label { color: #dfe3ff; }
+.side-qr:focus-visible { outline: 2px solid var(--maple); outline-offset: 4px; border-radius: 14px; }
 
 .main { margin-left: var(--sidebar-w); min-width: 0; transition: margin-left 0.26s ease; }
 .main-inner {
@@ -2885,6 +2916,12 @@ textarea {
       <button class="nav-item" data-view="timeline" type="button"><span class="nav-ico" aria-hidden="true">🌱</span><span>성장 타임라인</span></button>
     </nav>
 
+    <!-- v52 — 📱 메생이 두들 QR (성장 타임라인 아래 · 휴대폰으로 찍어 메생이 열기) -->
+    <a class="side-qr" id="sideQr" href="./" title="휴대폰으로 QR을 찍으면 메생이가 열려요" aria-label="QR 코드 — 휴대폰으로 찍어 메생이 열기">
+      <span class="side-qr-box"><img src="../img/maesaengi-qr.webp" alt="메생이 두들 QR 코드" width="104" height="104" decoding="async" /></span>
+      <span class="side-qr-label">QR로 열기</span>
+    </a>
+
     <div class="side-util">
       <button class="util-link" id="openSettingsSide" type="button"><span aria-hidden="true">⚙️</span> 설정 / 서버 / 백업</button>
       <div class="side-meta">
@@ -2895,7 +2932,7 @@ textarea {
           <span aria-hidden="true">·</span>
           <button type="button" id="openInfoSide">출처·면책</button>
         </div>
-        <div class="side-meta-ver">메생이 v51 · PC 와이드 에디션</div>
+        <div class="side-meta-ver">메생이 v52 · PC 와이드 에디션</div>
       </div>
     </div>
   </aside>
@@ -13261,7 +13298,7 @@ function normEquips(arr) {
    *      첫 방문(컨트롤러 없음)에서는 토스트를 띄우지 않아요.
    *    - 옛 캐시 정리는 새 SW 의 activate 가 직접 합니다(현재 셸 캐시만 남김)
    * ------------------------------------------------------------------ */
-  var SW_SHELL_CACHE = "maesaengi-shell-v51"; // www/sw.js 의 CACHE_NAME 과 동기화
+  var SW_SHELL_CACHE = "maesaengi-shell-v52"; // www/sw.js 의 CACHE_NAME 과 동기화
   var swHadControllerAtLoad = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   var swUpdateToastShown = false;
 
